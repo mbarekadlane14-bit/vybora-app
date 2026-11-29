@@ -220,7 +220,7 @@
     <div id="list"></div>
   </div>
   <script>
-    var URL_SB='https://supabase.co';
+    var URL_SB='3. 3. https://supabase.co';
     var KEY_SB='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
     var tok=localStorage.getItem('vb_t')||'',usr=null,cType='phone',curLang=localStorage.getItem('vb_l')||'ar';
     try{usr=JSON.parse(localStorage.getItem('vb_u'));}catch(e){}
@@ -381,7 +381,7 @@
       });
       document.getElementById('list').innerHTML=html||'<p style="text-align:center;color:#65676b;margin-top:20px">لا توجد منشورات بعد. كن أول من ينشر!</p>';
     }
-    function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+    3. function copyTxt(btn,id){var t=document.getElementById(id).innerText;navigator.clipboard.writeText(t).then(()=>{var old=btn.
     initDates();setLang(curLang);
     if(tok&&usr){startApp(localStorage.getItem('vb_n')||'مستخدم');}
   </script>
