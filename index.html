@@ -70,15 +70,15 @@
       <div class="badge"><span class="dot" id="netDot"></span><span id="netText">متصل</span></div>
     </div>
     <div style="display:flex; gap:8px;">
-      <button type="button" id="darkBtn" class="btn btn-icon" title="الوضع الليلي">🌙</button>
-      <button type="button" id="logoutBtn" class="btn btn-danger hidden">خروج</button>
+      <button type="button" onclick="toggleDarkMode()" class="btn btn-icon" title="الوضع الليلي">🌙</button>
+      <button type="button" id="logoutBtn" onclick="logoutUser()" class="btn btn-danger hidden">خروج</button>
     </div>
   </header>
 
   <main id="authSection" class="card auth-box">
     <div class="logo" style="width:60px; height:60px; font-size:28px; margin:0 auto;">V</div>
-    <h2 id="authTitle">مرحباً بك في VYBORA</h2>
-    <p id="authSubtitle">تواصل مع أصدقائك وشارك لحظاتك</p>
+    <h2>مرحباً بك في VYBORA</h2>
+    <p>تواصل مع أصدقائك وشارك لحظاتك</p>
 
     <div id="nameField" class="input-group hidden">
       <label>الاسم الكامل</label>
@@ -91,18 +91,18 @@
     <div id="passField" class="input-group">
       <label>كلمة المرور</label>
       <input id="password" type="password" placeholder="••••••••" />
-      <button type="button" id="togglePassBtn" class="eye-btn" title="إظهار/إخفاء">👁️</button>
+      <button type="button" onclick="togglePassVisibility()" class="eye-btn" title="إظهار/إخفاء">👁️</button>
     </div>
 
     <div id="forgotRow" style="text-align:left; margin-bottom:14px;">
-      <button type="button" id="forgotBtn" class="link-btn">هل نسيت كلمة السر؟</button>
+      <button type="button" onclick="switchToForgot()" class="link-btn">هل نسيت كلمة السر؟</button>
     </div>
 
-    <button type="button" id="authActionBtn" class="btn btn-primary">تسجيل الدخول</button>
+    <button type="button" id="authActionBtn" onclick="submitAuth()" class="btn btn-primary">تسجيل الدخول</button>
     
     <p style="margin-top:16px; font-size:14px;">
       <span id="toggleText">ليس لديك حساب؟</span>
-      <button type="button" id="toggleModeBtn" class="link-btn" style="font-size:14px;">إنشاء حساب جديد</button>
+      <button type="button" id="toggleModeBtn" onclick="switchAuthMode()" class="link-btn" style="font-size:14px;">إنشاء حساب جديد</button>
     </p>
     <p id="authMsg" style="font-weight:bold; font-size:13px; margin-top:10px;"></p>
   </main>
@@ -116,14 +116,14 @@
           <span style="color:#31a24c; font-size:12px; font-weight:bold;">● نشط الآن</span>
         </div>
       </div>
-      <button type="button" id="aiBtn" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
+      <button type="button" onclick="suggestAIPost()" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
     </div>
 
     <div class="card">
       <textarea id="postContent" rows="3" placeholder="بم تفكر اليوم؟ شارك منشوراً مع الجميع..."></textarea>
       <input id="postImage" type="url" placeholder="رابط صورة اختياري (https://...)" style="margin: 10px 0;" />
       <div style="text-align:left;">
-        <button type="button" id="publishBtn" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
+        <button type="button" onclick="publishPost()" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
       </div>
     </div>
 
@@ -131,59 +131,62 @@
   </section>
 
   <script>
-    const SUPABASE_URL = 'https://supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
+    var SUPABASE_URL = 'https://supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
 
-    let mode = 'login'; // 'login' | 'signup' | 'forgot'
-    let sessionToken = localStorage.getItem('vybora_token') || null;
-    let currentUser = JSON.parse(localStorage.getItem('vybora_user') || 'null');
+    var authMode = 'login';
+    var sessionToken = localStorage.getItem('vybora_token') || '';
+    var currentUser = null;
+    try { currentUser = JSON.parse(localStorage.getItem('vybora_user')); } catch(e) {}
 
-    function showMsg(text, isError = true) {
-      const el = document.getElementById('authMsg');
+    function getNameFromEmail(emailStr) {
+      if (!emailStr) return 'مستخدم';
+      var atIndex = emailStr.indexOf('@');
+      return atIndex > 0 ? emailStr.substring(0, atIndex) : emailStr;
+    }
+
+    function showMsg(text, isError) {
+      var el = document.getElementById('authMsg');
       el.style.color = isError ? '#dc2626' : '#16a34a';
       el.textContent = text;
     }
 
-    // زر الوضع الليلي
-    document.getElementById('darkBtn').addEventListener('click', () => {
+    function toggleDarkMode() {
       document.body.classList.toggle('dark');
-    });
+    }
 
-    // إظهار وإخفاء كلمة المرور
-    document.getElementById('togglePassBtn').addEventListener('click', () => {
-      const passInput = document.getElementById('password');
-      passInput.type = passInput.type === 'password' ? 'text' : 'password';
-    });
+    function togglePassVisibility() {
+      var p = document.getElementById('password');
+      p.type = (p.type === 'password') ? 'text' : 'password';
+    }
 
-    // التبديل بين الدخول والتسجيل
-    document.getElementById('toggleModeBtn').addEventListener('click', () => {
-      mode = (mode === 'login') ? 'signup' : 'login';
-      updateAuthUI();
-    });
+    function switchAuthMode() {
+      authMode = (authMode === 'login') ? 'signup' : 'login';
+      renderAuthForm();
+    }
 
-    // زر هل نسيت كلمة السر
-    document.getElementById('forgotBtn').addEventListener('click', () => {
-      mode = 'forgot';
-      updateAuthUI();
-    });
+    function switchToForgot() {
+      authMode = 'forgot';
+      renderAuthForm();
+    }
 
-    function updateAuthUI() {
-      showMsg('');
-      const nameField = document.getElementById('nameField');
-      const passField = document.getElementById('passField');
-      const forgotRow = document.getElementById('forgotRow');
-      const actionBtn = document.getElementById('authActionBtn');
-      const toggleText = document.getElementById('toggleText');
-      const toggleModeBtn = document.getElementById('toggleModeBtn');
+    function renderAuthForm() {
+      showMsg('', false);
+      var nameField = document.getElementById('nameField');
+      var passField = document.getElementById('passField');
+      var forgotRow = document.getElementById('forgotRow');
+      var actionBtn = document.getElementById('authActionBtn');
+      var toggleText = document.getElementById('toggleText');
+      var toggleModeBtn = document.getElementById('toggleModeBtn');
 
-      if (mode === 'signup') {
+      if (authMode === 'signup') {
         nameField.classList.remove('hidden');
         passField.classList.remove('hidden');
         forgotRow.classList.add('hidden');
         actionBtn.textContent = 'إنشاء الحساب';
         toggleText.textContent = 'لديك حساب بالفعل؟';
         toggleModeBtn.textContent = 'تسجيل الدخول';
-      } else if (mode === 'forgot') {
+      } else if (authMode === 'forgot') {
         nameField.classList.add('hidden');
         passField.classList.add('hidden');
         forgotRow.classList.add('hidden');
