@@ -20,6 +20,16 @@
     .link{background:none;border:none;color:#1877f2;font-weight:bold;cursor:pointer;text-decoration:underline;font-size:13px}
     .hidden{display:none!important}
     .avatar{width:40px;height:40px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold}
+    .post-img{width:100%;border-radius:8px;margin-top:10px;max-height:360px;object-fit:cover}
+    .actions{display:flex;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid #eee}
+    body.dark .actions{border-color:#3a3b3c}
+    .act-btn{background:none;border:none;color:#65676b;font-weight:bold;cursor:pointer;font-size:13px;padding:4px 8px;border-radius:6px}
+    body.dark .act-btn{color:#b0b3b8}
+    .act-btn.liked{color:#1877f2}
+    .cmt-box{margin-top:10px;padding-top:10px;border-top:1px solid #eee}
+    body.dark .cmt-box{border-color:#3a3b3c}
+    .cmt-item{background:#f0f2f5;padding:8px 12px;border-radius:8px;margin-bottom:6px;font-size:13px}
+    body.dark .cmt-item{background:#3a3b3c}
   </style>
 </head>
 <body>
@@ -105,6 +115,7 @@
       tok=d.access_token;usr=d.user;
       localStorage.setItem('vb_t',tok);localStorage.setItem('vb_u',JSON.stringify(usr));
       var fn=nm||em.substring(0,em.indexOf('@'))||'مستخدم';
+      localStorage.setItem('vb_n',fn);
       await fetch(URL_SB+'/rest/v1/profiles',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:usr.id,full_name:fn})});
       startApp(fn);
     }
@@ -117,7 +128,14 @@
       document.getElementById('av').textContent=String(n).charAt(0).toUpperCase();
       getPosts();
     }
-    function aiSuggest(){document.getElementById('pTxt').value='صباح الخير جميعاً! أشارككم أول منشور لي على منصة VYBORA 🚀';}
+    function aiSuggest(){
+      var tips=[
+        'صباح الخير جميعاً! أشارككم أول منشور لي على منصة VYBORA 🚀',
+        'يوم جديد وفرصة جديدة للإبداع والتواصل مع الأصدقاء ✨',
+        'ما هو أفضل كتاب أو فيلم شاهدتموه مؤخراً؟ شاركوني آراءكم! 📚🎬'
+      ];
+      document.getElementById('pTxt').value=tips[Math.floor(Math.random()*tips.length)];
+    }
     async function addPost(){
       var c=document.getElementById('pTxt').value.trim(),im=document.getElementById('pImg').value.trim();
       if(!c)return;
@@ -129,15 +147,48 @@
       else await fetch(URL_SB+'/rest/v1/likes',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id})});
       getPosts();
     }
-    async function addCom(id){
-      var inp=document.getElementById('cm-'+id);if(!inp||!inp.value.trim())return;
-      await fetch(URL_SB+'/rest/v1/comments',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id,content:inp.value.trim()})});
-      inp.value='';getPosts();
+    async function addCmt(id){
+      var inp=document.getElementById('ci_'+id);
+      var txt=inp.value.trim();
+      if(!txt)return;
+      await fetch(URL_SB+'/rest/v1/comments',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id,content:txt})});
+      inp.value='';
+      getPosts();
     }
     async function getPosts(){
-      var r=await fetch(URL_SB+'/rest/v1/posts?select=*,profiles(full_name),likes(user_id),comments(content,profiles(full_name))&order=created_at.desc',{headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok}});
-      var ps=await r.json(),box=document.getElementById('list');
-      if(!Array.isArray(ps)||!ps.length){box.innerHTML='<div class="card" style="max-width:100%;text-align:center">لا توجد منشورات بعد</div>';return;}
-      box.innerHTML=ps.map(function(p){
-        var au=(p.profiles&&p.profiles.full_name)||'مستخدم',lk=p.likes||[],isL=lk.some(function(x){return x.user_id===usr.id;}),cm=p.comments||[];
-        var cmH=cm.map(function(c){return '<div style="background:#f0f2f5;padding:6px 10px;border-radius:8px;font-size:12px;margin-top:5px;color:#000"><b>'+((c.profiles&&c.profiles.full_name)||'مستخدم')+':</b> '+c.content+'</div>';}).join('');
+      var h={'apikey':KEY_SB,'Authorization':'Bearer '+tok};
+      var [pR,prR,lR,cR]=await Promise.all([
+        fetch(URL_SB+'/rest/v1/posts?select=*&order=created_at.desc',{headers:h}),        fetch(URL_SB+'/rest/v1/profiles?select=*',{headers:h}),
+        fetch(URL_SB+'/rest/v1/likes?select=*',{headers:h}),
+        fetch(URL_SB+'/rest/v1/comments?select=*&order=created_at.asc',{headers:h})
+      ]);
+      var posts=await pR.json(),profs=await prR.json(),likes=await lR.json(),cmts=await cR.json();
+      var pMap={};(Array.isArray(profs)?profs:[]).forEach(p=>pMap[p.id]=p.full_name||'مستخدم');
+      var html='';
+      (Array.isArray(posts)?posts:[]).forEach(p=>{
+        var uName=pMap[p.user_id]||'مستخدم';
+        var pLikes=(Array.isArray(likes)?likes:[]).filter(l=>l.post_id===p.id);
+        var isLiked=pLikes.some(l=>l.user_id===usr.id);
+        var pCmts=(Array.isArray(cmts)?cmts:[]).filter(c=>c.post_id===p.id);
+        var cHtml=pCmts.map(c=>'<div class="cmt-item"><b>'+esc(pMap[c.user_id]||'مستخدم')+':</b> '+esc(c.content)+'</div>').join('');
+        html+='<div class="card" style="max-width:100%">'
+          +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="avatar">'+esc(uName.charAt(0).toUpperCase())+'</div><div><b>'+esc(uName)+'</b><div style="font-size:11px;color:#65676b">'+new Date(p.created_at).toLocaleString('ar')+'</div></div></div>'
+          +'<p style="line-height:1.5;white-space:pre-wrap">'+esc(p.content)+'</p>'
+          +(p.image_url?'<img class="post-img" src="'+esc(p.image_url)+'" />':'')
+          +'<div class="actions">'
+          +'<button type="button" class="act-btn '+(isLiked?'liked':'')+'" onclick="likePost(\''+p.id+'\','+isLiked+')">👍 إعجاب ('+pLikes.length+')</button>'
+          +'<span class="act-btn">💬 تعليقات ('+pCmts.length+')</span>'
+          +'</div>'
+          +'<div class="cmt-box">'+cHtml
+          +'<div style="display:flex;gap:6px;margin-top:8px"><input id="ci_'+p.id+'" style="margin:0" placeholder="اكتب تعليقاً..." /><button type="button" class="btn btn-blue" style="width:auto" onclick="addCmt(\''+p.id+'\')">إرسال</button></div>'
+          +'</div></div>';
+      });
+      document.getElementById('list').innerHTML=html||'<p style="text-align:center;color:#65676b;margin-top:20px">لا توجد منشورات بعد. كن أول من ينشر!</p>';
+    }
+    function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+    if(tok&&usr){startApp(localStorage.getItem('vb_n')||'مستخدم');}
+  </script>
+</body>
+</html>
+
+
