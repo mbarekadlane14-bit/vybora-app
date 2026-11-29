@@ -219,49 +219,12 @@
     </div>
     <div id="list"></div>
   </div>
-  <script>
-    var URL_SB='3. 3. https://supabase.co';
-    var KEY_SB='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-    var tok=localStorage.getItem('vb_t')||'',usr=null,cType='phone',curLang=localStorage.getItem('vb_l')||'ar';
-    try{usr=JSON.parse(localStorage.getItem('vb_u'));}catch(e){}
-
-    var LANGS=[
-      {c:'ar',n:'العربية',d:'rtl'},{c:'fr',n:'Français',d:'ltr'},{c:'en',n:'English',d:'ltr'},
-      {c:'es',n:'Español',d:'ltr'},{c:'de',n:'Deutsch',d:'ltr'},{c:'tr',n:'Türkçe',d:'ltr'},
-      {c:'it',n:'Italiano',d:'ltr'},{c:'pt',n:'Português',d:'ltr'},{c:'ru',n:'Русский',d:'ltr'},
-      {c:'zh',n:'中文 (Chinese)',d:'ltr'},{c:'ja',n:'日本語 (Japanese)',d:'ltr'},{c:'ko',n:'한국어 (Korean)',d:'ltr'},
-      {c:'hi',n:'हिन्दी (Hindi)',d:'ltr'},{c:'ur',n:'اردو (Urdu)',d:'rtl'},{c:'fa',n:'فارسی (Persian)',d:'rtl'},
-      {c:'id',n:'Bahasa Indonesia',d:'ltr'},{c:'nl',n:'Nederlands',d:'ltr'},{c:'pl',n:'Polski',d:'ltr'}
-    ];
-
-    var T={
-      ar:{tagline:'يمنحك VYBORA إمكانية التواصل مع الأشخاص ومشاركة ما تريد معهم.',emailOrPhone:'البريد الإلكتروني أو رقم الهاتف',password:'كلمة السر',loginBtn:'تسجيل الدخول',forgotLink:'هل نسيت كلمة السر؟',createBtn:'إنشاء حساب جديد',findAccTitle:'البحث عن حسابك',findAccDesc:'أدخل بريدك الإلكتروني أو رقم هاتفك للبحث عن حسابك.',searchBtn:'إرسال رابط الاستعادة',backLogin:'العودة لتسجيل الدخول',joinTitle:'انضم إلى VYBORA',joinDesc:'سنساعدك في إنشاء حساب جديد في بضع خطوات سهلة.',getStarted:'بدء الاستخدام',alreadyHave:'لدي حساب بالفعل',nameTitle:'ما اسمك؟',nameDesc:'أدخل الاسم الذي تستخدمه في حياتك الواقعية.',firstName:'الاسم الأول',lastName:'اسم العائلة',nextBtn:'التالي',backBtn:'رجوع',dobTitle:'ما تاريخ ميلادك؟',dobDesc:'اختر تاريخ ميلادك.',genderTitle:'ما جنسك؟',genderDesc:'اختر جنسك للمتابعة.',female:'أنثى',male:'ذكر',contactTitle:'بيانات الدخول والأمان',usePhone:'رقم الهاتف',useEmail:'البريد الإلكتروني',phonePh:'رقم الهاتف (مثال: 0550123456)',emailPh:'البريد الإلكتروني (name@example.com)',newPass:'كلمة السر الجديدة (6 أحرف على الأقل)',confirmPass:'تأكيد كلمة السر',finishSignup:'إنشاء الحساب',logout:'خروج'},
-      fr:{tagline:'Avec VYBORA, partagez et restez en contact avec votre entourage.',emailOrPhone:'Adresse e-mail ou numéro de tél.',password:'Mot de passe',loginBtn:'Se connecter',forgotLink:'Mot de passe oublié ?',createBtn:'Créer nouveau compte',findAccTitle:'Trouvez votre compte',findAccDesc:'Veuillez entrer votre e-mail ou numéro pour rechercher votre compte.',searchBtn:'Envoyer le lien',backLogin:'Retour à la connexion',joinTitle:'Rejoindre VYBORA',joinDesc:'Nous vous aiderons à créer un compte en quelques étapes.',getStarted:'Démarrer',alreadyHave:'J’ai déjà un compte',nameTitle:'Comment vous appelez-vous ?',nameDesc:'Entrez le nom que vous utilisez dans la vie de tous les jours.',firstName:'Prénom',lastName:'Nom de famille',nextBtn:'Suivant',backBtn:'Retour',dobTitle:'Quelle est votre date de naissance ?',dobDesc:'Choisissez votre date de naissance.',genderTitle:'Quel est votre genre ?',genderDesc:'Sélectionnez votre genre.',female:'Femme',male:'Homme',contactTitle:'Coordonnées et sécurité',usePhone:'Numéro de tél.',useEmail:'Adresse e-mail',phonePh:'Numéro de téléphone',emailPh:'Adresse e-mail',newPass:'Nouveau mot de passe (6 car. min)',confirmPass:'Confirmer le mot de passe',finishSignup:'S’inscrire',logout:'Déconnexion'},
-      en:{tagline:'Connect with friends and the world around you on VYBORA.',emailOrPhone:'Email or phone number',password:'Password',loginBtn:'Log In',forgotLink:'Forgot password?',createBtn:'Create new account',findAccTitle:'Find Your Account',findAccDesc:'Please enter your email or mobile number to search for your account.',searchBtn:'Send Reset Link',backLogin:'Back to Login',joinTitle:'Join VYBORA',joinDesc:'We will help you create a new account in a few easy steps.',getStarted:'Get Started',alreadyHave:'I already have an account',nameTitle:'What’s your name?',nameDesc:'Enter the name you use in real life.',firstName:'First name',lastName:'Last name',nextBtn:'Next',backBtn:'Back',dobTitle:'What’s your birthday?',dobDesc:'Choose your date of birth.',genderTitle:'What’s your gender?',genderDesc:'Select your gender.',female:'Female',male:'Male',contactTitle:'Contact & Security',usePhone:'Mobile number',useEmail:'Email address',phonePh:'Mobile number',emailPh:'Email address',newPass:'New password (min 6 chars)',confirmPass:'Confirm password',finishSignup:'Sign Up',logout:'Log Out'}
-    };
-
-    function initDates(){
-      var d=document.getElementById('rDay'),m=document.getElementById('rMonth'),y=document.getElementById('rYear');
-      for(var i=1;i<=31;i++)d.innerHTML+='<option value="'+i+'">'+i+'</option>';
-      var ms=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-      ms.forEach((n,idx)=>m.innerHTML+='<option value="'+(idx+1)+'">'+n+'</option>');
-      for(var yr=2026;yr>=1940;yr--)y.innerHTML+='<option value="'+yr+'" '+(yr===2000?'selected':'')+'>'+yr+'</option>';
-      var g=document.getElementById('langGrid');
-      LANGS.forEach(l=>g.innerHTML+='<button type="button" class="lang-item" onclick="setLang(\''+l.c+'\');closeLangModal()">'+l.n+'</button>');
-    }
-    function openLangModal(){document.getElementById('langModal').classList.remove('hidden');}
-    function closeLangModal(){document.getElementById('langModal').classList.add('hidden');}
-    function setLang(code){
-      curLang=code;localStorage.setItem('vb_l',code);
-      var obj=LANGS.find(x=>x.c===code)||{c:'en',n:code.toUpperCase(),d:'ltr'};
-      document.documentElement.lang=code;document.documentElement.dir=obj.d;
-      document.getElementById('curLangLbl').textContent=obj.n;
-      var dict=T[code]||T['en'];
-      document.querySelectorAll('[data-t]').forEach(el=>{var k=el.getAttribute('data-t');if(dict[k])el.textContent=dict[k];});
-      document.querySelectorAll('[data-ph]').forEach(el=>{var k=el.getAttribute('data-ph');if(dict[k])el.placeholder=dict[k];});
-    }
     function note(t,err){var el=document.getElementById('msg');el.style.color=err?'#dc2626':'#16a34a';el.textContent=t;}
-    function togglePw(id){var x=document.getElementById(id);x.type=x.type==='password'?'text':'password';}
+    function togglePw(id){
+      var x=document.getElementById(id),b=x.nextElementSibling;
+      if(x.type==='password'){x.type='text';if(b)b.textContent='👁️';}
+      else{x.type='password';if(b)b.textContent='🙈';}
+    }
     function showView(v){
       ['loginView','forgotView','wizView'].forEach(id=>document.getElementById(id).classList.add('hidden'));
       document.getElementById(v).classList.remove('hidden');note('');
@@ -344,6 +307,10 @@
       var tips=['صباح الخير جميعاً! أشارككم أول منشور لي على منصة VYBORA 🚀','يوم جديد وفرصة جديدة للإبداع والتواصل مع الأصدقاء ✨','ما هو أفضل فيلم أو كتاب شاهدتموه مؤخراً؟ شاركوني آراءكم! 🎬'];
       document.getElementById('pTxt').value=tips[Math.floor(Math.random()*tips.length)];
     }
+    function copyTxt(btn,id){
+      var t=document.getElementById(id).innerText;
+      navigator.clipboard.writeText(t).then(()=>{var old=btn.innerHTML;btn.innerHTML='✅ تم النسخ';setTimeout(()=>btn.innerHTML=old,1500);});
+    }
     async function addPost(){
       var c=document.getElementById('pTxt').value.trim(),im=document.getElementById('pImg').value.trim();
       if(!c)return;
@@ -377,16 +344,15 @@
         var isLiked=pLikes.some(l=>l.user_id===usr.id);
         var pCmts=(Array.isArray(cmts)?cmts:[]).filter(c=>c.post_id===p.id);
         var cHtml=pCmts.map(c=>'<div class="cmt-item"><b>'+esc(pMap[c.user_id]||'مستخدم')+':</b> '+esc(c.content)+'</div>').join('');
-        html+='<div class="card" style="max-width:100%"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="avatar">'+esc(uName.charAt(0).toUpperCase())+'</div><div><b>'+esc(uName)+'</b><div style="font-size:11px;color:#65676b">'+new Date(p.created_at).toLocaleString('ar')+'</div></div></div><p style="line-height:1.5;white-space:pre-wrap">'+esc(p.content)+'</p>'+(p.image_url?'<img class="post-img" src="'+esc(p.image_url)+'" />':'')+'<div class="actions"><button type="button" class="act-btn '+(isLiked?'liked':'')+'" onclick="likePost(\''+p.id+'\','+isLiked+')">👍 إعجاب ('+pLikes.length+')</button><span class="act-btn">💬 تعليقات ('+pCmts.length+')</span></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee">'+cHtml+'<div style="display:flex;gap:6px;margin-top:8px"><input id="ci_'+p.id+'" style="margin:0" placeholder="اكتب تعليقاً..." /><button type="button" class="btn btn-blue" style="width:auto" onclick="addCmt(\''+p.id+'\')">إرسال</button></div></div></div>';
+        html+='<div class="card" style="max-width:100%"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="avatar">'+esc(uName.charAt(0).toUpperCase())+'</div><div><b>'+esc(uName)+'</b><div style="font-size:11px;color:#65676b">'+new Date(p.created_at).toLocaleString('ar')+'</div></div></div><p id="pt_'+p.id+'" style="line-height:1.5;white-space:pre-wrap">'+esc(p.content)+'</p>'+(p.image_url?'<img class="post-img" src="'+esc(p.image_url)+'" />':'')+'<div class="actions"><button type="button" class="act-btn '+(isLiked?'liked':'')+'" onclick="likePost(\''+p.id+'\','+isLiked+')">👍 إعجاب ('+pLikes.length+')</button><span class="act-btn">💬 تعليقات ('+pCmts.length+')</span><button type="button" class="act-btn" onclick="copyTxt(this,\'pt_'+p.id+'\')">📋 نسخ</button></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee">'+cHtml+'<div style="display:flex;gap:6px;margin-top:8px"><input id="ci_'+p.id+'" style="margin:0" placeholder="اكتب تعليقاً..." /><button type="button" class="btn btn-blue" style="width:auto" onclick="addCmt(\''+p.id+'\')">إرسال</button></div></div></div>';
       });
       document.getElementById('list').innerHTML=html||'<p style="text-align:center;color:#65676b;margin-top:20px">لا توجد منشورات بعد. كن أول من ينشر!</p>';
     }
-    3. function copyTxt(btn,id){var t=document.getElementById(id).innerText;navigator.clipboard.writeText(t).then(()=>{var old=btn.
+    function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
     initDates();setLang(curLang);
     if(tok&&usr){startApp(localStorage.getItem('vb_n')||'مستخدم');}
   </script>
 </body>
 </html>
-
 
 
