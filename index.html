@@ -1,510 +1,120 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VYBORA</title>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0;font-family:Segoe UI,Tahoma,sans-serif}
-    body{background:#f0f2f5;color:#1c1e21;min-height:100vh;display:flex;flex-direction:column}
-    body.dark{background:#18191a;color:#e4e6eb}
-    .top-bar{background:#fff;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 4px rgba(0,0,0,.08);position:sticky;top:0;z-index:60}
-    body.dark .top-bar{background:#242526}
-    .logo-circle{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#1877f2,#0d5bd3);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;cursor:pointer;flex-shrink:0}
-    .net-dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:#31a24c}
-    .net-dot.off{background:#e41e3f}
-    .search-inp{background:#f0f2f5;border:none;border-radius:20px;padding:8px 14px;width:200px;margin:0;font-size:14px}
-    body.dark .search-inp{background:#3a3b3c;color:#fff}
-    .nav-tabs{display:flex;gap:4px}
-    .nav-tab{background:none;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:18px;position:relative;color:#65676b}
-    .nav-tab:hover{background:#f0f2f5}
-    body.dark .nav-tab:hover{background:#3a3b3c}
-    .nav-tab.active{color:#1877f2;border-bottom:3px solid #1877f2;border-radius:0}
-    .badge{position:absolute;top:2px;right:4px;background:#e41e3f;color:#fff;font-size:10px;border-radius:10px;padding:1px 5px;font-weight:bold}
-    .fb-wrap{max-width:980px;margin:25px auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:40px;flex:1}
-    @media(max-width:850px){.fb-wrap{flex-direction:column;text-align:center;margin-top:10px;gap:16px}.search-inp{width:110px}.nav-tab{padding:6px 9px;font-size:16px}}
-    .fb-brand{max-width:480px}
-    .fb-brand h1{color:#1877f2;font-size:48px;font-weight:800;margin-bottom:8px}
-    .fb-brand p{font-size:20px;line-height:1.4}
-    .saved-accs{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;justify-content:center}
-    .acc-card{background:#fff;border-radius:10px;padding:10px;width:120px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;position:relative}
-    body.dark .acc-card{background:#242526}
-    .card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.1);width:100%;max-width:420px;margin:0 auto 14px}
-    body.dark .card{background:#242526}
-    input,select,textarea{width:100%;padding:11px 13px;border:1px solid #dddfe2;border-radius:8px;margin:5px 0 10px;font-size:14px;outline:none}
-    body.dark input,body.dark select,body.dark textarea{background:#3a3b3c;border-color:#555;color:#fff}
-    .pw-wrap{position:relative}
-    .pw-wrap input{padding-inline-end:42px}
-    .eye-btn{position:absolute;inset-inline-end:12px;top:46%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#65676b;display:flex;align-items:center}
-    .btn{border:none;border-radius:8px;padding:10px 15px;font-weight:bold;cursor:pointer;font-size:14px}
-    .btn-blue{background:#1877f2;color:#fff;width:100%}
-    .btn-green{background:#42b72a;color:#fff;padding:11px 20px}
-    .btn-gray{background:#e4e6eb;color:#1c1e21;width:100%;margin-top:6px}
-    body.dark .btn-gray{background:#3a3b3c;color:#e4e6eb}
-    .link{background:none;border:none;color:#1877f2;font-weight:600;cursor:pointer;font-size:13px}
-    .hr{border:none;border-top:1px solid #dadde1;margin:14px 0}
-    .hidden{display:none!important}
-    .row2{display:flex;gap:8px}
-    .gender-opt{display:flex;justify-content:space-between;align-items:center;border:1px solid #dddfe2;border-radius:8px;padding:10px;margin:6px 0;cursor:pointer;font-weight:600}
-    .gender-opt input{width:auto;margin:0}
-    .otp-row{display:flex;gap:6px;justify-content:center;direction:ltr;margin:12px 0}
-    .otp-box{width:44px;height:50px;text-align:center;font-size:20px;font-weight:bold;padding:0;margin:0}
-    .lang-bar{background:#fff;padding:10px;text-align:center;border-top:1px solid #dddfe2;margin-top:auto}
-    body.dark .lang-bar{background:#242526;border-color:#3a3b3c}
-    .lang-btn{background:none;border:none;color:#737373;margin:2px 6px;cursor:pointer;font-size:13px}
-    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99}
-    .lang-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:300px;overflow-y:auto;margin-top:10px}
-    .lang-item{padding:9px;border:1px solid #dddfe2;border-radius:8px;background:none;cursor:pointer;font-weight:600;color:inherit}
-    .stories-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
-    .story-card{min-width:105px;height:165px;border-radius:12px;background:linear-gradient(180deg,#1877f2,#1c1e21);color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative;overflow:hidden;flex-shrink:0}
-    .story-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
-    .story-card span{position:relative;z-index:2;font-size:12px;font-weight:bold;text-shadow:0 1px 3px #000}
-    .avatar{width:40px;height:40px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;flex-shrink:0}
-    .avatar img{width:100%;height:100%;object-fit:cover}
-    .cover-box{height:170px;background:linear-gradient(135deg,#1877f2,#42b72a);border-radius:12px 12px 0 0;position:relative;overflow:hidden}
-    .cover-box img{width:100%;height:100%;object-fit:cover}
-    .prof-av{width:92px;height:92px;border-radius:50%;border:4px solid #fff;background:#1877f2;color:#fff;font-size:34px;font-weight:bold;display:flex;align-items:center;justify-content:center;margin:-46px auto 8px;position:relative;overflow:hidden}
-    .prof-av img{width:100%;height:100%;object-fit:cover}
-    .post-img{width:100%;border-radius:8px;margin-top:8px;max-height:360px;object-fit:cover}
-    .actions{display:flex;justify-content:space-around;margin-top:10px;padding-top:8px;border-top:1px solid #eee}
-    .act-btn{background:none;border:none;color:#65676b;font-weight:bold;cursor:pointer;font-size:13px;padding:5px 8px;border-radius:6px}
-    .act-btn.liked{color:#1877f2}
-    .react-bar{display:flex;gap:6px;background:#fff;padding:5px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.15);margin-top:8px;width:fit-content}
-    body.dark .react-bar{background:#3a3b3c}
-    .react-em{background:none;border:none;font-size:19px;cursor:pointer}
-    .cmt-item{background:#f0f2f5;padding:8px 12px;border-radius:12px;margin-bottom:6px;font-size:13px}
-    body.dark .cmt-item{background:#3a3b3c}
-    .chat-box{height:280px;overflow-y:auto;padding:10px;background:#f0f2f5;border-radius:10px;margin:10px 0;display:flex;flex-direction:column;gap:8px}
-    body.dark .chat-box{background:#18191a}
-    .msg-bubble{max-width:75%;padding:9px 13px;border-radius:16px;font-size:14px;background:#e4e6eb;color:#1c1e21;align-self:flex-start}
-    .msg-bubble.me{background:#1877f2;color:#fff;align-self:flex-end}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1769e0">
+<title>VYBORA — تواصل بلا حدود</title>
+<style>
+:root{--blue:#1769e0;--bg:#f0f2f5;--card:#fff;--text:#1c1e21;--muted:#65676b;--line:#e4e6eb;--soft:#e7f3ff;--shadow:0 2px 12px #00000012}
+[data-theme=dark]{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--line:#3e4042;--soft:#26384b;--shadow:0 2px 12px #00000040}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650}button:disabled{opacity:.5;cursor:not--allowed}.ghost{background:var(--soft);color:var(--blue)}.plain{background:transparent;color:var(--muted)}.danger{background:#e53935}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.wrap{max-width:1180px;margin:auto;padding:16px}.brand{font-weight:900;letter-spacing:-1.5px;color:var(--blue);font-size:30px}.brand span{color:var(--text)}.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#e8f1ff,#f7f9fc)}[data-theme=dark] .auth{background:var(--bg)}.authbox{width:min(440px,100%);background:var(--card);border-radius:18px;padding:28px;box-shadow:var(--shadow)}.authbox h1{margin:4px 0}.authbox p{color:var(--muted)}.field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field textarea,.field select,.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--card);color:var(--text);outline:none}.field input:focus,.field textarea:focus{border-color:var(--blue)}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}.full{width:100%}.auth-actions{display:grid;gap:10px;margin-top:16px}.pw{position:relative}.pw input{padding-inline-end:46px}.eye{position:absolute;inset-inline-end:7px;top:5px;background:transparent;color:var(--muted);padding:7px}.eye svg{width:22px;height:22px;display:block}.topbar{position:sticky;top:0;z-index:20;background:var(--card);box-shadow:var(--shadow);border-bottom:1px solid var(--line)}.topinner{max-width:1280px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:16px}.topinner .brand{font-size:26px}.searchbox{flex:1;max-width:360px}.nav{display:flex;gap:4px;align-items:center}.nav button{background:transparent;color:var(--muted);padding:10px 12px;border-radius:10px}.nav button.active{color:var(--blue);background:var(--soft)}.icon{width:20px;height:20px;vertical-align:middle}.status{width:9px;height:9px;border-radius:50%;display:inline-block;background:#22c55e}.status.off{background:#ef4444}.layout{max-width:1180px;margin:18px auto;display:grid;grid-template-columns:220px minmax(0,650px) 260px;gap:18px;padding:0 14px}.side,.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:15px;margin-bottom:14px}.side button{display:block;width:100%;text-align:start;background:transparent;color:var(--text);margin:3px 0}.side button:hover,.nav button:hover{background:var(--soft)}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#dbeafe;display:grid;place-items:center;color:#1769e0;font-weight:800;flex:none}.userline{display:flex;align-items:center;gap:10px}.userline strong{display:block}.stories{display:flex;gap:10px;overflow:auto;padding-bottom:4px}.story{min-width:90px;height:142px;border-radius:13px;background:linear-gradient(160deg,#1769e0,#7c3aed);color:white;display:flex;align-items:end;padding:9px;font-weight:700}.story.add{background:var(--soft);color:var(--blue);align-items:center;justify-content:center;text-align:center}.posthead{display:flex;align-items:center;gap:10px}.posthead .meta{flex:1}.postbody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:14px 0}.postimg{width:100%;max-height:480px;object-fit:cover;border-radius:10px}.actions{display:flex;gap:5px;border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}.actions button{flex:1;background:transparent;color:var(--muted);padding:8px 4px}.actions button:hover{background:var(--soft);color:var(--blue)}.comment{border-radius:12px;background:var(--bg);padding:9px 12px;margin:8px 0}.commentform{display:flex;gap:8px;margin-top:10px}.commentform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:20px;padding:10px;background:var(--bg);color:var(--text)}.profile-cover{height:190px;border-radius:14px;background:linear-gradient(120deg,#1769e0,#8b5cf6);background-size:cover;background-position:center}.profile-head{display:flex;align-items:end;gap:14px;margin:-42px 18px 12px;position:relative}.profile-head .avatar{width:104px;height:104px;border:5px solid var(--card);font-size:30px}.badge{font-size:11px;color:var(--muted);background:var(--bg);padding:4px 8px;border-radius:20px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#202124;color:white;padding:11px 18px;border-radius:10px;z-index:50;box-shadow:var(--shadow)}.empty{text-align:center;padding:35px 10px;color:var(--muted)}.sectiontitle{font-size:19px;margin:0 0 12px}.reactionbar{display:flex;flex-wrap:wrap;gap:5px}.reactionbar button{font-size:12px;padding:6px 9px}.count{color:var(--muted);font-size:13px;margin:8px 0}.mobile-nav{display:none}
+@media(max-width:980px){.layout{grid-template-columns:190px minmax(0,1fr)}.rightside{display:none}.topinner{gap:8px}.nav button{padding:9px}}
+@media(max-width:680px){.topinner{flex-wrap:wrap}.topinner .brand{font-size:23px}.searchbox{order:3;flex-basis:100%;max-width:none}.nav{flex:1;justify-content:space-around}.nav button{font-size:0;padding:9px}.nav button svg{width:22px;height:22px}.layout{display:block;margin:10px auto}.leftside{display:none}.wrap{padding:12px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:30;justify-content:space-around;padding:6px}.mobile-nav button{background:transparent;color:var(--muted);padding:8px}.maincol{padding-bottom:65px}.authbox{padding:22px}}
+</style>
 </head>
 <body>
-  <div class="top-bar">
-    <div style="display:flex;align-items:center;gap:8px">
-      <div class="logo-circle" onclick="switchTab('home')">V</div>
-      <span id="netDot" class="net-dot" title="حالة الاتصال"></span>
-      <input id="searchBox" class="search-inp hidden" oninput="renderPosts()" placeholder="🔍 بحث في VYBORA..." />
-    </div>
-    <div id="navTabs" class="nav-tabs hidden">
-      <button type="button" id="tabHome" class="nav-tab active" onclick="switchTab('home')" title="الرئيسية">🏠</button>
-      <button type="button" id="tabFriends" class="nav-tab" onclick="switchTab('friends')" title="الأصدقاء">👥</button>
-      <button type="button" id="tabChat" class="nav-tab" onclick="switchTab('chat')" title="ماسنجر">💬</button>
-      <button type="button" id="tabNotif" class="nav-tab" onclick="switchTab('notifs')" title="الإشعارات">🔔<span id="notifBadge" class="badge hidden">0</span></button>
-      <button type="button" id="tabProf" class="nav-tab" onclick="switchTab('profile')" title="الملف الشخصي">👤</button>
-      <button type="button" id="tabAdmin" class="nav-tab" onclick="switchTab('admin')" title="لوحة الأعضاء">🎛️</button>
-    </div>
-    <div style="display:flex;gap:5px;align-items:center">
-      <button type="button" onclick="openLangModal()" class="btn" style="padding:6px 9px;font-size:12px;background:#e4e6eb;color:#1c1e21">🌐 <span id="curLangLbl">العربية</span></button>
-      <button type="button" onclick="document.body.classList.toggle('dark')" class="btn" style="padding:6px 9px;font-size:13px">🌙</button>
-      <button type="button" id="outBtn" onclick="doLogout()" class="btn hidden" style="background:#fee2e2;color:#dc2626;padding:6px 9px;font-size:12px" data-t="logout">خروج</button>
-    </div>
+<div id="authView" class="auth">
+ <div class="authbox">
+  <div class="brand">VYBORA<span>.</span></div>
+  <h1 id="welcomeTitle">تواصل بلا حدود</h1><p id="welcomeText">شارك لحظاتك وتواصل مع الأشخاص.</p>
+  <div id="loginPane">
+   <div id="savedAccounts"></div>
+   <div class="field"><label>البريد الإلكتروني أو الهاتف</label><input id="loginEmail" autocomplete="username" placeholder="name@example.com"></div>
+   <div class="field"><label>كلمة السر</label><div class="pw"><input id="loginPassword" type="password" autocomplete="current-password"><button class="eye" type="button" onclick="togglePw('loginPassword',this)" aria-label="إظهار كلمة السر"></button></div></div>
+   <div class="auth-actions"><button class="full" onclick="login()">تسجيل الدخول</button><button class="ghost full" onclick="showSignup()">إنشاء حساب جديد</button></div>
+   <p class="small muted">يدعم تسجيل الدخول بالبريد الإلكتروني. تسجيل الهاتف يتطلب إعداد مزود SMS في Supabase.</p>
   </div>
-  <!-- شاشة الدخول والتسجيل (مطابقة لفيسبوك + تعدد الحسابات + تأكيد الرمز) -->
-  <div id="authScreen" class="fb-wrap">
-    <div class="fb-brand">
-      <h1>VYBORA</h1>
-      <p data-t="tagline">يمنحك VYBORA إمكانية التواصل مع الأشخاص ومشاركة ما تريد معهم.</p>
-      <div id="savedAccsBox" class="saved-accs"></div>
-    </div>
-
-    <div class="card">
-      <!-- تسجيل الدخول -->
-      <div id="loginView">
-        <input id="lUser" type="text" data-ph="emailOrPhone" placeholder="البريد الإلكتروني أو رقم الهاتف" />
-        <div class="pw-wrap">
-          <input id="lPass" type="password" data-ph="password" placeholder="كلمة السر" />
-          <button type="button" class="eye-btn" onclick="togglePw('lPass')"></button>
-        </div>
-        <button type="button" onclick="doLogin()" class="btn btn-blue" data-t="loginBtn">تسجيل الدخول</button>
-        <div style="text-align:center;margin-top:10px">
-          <button type="button" onclick="showView('forgotView')" class="link" data-t="forgotLink">هل نسيت كلمة السر؟</button>
-        </div>
-        <hr class="hr" />
-        <div style="text-align:center">
-          <button type="button" onclick="startWizard()" class="btn btn-green" data-t="createBtn">إنشاء حساب جديد</button>
-        </div>
-      </div>
-
-      <!-- استعادة كلمة السر -->
-      <div id="forgotView" class="hidden">
-        <h3 style="margin-bottom:6px" data-t="findAccTitle">البحث عن حسابك</h3>
-        <p style="font-size:13px;color:#65676b;margin-bottom:10px" data-t="findAccDesc">أدخل بريدك الإلكتروني لاستعادة كلمة السر.</p>
-        <input id="fEmail" type="text" data-ph="emailOrPhone" placeholder="البريد الإلكتروني" />
-        <button type="button" onclick="doForgot()" class="btn btn-blue" data-t="searchBtn">إرسال رابط الاستعادة</button>
-        <button type="button" onclick="showView('loginView')" class="btn btn-gray" data-t="backLogin">العودة لتسجيل الدخول</button>
-      </div>
-
-      <!-- مسار إنشاء الحساب المتدرج -->
-      <div id="wizView" class="hidden">
-        <div id="wStep0" style="text-align:center">
-          <div class="logo-circle" style="width:58px;height:58px;font-size:26px;margin-bottom:10px">V</div>
-          <h3 style="margin-bottom:6px" data-t="joinTitle">انضم إلى VYBORA</h3>
-          <p style="font-size:13px;color:#65676b;margin-bottom:16px" data-t="joinDesc">سنساعدك في إنشاء حساب جديد في بضع خطوات سهلة.</p>
-          <button type="button" onclick="goStep(1)" class="btn btn-blue" data-t="getStarted">بدء الاستخدام</button>
-          <div style="margin-top:12px"><button type="button" onclick="showView('loginView')" class="link" data-t="alreadyHave">لدي حساب بالفعل</button></div>
-        </div>
-
-        <div id="wStep1" class="hidden">
-          <h3 style="margin-bottom:6px" data-t="nameTitle">ما اسمك؟</h3>
-          <div class="row2">
-            <input id="rFirst" type="text" data-ph="firstName" placeholder="الاسم الأول" />
-            <input id="rLast" type="text" data-ph="lastName" placeholder="اسم العائلة" />
-          </div>
-          <button type="button" onclick="nextFrom1()" class="btn btn-blue" data-t="nextBtn">التالي</button>
-          <button type="button" onclick="goStep(0)" class="btn btn-gray" data-t="backBtn">رجوع</button>
-        </div>
-
-        <div id="wStep2" class="hidden">
-          <h3 style="margin-bottom:6px" data-t="dobTitle">ما تاريخ ميلادك؟</h3>
-          <div class="row2"><select id="rDay"></select><select id="rMonth"></select><select id="rYear"></select></div>
-          <button type="button" onclick="goStep(3)" class="btn btn-blue" data-t="nextBtn">التالي</button>
-          <button type="button" onclick="goStep(1)" class="btn btn-gray" data-t="backBtn">رجوع</button>
-        </div>
-
-        <div id="wStep3" class="hidden">
-          <h3 style="margin-bottom:6px" data-t="genderTitle">ما جنسك؟</h3>
-          <label class="gender-opt"><span data-t="female">أنثى</span><input type="radio" name="rGen" value="أنثى" /></label>
-          <label class="gender-opt"><span data-t="male">ذكر</span><input type="radio" name="rGen" value="ذكر" checked /></label>
-          <button type="button" onclick="goStep(4)" class="btn btn-blue" style="margin-top:8px" data-t="nextBtn">التالي</button>
-          <button type="button" onclick="goStep(2)" class="btn btn-gray" data-t="backBtn">رجوع</button>
-        </div>
-
-        <div id="wStep4" class="hidden">
-          <h3 style="margin-bottom:6px" data-t="contactTitle">بيانات الدخول والأمان</h3>
-          <div style="display:flex;gap:6px;margin-bottom:8px">
-            <button type="button" id="tabPhone" onclick="setContactType('phone')" class="btn" style="flex:1;padding:7px;font-size:13px;background:#e7f3ff;color:#1877f2" data-t="usePhone">رقم الهاتف</button>
-            <button type="button" id="tabEmail" onclick="setContactType('email')" class="btn" style="flex:1;padding:7px;font-size:13px;background:#f0f2f5;color:#1c1e21" data-t="useEmail">البريد الإلكتروني</button>
-          </div>
-          <input id="rPhone" type="tel" data-ph="phonePh" placeholder="رقم الهاتف (0550123456)" />
-          <input id="rEmail" type="email" class="hidden" data-ph="emailPh" placeholder="البريد الإلكتروني (name@example.com)" />
-          <div class="pw-wrap">
-            <input id="rPass" type="password" data-ph="newPass" placeholder="كلمة السر الجديدة (6 أحرف على الأقل)" />
-            <button type="button" class="eye-btn" onclick="togglePw('rPass')"></button>
-          </div>
-          <div class="pw-wrap">
-            <input id="rPass2" type="password" data-ph="confirmPass" placeholder="تأكيد كلمة السر" />
-            <button type="button" class="eye-btn" onclick="togglePw('rPass2')"></button>
-          </div>
-          <button type="button" onclick="sendVerifyCode()" class="btn btn-green" style="width:100%" data-t="nextBtn">متابعة لتأكيد الحساب</button>
-          <button type="button" onclick="goStep(3)" class="btn btn-gray" data-t="backBtn">رجوع</button>
-        </div>
-
-        <!-- خطوة 5: صفحة تأكيد الحساب بالرمز -->
-        <div id="wStep5" class="hidden" style="text-align:center">
-          <h3 style="margin-bottom:6px" data-t="verifyTitle">أدخل رمز التأكيد</h3>
-          <p style="font-size:13px;color:#65676b;margin-bottom:8px">أدخل رمز التأكيد المكون من 6 أرقام لتفعيل حسابك.</p>
-          <div id="demoCodeBox" style="background:#e7f3ff;color:#1877f2;padding:8px;border-radius:8px;font-size:13px;font-weight:bold;margin-bottom:8px"></div>
-          <div class="otp-row">
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,0)" />
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,1)" />
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,2)" />
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,3)" />
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,4)" />
-            <input class="otp-box" maxlength="1" oninput="otpNext(this,5)" />
-          </div>
-          <button type="button" onclick="confirmCodeAndSignup()" class="btn btn-blue" data-t="confirmBtn">تأكيد وإنشاء الحساب</button>
-          <button type="button" onclick="sendVerifyCode()" class="link" style="margin-top:8px;display:block;width:100%" data-t="resendBtn">إعادة إرسال الرمز</button>
-          <button type="button" onclick="goStep(4)" class="btn btn-gray" data-t="backBtn">رجوع</button>
-        </div>
-      </div>
-
-      <p id="msg" style="margin-top:10px;text-align:center;font-weight:bold;font-size:13px"></p>
-    </div>
+  <div id="signupPane" class="hidden">
+   <h2 id="signupTitle">إنشاء حساب</h2>
+   <div id="step1">
+    <div class="field"><label>الاسم الأول</label><input id="firstName" autocomplete="given-name"></div>
+    <div class="field"><label>اسم العائلة</label><input id="lastName" autocomplete="family-name"></div>
+    <div class="row"><div class="field"><label>اليوم</label><select id="birthDay"></select></div><div class="field"><label>الشهر</label><select id="birthMonth"></select></div><div class="field"><label>السنة</label><select id="birthYear"></select></div></div>
+    <div class="field"><label>الجنس</label><select id="gender"><option value="">اختر</option><option value="male">ذكر</option><option value="female">أنثى</option><option value="other">أفضل عدم التحديد</option></select></div>
+    <div class="field"><label>البريد الإلكتروني</label><input id="signupEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+    <div class="field"><label>كلمة السر (8 أحرف على الأقل)</label><div class="pw"><input id="signupPassword" type="password" autocomplete="new-password"><button class="eye" type="button" onclick="togglePw('signupPassword',this)"></button></div></div>
+    <div class="field"><label>تأكيد كلمة السر</label><div class="pw"><input id="signupConfirm" type="password" autocomplete="new-password"><button class="eye" type="button" onclick="togglePw('signupConfirm',this)"></button></div></div>
+    <button class="full" onclick="signup()">متابعة وإرسال رمز التحقق</button>
+   </div>
+   <div id="step2" class="hidden"><p>أدخل رمز التحقق المكوّن من 6 أرقام الذي وصلك عبر البريد الإلكتروني.</p><div class="field"><label>رمز التحقق</label><input id="otpCode" inputmode="numeric" maxlength="6" placeholder="000000"></div><button class="full" onclick="verifySignup()">تأكيد الحساب</button><button class="plain full" onclick="resendOtp()">إعادة إرسال الرمز</button></div>
+   <button class="plain full" onclick="showLogin()">العودة لتسجيل الدخول</button>
   </div>
-
-  <!-- شريط اللغات -->
-  <div id="langFooter" class="lang-bar">
-    <button type="button" class="lang-btn" onclick="setLang('ar')">العربية</button>
-    <button type="button" class="lang-btn" onclick="setLang('fr')">Français</button>
-    <button type="button" class="lang-btn" onclick="setLang('en')">English</button>
-    <button type="button" class="lang-btn" onclick="setLang('es')">Español</button>
-    <button type="button" class="lang-btn" onclick="setLang('de')">Deutsch</button>
-    <button type="button" class="lang-btn" onclick="setLang('tr')">Türkçe</button>
-    <button type="button" class="lang-btn" onclick="openLangModal()">➕ كل اللغات</button>
-  </div>
-
-  <!-- نافذة اللغات -->
-  <div id="langModal" class="modal-bg hidden" onclick="if(event.target===this)closeLangModal()">
-    <div class="card" style="max-width:440px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3>🌐 اختر لغتك / Language</h3>
-        <button type="button" onclick="closeLangModal()" class="btn" style="padding:4px 10px">✕</button>
-      </div>
-      <div id="langGrid" class="lang-grid"></div>
-    </div>
-  </div>
-
-  <!-- واجهة تطبيق فيسبوك الكاملة (VYBORA) -->
-  <div id="appWrap" class="hidden" style="max-width:620px;margin:14px auto;padding:0 12px;width:100%">
-    
-    <!-- 1. الرئيسية والقصص والمنشورات -->
-    <div id="homeView">
-      <div class="stories-row" id="storiesBar"></div>
-      <div class="card" style="max-width:100%">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          <div class="avatar" id="miniAv">V</div>
-          <textarea id="pTxt" rows="2" style="margin:0" placeholder="بم تفكر اليوم؟"></textarea>
-        </div>
-        <input id="pImg" type="url" placeholder="رابط صورة للمنشور (اختياري https://...)" />
-        <div style="display:flex;gap:8px">
-          <button type="button" onclick="addPost()" class="btn btn-blue" style="flex:2">نشر</button>
-          <button type="button" onclick="aiSuggest()" class="btn" style="flex:1;background:#eef2ff;color:#4f46e5;font-size:13px">✨ منشور ذكي</button>
-        </div>
-      </div>
-      <div id="feedList"></div>
-    </div>
-
-    <!-- 2. الأصدقاء والمستخدمون -->
-    <div id="friendsView" class="hidden">
-      <div class="card" style="max-width:100%">
-        <h3 style="margin-bottom:10px">👥 الأشخاص على VYBORA</h3>
-        <div id="friendsList"></div>
-      </div>
-    </div>
-  <script>
-    var URL_SB='https://'+'wruceyzbwfntqzguskgb'+'.supabase.co';
-    var KEY_SB='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-    var tok=localStorage.getItem('vb_t')||'',usr=null,cType='phone',curLang=localStorage.getItem('vb_l')||'ar';
-    var genCode='',allPosts=[],allProfs={},allLikes=[],allCmts=[],myProf={},mediaRec=null,audioChunks=[];
-    try{usr=JSON.parse(localStorage.getItem('vb_u'));}catch(e){}
-
-    var EYE_OPEN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-    var EYE_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-
-    var LANGS=[{c:'ar',n:'العربية',d:'rtl'},{c:'fr',n:'Français',d:'ltr'},{c:'en',n:'English',d:'ltr'},{c:'es',n:'Español',d:'ltr'},{c:'de',n:'Deutsch',d:'ltr'},{c:'tr',n:'Türkçe',d:'ltr'},{c:'it',n:'Italiano',d:'ltr'},{c:'pt',n:'Português',d:'ltr'},{c:'ru',n:'Русский',d:'ltr'},{c:'zh',n:'中文',d:'ltr'},{c:'ja',n:'日本語',d:'ltr'},{c:'ko',n:'한국어',d:'ltr'},{c:'hi',n:'हिन्दी',d:'ltr'},{c:'ur',n:'اردو',d:'rtl'},{c:'fa',n:'فارسی',d:'rtl'}];
-    var T={
-      ar:{tagline:'يمنحك VYBORA إمكانية التواصل مع الأشخاص ومشاركة ما تريد معهم.',emailOrPhone:'البريد الإلكتروني أو رقم الهاتف',password:'كلمة السر',loginBtn:'تسجيل الدخول',forgotLink:'هل نسيت كلمة السر؟',createBtn:'إنشاء حساب جديد',findAccTitle:'البحث عن حسابك',findAccDesc:'أدخل بريدك الإلكتروني لاستعادة كلمة السر.',searchBtn:'إرسال رابط الاستعادة',backLogin:'العودة لتسجيل الدخول',joinTitle:'انضم إلى VYBORA',joinDesc:'سنساعدك في إنشاء حساب جديد في بضع خطوات سهلة.',getStarted:'بدء الاستخدام',alreadyHave:'لدي حساب بالفعل',nameTitle:'ما اسمك؟',firstName:'الاسم الأول',lastName:'اسم العائلة',nextBtn:'التالي',backBtn:'رجوع',dobTitle:'ما تاريخ ميلادك؟',genderTitle:'ما جنسك؟',female:'أنثى',male:'ذكر',contactTitle:'بيانات الدخول والأمان',usePhone:'رقم الهاتف',useEmail:'البريد الإلكتروني',phonePh:'رقم الهاتف (0550123456)',emailPh:'البريد الإلكتروني',newPass:'كلمة السر الجديدة (6 أحرف)',confirmPass:'تأكيد كلمة السر',verifyTitle:'أدخل رمز التأكيد',confirmBtn:'تأكيد وإنشاء الحساب',resendBtn:'إعادة إرسال الرمز',logout:'خروج'},
-      fr:{tagline:'Avec VYBORA, partagez et restez en contact avec votre entourage.',emailOrPhone:'E-mail ou téléphone',password:'Mot de passe',loginBtn:'Se connecter',forgotLink:'Mot de passe oublié ?',createBtn:'Créer nouveau compte',findAccTitle:'Trouvez votre compte',findAccDesc:'Entrez votre e-mail.',searchBtn:'Envoyer le lien',backLogin:'Retour',joinTitle:'Rejoindre VYBORA',joinDesc:'Créez votre compte en quelques étapes.',getStarted:'Démarrer',alreadyHave:'J’ai déjà un compte',nameTitle:'Comment vous appelez-vous ?',firstName:'Prénom',lastName:'Nom',nextBtn:'Suivant',backBtn:'Retour',dobTitle:'Date de naissance ?',genderTitle:'Votre genre ?',female:'Femme',male:'Homme',contactTitle:'Contact et sécurité',usePhone:'Téléphone',useEmail:'E-mail',phonePh:'Numéro de téléphone',emailPh:'Adresse e-mail',newPass:'Mot de passe (6 car. min)',confirmPass:'Confirmer mot de passe',verifyTitle:'Code de confirmation',confirmBtn:'Confirmer et créer',resendBtn:'Renvoyer le code',logout:'Déconnexion'},
-      en:{tagline:'Connect with friends and the world around you on VYBORA.',emailOrPhone:'Email or phone number',password:'Password',loginBtn:'Log In',forgotLink:'Forgot password?',createBtn:'Create new account',findAccTitle:'Find Your Account',findAccDesc:'Enter your email address.',searchBtn:'Send Reset Link',backLogin:'Back to Login',joinTitle:'Join VYBORA',joinDesc:'Create a new account in a few easy steps.',getStarted:'Get Started',alreadyHave:'I already have an account',nameTitle:'What’s your name?',firstName:'First name',lastName:'Last name',nextBtn:'Next',backBtn:'Back',dobTitle:'What’s your birthday?',genderTitle:'What’s your gender?',female:'Female',male:'Male',contactTitle:'Contact & Security',usePhone:'Mobile number',useEmail:'Email',phonePh:'Mobile number',emailPh:'Email address',newPass:'New password (min 6 chars)',confirmPass:'Confirm password',verifyTitle:'Enter confirmation code',confirmBtn:'Confirm & Sign Up',resendBtn:'Resend code',logout:'Log Out'},
-      es:{tagline:'VYBORA te ayuda a comunicarte y compartir con las personas de tu vida.',emailOrPhone:'Correo o teléfono',password:'Contraseña',loginBtn:'Iniciar sesión',forgotLink:'¿Olvidaste tu contraseña?',createBtn:'Crear cuenta nueva',findAccTitle:'Recupera tu cuenta',findAccDesc:'Ingresa tu correo electrónico.',searchBtn:'Enviar enlace',backLogin:'Volver',joinTitle:'Únete a VYBORA',joinDesc:'Crea una cuenta en pocos pasos.',getStarted:'Comenzar',alreadyHave:'Ya tengo cuenta',nameTitle:'¿Cómo te llamas?',firstName:'Nombre',lastName:'Apellido',nextBtn:'Siguiente',backBtn:'Atrás',dobTitle:'¿Fecha de nacimiento?',genderTitle:'¿Cuál es tu género?',female:'Mujer',male:'Hombre',contactTitle:'Contacto y seguridad',usePhone:'Teléfono',useEmail:'Correo',phonePh:'Número de teléfono',emailPh:'Correo electrónico',newPass:'Contraseña nueva',confirmPass:'Confirmar contraseña',verifyTitle:'Código de confirmación',confirmBtn:'Confirmar y crear',resendBtn:'Reenviar código',logout:'Cerrar sesión'}
-    };
-
-    function playPing(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.exponentialRampToValueAtTime(1320,c.currentTime+0.12);g.gain.setValueAtTime(0.15,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.25);}catch(e){}}
-    function checkNet(){var d=document.getElementById('netDot');if(navigator.onLine)d.classList.remove('off');else d.classList.add('off');}
-    window.addEventListener('online',checkNet);window.addEventListener('offline',checkNet);
-
-    function initApp(){
-      checkNet();
-      var d=document.getElementById('rDay'),m=document.getElementById('rMonth'),y=document.getElementById('rYear');
-      for(var i=1;i<=31;i++)d.innerHTML+='<option value="'+i+'">'+i+'</option>';
-      ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'].forEach((n,idx)=>m.innerHTML+='<option value="'+(idx+1)+'">'+n+'</option>');
-      for(var yr=2026;yr>=1940;yr--)y.innerHTML+='<option value="'+yr+'" '+(yr===2000?'selected':'')+'>'+yr+'</option>';
-      var g=document.getElementById('langGrid');
-      LANGS.forEach(l=>g.innerHTML+='<button type="button" class="lang-item" onclick="setLang(\''+l.c+'\');closeLangModal()">'+l.n+'</button>');
-      document.querySelectorAll('.eye-btn').forEach(b=>b.innerHTML=EYE_OFF);
-      renderSavedAccs();setLang(curLang);
-      if(tok&&usr)enterApp();
-    }
-    function renderSavedAccs(){
-      var list=JSON.parse(localStorage.getItem('vb_accs')||'[]');
-      document.getElementById('savedAccsBox').innerHTML=list.map(a=>'<div class="acc-card" onclick="quickFill(\''+esc(a.em)+'\')"><div class="avatar" style="margin:0 auto 6px">'+esc(a.nm.charAt(0).toUpperCase())+'</div><div style="font-size:12px;font-weight:bold">'+esc(a.nm)+'</div></div>').join('');
-    }
-    function quickFill(em){document.getElementById('lUser').value=em;document.getElementById('lPass').focus();}
-    function saveAccLocal(em,nm){
-      var list=JSON.parse(localStorage.getItem('vb_accs')||'[]').filter(x=>x.em!==em);
-      list.unshift({em:em,nm:nm});localStorage.setItem('vb_accs',JSON.stringify(list.slice(0,4)));
-    }
-    function openLangModal(){document.getElementById('langModal').classList.remove('hidden');}
-    function closeLangModal(){document.getElementById('langModal').classList.add('hidden');}
-    function setLang(code){
-      curLang=code;localStorage.setItem('vb_l',code);
-      var obj=LANGS.find(x=>x.c===code)||{c:'en',n:code.toUpperCase(),d:'ltr'};
-      document.documentElement.lang=code;document.documentElement.dir=obj.d;
-      document.getElementById('curLangLbl').textContent=obj.n;
-      var dict=T[code]||T['en'];
-      document.querySelectorAll('[data-t]').forEach(el=>{var k=el.getAttribute('data-t');if(dict[k])el.textContent=dict[k];});
-      document.querySelectorAll('[data-ph]').forEach(el=>{var k=el.getAttribute('data-ph');if(dict[k])el.placeholder=dict[k];});
-    }
-    function note(t,err){var el=document.getElementById('msg');el.style.color=err?'#dc2626':'#16a34a';el.textContent=t;}
-    function togglePw(id){var x=document.getElementById(id),b=x.nextElementSibling;if(x.type==='password'){x.type='text';b.innerHTML=EYE_OPEN;}else{x.type='password';b.innerHTML=EYE_OFF;}}
-    function showView(v){['loginView','forgotView','wizView'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById(v).classList.remove('hidden');note('');}
-    function startWizard(){showView('wizView');goStep(0);}
-    function goStep(s){[0,1,2,3,4,5].forEach(i=>document.getElementById('wStep'+i).classList.add('hidden'));document.getElementById('wStep'+s).classList.remove('hidden');note('');}
-    function nextFrom1(){if(!document.getElementById('rFirst').value.trim()||!document.getElementById('rLast').value.trim())return note('أدخل الاسم الأول واسم العائلة',1);goStep(2);}
-    function setContactType(t){
-      cType=t;document.getElementById('rPhone').classList.toggle('hidden',t!=='phone');document.getElementById('rEmail').classList.toggle('hidden',t!=='email');
-      document.getElementById('tabPhone').style.background=t==='phone'?'#e7f3ff':'#f0f2f5';document.getElementById('tabEmail').style.background=t==='email'?'#e7f3ff':'#f0f2f5';
-    }
-    function toAuthEmail(val){var v=val.trim();if(v.includes('@'))return v;var d=v.replace(/\D/g,'');return d?d+'@vybora.app':'';}
-    function otpNext(el,idx){if(el.value.length===1){var boxes=document.querySelectorAll('.otp-box');if(boxes[idx+1])boxes[idx+1].focus();}}
-    function sendVerifyCode(){
-      var raw=cType==='phone'?document.getElementById('rPhone').value.trim():document.getElementById('rEmail').value.trim();
-      var pw=document.getElementById('rPass').value.trim(),pw2=document.getElementById('rPass2').value.trim();
-      if(!toAuthEmail(raw))return note('أدخل رقم الهاتف أو البريد الإلكتروني',1);
-      if(pw.length<6)return note('كلمة السر يجب أن تكون 6 أحرف على الأقل',1);
-      if(pw!==pw2)return note('كلمتا السر غير متطابقتين',1);
-      genCode=String(Math.floor(100000+Math.random()*900000));
-      document.getElementById('demoCodeBox').textContent='رمز التأكيد الخاص بك هو: '+genCode;
-      goStep(5);
-    }
-    async function confirmCodeAndSignup(){
-      var entered=Array.from(document.querySelectorAll('.otp-box')).map(b=>b.value).join('');
-      if(entered!==genCode)return note('رمز التأكيد غير صحيح، تأكد من الأرقام الستة',1);
-      var fn=document.getElementById('rFirst').value.trim()+' '+document.getElementById('rLast').value.trim();
-      var dob=document.getElementById('rYear').value+'-'+document.getElementById('rMonth').value+'-'+document.getElementById('rDay').value;
-      var gen=document.querySelector('input[name="rGen"]:checked').value;
-      var raw=cType==='phone'?document.getElementById('rPhone').value.trim():document.getElementById('rEmail').value.trim();
-      var em=toAuthEmail(raw),pw=document.getElementById('rPass').value.trim();
-      note('جاري إنشاء وتفعيل حسابك...',0);
-      var res=await fetch(URL_SB+'/auth/v1/signup',{method:'POST',headers:{'apikey':KEY_SB,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});
-      var d=await res.json();
-      if(!res.ok)return note(d.msg||d.error_description||'الحساب مسجل مسبقاً',1);
-      tok=d.access_token;usr=d.user;
-      localStorage.setItem('vb_t',tok);localStorage.setItem('vb_u',JSON.stringify(usr));localStorage.setItem('vb_n',fn);
-      saveAccLocal(raw,fn);
-      await fetch(URL_SB+'/rest/v1/profiles',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:usr.id,full_name:fn,bio:gen+' • '+dob})});
-      enterApp();
-    }
-    async function doLogin(){
-      var raw=document.getElementById('lUser').value.trim(),pw=document.getElementById('lPass').value.trim(),em=toAuthEmail(raw);
-      if(!em||!pw)return note('أدخل البريد أو الهاتف وكلمة السر',1);
-      note('جاري تسجيل الدخول...',0);
-      var res=await fetch(URL_SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY_SB,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});
-      var d=await res.json();
-      if(!res.ok)return note('بيانات الدخول غير صحيحة',1);
-      tok=d.access_token;usr=d.user;
-      localStorage.setItem('vb_t',tok);localStorage.setItem('vb_u',JSON.stringify(usr));
-      saveAccLocal(raw,raw.split('@')[0]);
-      enterApp();
-    }
-    async function doForgot(){
-      var em=toAuthEmail(document.getElementById('fEmail').value);if(!em)return note('أدخل بريدك',1);
-      var r=await fetch(URL_SB+'/auth/v1/recover',{method:'POST',headers:{'apikey':KEY_SB,'Content-Type':'application/json'},body:JSON.stringify({email:em})});
-      note(r.ok?'تم إرسال رابط الاستعادة لبريدك!':'تأكد من صحة البريد',!r.ok);
-    }
-    function doLogout(){localStorage.removeItem('vb_t');localStorage.removeItem('vb_u');location.reload();}
-    function switchTab(t){
-      ['homeView','friendsView','chatView','notifsView','profileView','adminView'].forEach(id=>document.getElementById(id).classList.add('hidden'));
-      ['tabHome','tabFriends','tabChat','tabNotif','tabProf','tabAdmin'].forEach(id=>document.getElementById(id).classList.remove('active'));
-      var map={home:['homeView','tabHome'],friends:['friendsView','tabFriends'],chat:['chatView','tabChat'],notifs:['notifsView','tabNotif'],profile:['profileView','tabProf'],admin:['adminView','tabAdmin']};
-      document.getElementById(map[t][0]).classList.remove('hidden');document.getElementById(map[t][1]).classList.add('active');
-      if(t==='notifs')document.getElementById('notifBadge').classList.add('hidden');
-    }
-    async function enterApp(){
-      document.getElementById('authScreen').classList.add('hidden');document.getElementById('langFooter').classList.add('hidden');
-      document.getElementById('appWrap').classList.remove('hidden');document.getElementById('searchBox').classList.remove('hidden');
-      document.getElementById('navTabs').classList.remove('hidden');document.getElementById('outBtn').classList.remove('hidden');
-      await loadData();
-    }
-    function toggleEditProf(){document.getElementById('editProfBox').classList.toggle('hidden');}
-    async function saveProfile(){
-      var body={id:usr.id,full_name:document.getElementById('epName').value.trim(),bio:document.getElementById('epBio').value.trim(),avatar_url:document.getElementById('epAv').value.trim()||null,cover_url:document.getElementById('epCov').value.trim()||null};
-      await fetch(URL_SB+'/rest/v1/profiles',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify(body)});
-      toggleEditProf();loadData();
-    }
-    function aiSuggest(){var t=['صباح الخير جميعاً! سعيد بتواجدي في VYBORA 🚀','ما هو أفضل مكان زرتموه مؤخراً؟ شاركونا صوركم! 🌍','يوم جديد وطاقة إيجابية للجميع ✨'];document.getElementById('pTxt').value=t[Math.floor(Math.random()*t.length)];}
-    function copyTxt(btn,id){navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{var o=btn.innerHTML;btn.innerHTML='✅ تم النسخ';setTimeout(()=>btn.innerHTML=o,1500);});}
-    async function addPost(){
-      var c=document.getElementById('pTxt').value.trim(),im=document.getElementById('pImg').value.trim();if(!c)return;
-      await fetch(URL_SB+'/rest/v1/posts',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({user_id:usr.id,content:c,image_url:im||null})});
-      document.getElementById('pTxt').value='';document.getElementById('pImg').value='';loadData();
-    }
-    async function reactPost(id,liked){
-      if(liked)await fetch(URL_SB+'/rest/v1/likes?post_id=eq.'+id+'&user_id=eq.'+usr.id,{method:'DELETE',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok}});
-      else await fetch(URL_SB+'/rest/v1/likes',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id})});
-      loadData();
-    }
-    async function addCmt(id){
-      var inp=document.getElementById('ci_'+id),txt=inp.value.trim();if(!txt)return;
-      await fetch(URL_SB+'/rest/v1/comments',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id,content:txt})});
-      inp.value='';loadData();
-    }
-    function addStoryPrompt(){var u=prompt('أدخل رابط صورة القصة أو نص القصة:');if(u){var st=JSON.parse(localStorage.getItem('vb_st')||'[]');st.unshift({nm:myProf.full_name||'أنا',txt:u});localStorage.setItem('vb_st',JSON.stringify(st));renderStories();}}
-    function renderStories(){
-      var st=JSON.parse(localStorage.getItem('vb_st')||'[]');
-      var h='<div class="story-card" onclick="addStoryPrompt()" style="background:#1877f2"><span style="font-size:24px">+</span><span>إنشاء قصة</span></div>';
-      h+=st.map(s=>'<div class="story-card" onclick="alert(\''+esc(s.nm)+': '+esc(s.txt)+'\')">'+(s.txt.startsWith('http')?'<img src="'+esc(s.txt)+'"/>':'')+'<span>'+esc(s.nm)+'</span><span>'+esc(s.txt.slice(0,30))+'</span></div>').join('');
-      document.getElementById('storiesBar').innerHTML=h;
-    }
-    function sendChat(){
-      var to=document.getElementById('chatTarget').value,txt=document.getElementById('chatInp').value.trim();if(!txt||!to)return;
-      var msgs=JSON.parse(localStorage.getItem('vb_msgs')||'[]');
-      msgs.push({from:usr.id,to:to,txt:txt,time:new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})});
-      localStorage.setItem('vb_msgs',JSON.stringify(msgs));document.getElementById('chatInp').value='';playPing();renderChat();
-    }
-    async function toggleRecordChat(){
-      var btn=document.getElementById('recBtn');
-      if(!mediaRec||mediaRec.state==='inactive'){
-        var stream=await navigator.mediaDevices.getUserMedia({audio:true});
-        mediaRec=new MediaRecorder(stream);audioChunks=[];
-        mediaRec.ondataavailable=e=>audioChunks.push(e.data);
-        mediaRec.onstop=()=>{
-          var reader=new FileReader();reader.onloadend=()=>{
-            var to=document.getElementById('chatTarget').value,pitch=document.getElementById('voicePitch').value;
-            var msgs=JSON.parse(localStorage.getItem('vb_msgs')||'[]');
-            msgs.push({from:usr.id,to:to,audio:reader.result,pitch:pitch,time:new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})});
-            localStorage.setItem('vb_msgs',JSON.stringify(msgs));playPing();renderChat();
-          };reader.readAsDataURL(new Blob(audioChunks,{type:'audio/webm'}));
-        };
-        mediaRec.start();btn.textContent='⏹️ إيقاف وإرسال';
-      }else{mediaRec.stop();btn.textContent='⏺️ تسجيل صوتي';}
-    }
-    function renderChat(){
-      var to=document.getElementById('chatTarget').value;
-      var msgs=JSON.parse(localStorage.getItem('vb_msgs')||'[]').filter(m=>(m.from===usr.id&&m.to===to)||(m.from===to&&m.to===usr.id));
-      document.getElementById('chatBox').innerHTML=msgs.map(m=>'<div class="msg-bubble '+(m.from===usr.id?'me':'')+'">'+(m.audio?'<audio controls src="'+m.audio+'" onplay="this.playbackRate='+(m.pitch||1)+'" style="max-width:200px;height:32px"></audio>':esc(m.txt))+'<div style="font-size:10px;opacity:.7;margin-top:2px">'+m.time+'</div></div>').join('')||'<p style="text-align:center;color:#65676b;font-size:13px">ابدأ المحادثة الآن!</p>';
-    }
-    async function loadData(){
-      var h={'apikey':KEY_SB,'Authorization':'Bearer '+tok};
-      var [pR,prR,lR,cR]=await Promise.all([
-        fetch(URL_SB+'/rest/v1/posts?select=*&order=created_at.desc',{headers:h}),
-        fetch(URL_SB+'/rest/v1/profiles?select=*',{headers:h}),
-        fetch(URL_SB+'/rest/v1/likes?select=*',{headers:h}),
-        fetch(URL_SB+'/rest/v1/comments?select=*&order=created_at.asc',{headers:h})
-      ]);
-      allPosts=await pR.json();if(!Array.isArray(allPosts))allPosts=[];
-      var profs=await prR.json();allProfs={};
-      (Array.isArray(profs)?profs:[]).forEach(p=>allProfs[p.id]=p);
-      allLikes=await lR.json();if(!Array.isArray(allLikes))allLikes=[];
-      allCmts=await cR.json();if(!Array.isArray(allCmts))allCmts=[];
-      myProf=allProfs[usr.id]||{full_name:localStorage.getItem('vb_n')||'مستخدم',bio:''};
-      document.getElementById('profName').textContent=myProf.full_name||'مستخدم';
-      document.getElementById('profBio').textContent=myProf.bio||'مرحباً بكم في صفحتي على VYBORA';
-      document.getElementById('epName').value=myProf.full_name||'';document.getElementById('epBio').value=myProf.bio||'';
-      document.getElementById('epAv').value=myProf.avatar_url||'';document.getElementById('epCov').value=myProf.cover_url||'';
-      var avHtml=myProf.avatar_url?'<img src="'+esc(myProf.avatar_url)+'" />':esc((myProf.full_name||'V').charAt(0).toUpperCase());
-      document.getElementById('miniAv').innerHTML=avHtml;document.getElementById('profAv').innerHTML=avHtml;
-      document.getElementById('profCover').innerHTML=myProf.cover_url?'<img src="'+esc(myProf.cover_url)+'" />':'';
-      var others=Object.values(allProfs);
-      document.getElementById('friendsList').innerHTML=others.map(u=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee"><div><b>'+esc(u.full_name||'مستخدم')+'</b><div style="font-size:12px;color:#65676b">'+esc(u.bio||'')+'</div></div><button class="btn btn-blue" style="width:auto;padding:6px 12px;font-size:12px" onclick="document.getElementById(\'chatTarget\').value=\''+u.id+'\';switchTab(\'chat\');renderChat()">💬 مراسلة</button></div>').join('');
-      document.getElementById('adminUsersList').innerHTML=others.map((u,idx)=>'<div style="padding:8px;border-bottom:1px solid #eee;font-size:13px"><b>'+(idx+1)+'. '+esc(u.full_name||'مستخدم')+'</b> — <span style="color:#65676b">'+esc(u.bio||'عضو نشط')+'</span></div>').join('');
-      document.getElementById('chatTarget').innerHTML=others.map(u=>'<option value="'+u.id+'">'+esc(u.full_name||'مستخدم')+'</option>').join('');
-      renderStories();renderPosts();renderNotifs();renderChat();
-    }
-    function renderPosts(){
-      var q=(document.getElementById('searchBox').value||'').trim().toLowerCase();
-      var filtered=q?allPosts.filter(p=>(p.content||'').toLowerCase().includes(q)||((allProfs[p.user_id]||{}).full_name||'').toLowerCase().includes(q)):allPosts;
-      document.getElementById('feedList').innerHTML=buildCards(filtered)||'<p style="text-align:center;color:#65676b">لا توجد منشورات مطابقة.</p>';
-      document.getElementById('myPostsList').innerHTML=buildCards(allPosts.filter(p=>p.user_id===usr.id))||'<p style="text-align:center;color:#65676b">لم تنشر أي شيء بعد.</p>';
-    }
-    function buildCards(list){
-      return list.map(p=>{
-        var pr=allProfs[p.user_id]||{full_name:'مستخدم'};
-        var pL=allLikes.filter(l=>l.post_id===p.id),liked=pL.some(l=>l.user_id===usr.id);
-        var pC=allCmts.filter(c=>c.post_id===p.id);
-        var av=pr.avatar_url?'<img src="'+esc(pr.avatar_url)+'" />':esc((pr.full_name||'V').charAt(0).toUpperCase());
-        var cHtml=pC.map(c=>'<div class="cmt-item"><b>'+esc((allProfs[c.user_id]||{}).full_name||'مستخدم')+':</b> '+esc(c.content)+'</div>').join('');
-        return '<div class="card" style="max-width:100%"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="avatar">'+av+'</div><div><b>'+esc(pr.full_name||'مستخدم')+'</b><div style="font-size:11px;color:#65676b">'+new Date(p.created_at).toLocaleString('ar')+'</div></div></div><p id="pt_'+p.id+'" style="line-height:1.5;white-space:pre-wrap">'+esc(p.content)+'</p>'+(p.image_url?'<img class="post-img" src="'+esc(p.image_url)+'" />':'')+'<div class="react-bar"><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">👍</button><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">❤️</button><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">😂</button><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">😮</button><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">😢</button><button class="react-em" onclick="reactPost(\''+p.id+'\',false)">😡</button></div><div class="actions"><button type="button" class="act-btn '+(liked?'liked':'')+'" onclick="reactPost(\''+p.id+'\','+liked+')">👍 أعجبني ('+pL.length+')</button><span class="act-btn">💬 تعليقات ('+pC.length+')</span><button type="button" class="act-btn" onclick="copyTxt(this,\'pt_'+p.id+'\')">📋 نسخ</button></div><div style="margin-top:8px;padding-top:8px;border-top:1px solid #eee">'+cHtml+'<div style="display:flex;gap:6px;margin-top:8px"><input id="ci_'+p.id+'" style="margin:0" placeholder="اكتب تعليقاً..." /><button type="button" class="btn btn-blue" style="width:auto" onclick="addCmt(\''+p.id+'\')">إرسال</button></div></div></div>';
-      }).join('');
-    }
-    function renderNotifs(){
-      var myIds=allPosts.filter(p=>p.user_id===usr.id).map(p=>p.id);
-      var nList=[];
-      allLikes.filter(l=>myIds.includes(l.post_id)&&l.user_id!==usr.id).forEach(l=>nList.push('👍 <b>'+esc((allProfs[l.user_id]||{}).full_name||'مستخدم')+'</b> تفاعل مع منشورك'));
-      allCmts.filter(c=>myIds.includes(c.post_id)&&c.user_id!==usr.id).forEach(c=>nList.push('💬 <b>'+esc((allProfs[c.user_id]||{}).full_name||'مستخدم')+'</b> علّق: "'+esc(c.content)+'"'));
-      var b=document.getElementById('notifBadge');
-      if(nList.length){b.textContent=nList.length;b.classList.remove('hidden');}
-      document.getElementById('notifList').innerHTML=nList.map(n=>'<div style="padding:9px;border-bottom:1px solid #eee;font-size:13px">'+n+'</div>').join('')||'<p style="color:#65676b">لا توجد إشعارات جديدة حالياً.</p>';
-    }
-    function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
-    initApp();
-  </script>
+  <div class="row" style="margin-top:18px"><select id="language" onchange="setLanguage(this.value)" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select><button class="ghost" onclick="toggleTheme()">الوضع الليلي</button></div>
+ </div>
+</div>
+<div id="appView" class="hidden">
+ <header class="topbar"><div class="topinner">
+  <div class="brand">VYBORA<span>.</span></div><span id="onlineStatus" class="status" title="حالة الاتصال"></span>
+  <div class="searchbox"><input class="search" id="searchInput" placeholder="ابحث عن منشورات أو أشخاص..." oninput="searchAll(this.value)"></div>
+  <nav class="nav">
+   <button class="active" data-tab="home" onclick="go('home')" title="الرئيسية"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
+   <button data-tab="friends" onclick="go('friends')" title="الأصدقاء"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6"/></svg></button>
+   <button data-tab="messenger" onclick="go('messenger')" title="ماسنجر"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="m8 13 3-3 2 2 3-3"/></svg></button>
+   <button data-tab="notifications" onclick="go('notifications')" title="الإشعارات">♢</button>
+   <button data-tab="profile" onclick="go('profile')" title="الملف الشخصي">◉</button>
+   <button data-tab="members" onclick="go('members')" title="الأعضاء">☷</button>
+  </nav>
+  <button class="plain" onclick="toggleTheme()" title="تغيير المظهر">◐</button><button class="plain" onclick="logout()">خروج</button>
+ </div></header>
+ <div class="layout">
+  <aside class="leftside"><div class="side"><div class="userline"><div class="avatar" id="sideAvatar">V</div><strong id="sideName">عضو VYBORA</strong></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+   <button onclick="go('home')">⌂　الرئيسية</button><button onclick="go('friends')">♧　الأصدقاء</button><button onclick="go('messenger')">▤　ماسنجر</button><button onclick="go('notifications')">♢　الإشعارات</button><button onclick="go('profile')">◉　ملفي الشخصي</button><button onclick="go('members')">☷　الأعضاء</button>
+  </div></aside>
+  <main class="maincol" id="mainContent"></main>
+  <aside class="rightside"><div class="side"><h3 class="sectiontitle">VYBORA</h3><p class="muted">مساحة اجتماعية تجمع الأشخاص والأفكار.</p><span class="badge">نسخة تجريبية</span><p class="small muted">تأكد من إعداد سياسات قاعدة البيانات قبل فتح التطبيق للجمهور.</p></div></aside>
+ </div>
+ <div class="mobile-nav"><button onclick="go('home')">⌂</button><button onclick="go('friends')">♧</button><button onclick="go('messenger')">▤</button><button onclick="go('notifications')">♢</button><button onclick="go('profile')">◉</button></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>
+const SUPABASE_URL='https://wruceyzbwfntqzguskgb.supabase.co';
+const SUPABASE_KEY='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
+const API=SUPABASE_URL+'/rest/v1/';
+let session=null,me=null,profile=null,posts=[],profiles=[],currentTab='home',pendingSignup=null,pollTimer=null;
+const $=id=>document.getElementById(id);
+const headers=()=>({'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(session?.access_token||SUPABASE_KEY),'Content-Type':'application/json','Prefer':'return=representation'});
+async function request(path,opts={}){let r=await fetch(path,{...opts,headers:{...headers(),...(opts.headers||{})}});let t=await r.text();let d;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error(d?.message||d?.msg||d?.error_description||('HTTP '+r.status));return d}
+function rest(table,query='',opts={}){return request(API+table+(query?'?'+query:''),opts)}
+function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
+function toggleTheme(){let v=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=v;localStorage.setItem('vybora_theme',v)}
+function togglePw(id,btn){let x=$(id),show=x.type==='password';x.type=show?'text':'password';btn.innerHTML=show?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'}
+function showSignup(){$('loginPane').classList.add('hidden');$('signupPane').classList.remove('hidden');$('step1').classList.remove('hidden');$('step2').classList.add('hidden')}
+function showLogin(){$('signupPane').classList.add('hidden');$('loginPane').classList.remove('hidden')}
+function saveAccount(email){let a=JSON.parse(localStorage.getItem('vybora_accounts')||'[]');a=[email,...a.filter(x=>x!==email)].slice(0,4);localStorage.setItem('vybora_accounts',JSON.stringify(a));renderSaved()}
+function renderSaved(){let a=JSON.parse(localStorage.getItem('vybora_accounts')||'[]');$('savedAccounts').innerHTML=a.length?'<p class="small muted">حسابات محفوظة على هذا الجهاز</p>'+a.map(x=>`<button class="ghost full" style="margin:3px 0" onclick="document.getElementById('loginEmail').value=${JSON.stringify(x)}">${esc(x)}</button>`).join(''):''}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function login(){let email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||!password)return toast('أدخل البريد الإلكتروني وكلمة السر');try{let d=await request(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});session=d;me=d.user;localStorage.setItem('vybora_session',JSON.stringify(d));saveAccount(email);await bootApp()}catch(e){toast('تعذر تسجيل الدخول: '+e.message)}}
+function fillDates(){for(let i=1;i<=31;i++)$('birthDay').add(new Option(i,i));for(let i=1;i<=12;i++)$('birthMonth').add(new Option(i,i));for(let i=new Date().getFullYear()-13;i>=1920;i--)$('birthYear').add(new Option(i,i))}
+async function signup(){let first=$('firstName').value.trim(),last=$('lastName').value.trim(),email=$('signupEmail').value.trim(),pw=$('signupPassword').value,cp=$('signupConfirm').value,day=$('birthDay').value,month=$('birthMonth').value,year=$('birthYear').value,gender=$('gender').value;if(!first||!last||!email||!day||!month||!year||!gender)return toast('أكمل جميع الحقول');if(pw.length<8)return toast('كلمة السر يجب أن تكون 8 أحرف على الأقل');if(pw!==cp)return toast('كلمتا السر غير متطابقتين');try{let d=await request(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,data:{full_name:first+' '+last,birth_date:year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),gender}})});pendingSignup={email,first,last,gender};$('step1').classList.add('hidden');$('step2').classList.remove('hidden');toast('تم إرسال رمز التحقق إلى بريدك الإلكتروني')}catch(e){toast('تعذر إنشاء الحساب: '+e.message)}}
+async function verifySignup(){let token=$('otpCode').value.trim();if(!pendingSignup||!/^\d{6}$/.test(token))return toast('أدخل رمزاً صحيحاً من 6 أرقام');try{let d=await request(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:pendingSignup.email,token})});session=d;me=d.user;localStorage.setItem('vybora_session',JSON.stringify(d));await upsertProfile({full_name:pendingSignup.first+' '+pendingSignup.last,bio:'',avatar_url:null,cover_url:null});saveAccount(pendingSignup.email);await bootApp()}catch(e){toast('فشل التحقق: '+e.message)}}
+async function resendOtp(){if(!pendingSignup)return;try{await request(SUPABASE_URL+'/auth/v1/resend',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:pendingSignup.email})});toast('تمت إعادة إرسال الرمز')}catch(e){toast(e.message)}}
+async function upsertProfile(p){let body={id:me.id,...p};return rest('profiles','on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(body)})}
+async function bootApp(){if(!session||!me)throw new Error('لا توجد جلسة');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');try{let p=await rest('profiles','id=eq.'+encodeURIComponent(me.id)+'&select=*');profile=p?.[0]||{id:me.id,full_name:me.user_metadata?.full_name||me.email};if(!p?.length){await upsertProfile({full_name:profile.full_name,bio:'',avatar_url:null,cover_url:null})}}catch(e){profile={id:me.id,full_name:me.user_metadata?.full_name||me.email};toast('تعذر تحميل الملف الشخصي: '+e.message)}$('sideName').textContent=profile.full_name||me.email;$('sideAvatar').textContent=(profile.full_name||'V').charAt(0);await loadFeed();go('home');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>{if(currentTab==='home')loadFeed(true)},20000)}
+async function loadFeed(silent=false){try{posts=await rest('posts','select=*&order=created_at.desc&limit=50');let ids=[...new Set(posts.map(p=>p.user_id).filter(Boolean))];profiles=ids.length?await rest('profiles','id=in.('+ids.join(',')+')&select=id,full_name,avatar_url'):[];if(currentTab==='home')renderHome()}catch(e){if(!silent)toast('تعذر تحميل المنشورات: '+e.message)}}
+function go(tab){currentTab=tab;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='home')renderHome();else if(tab==='profile')renderProfile();else if(tab==='members')renderMembers();else if(tab==='friends')renderFriends();else if(tab==='messenger')renderMessenger();else if(tab==='notifications')renderNotifications()}
+function avatarHtml(name,url){return url?`<img class="avatar" src="${esc(url)}" alt="">`:`<div class="avatar">${esc((name||'?').charAt(0).toUpperCase())}</div>`}
+function author(id){return profiles.find(p=>p.id===id)|| (id===me.id?profile:{full_name:'عضو VYBORA'})}
+function renderHome(){$('mainContent').innerHTML=`<div class="card"><div class="stories"><div class="story add" onclick="toast('ميزة القصص تحتاج جدول stories في قاعدة البيانات')">＋<br>إضافة قصة</div><div class="story">لحظاتك<br>تستحق المشاركة</div><div class="story">VYBORA<br>مجتمع واحد</div></div></div><div class="card"><div class="userline">${avatarHtml(profile?.full_name,profile?.avatar_url)}<strong>${esc(profile?.full_name||'ماذا يدور في ذهنك؟')}</strong></div><div class="field"><textarea id="newPost" rows="3" placeholder="بماذا تفكر؟"></textarea></div><div class="field"><input id="postImage" placeholder="رابط صورة (اختياري)"></div><div class="row"><button class="ghost" onclick="smartIdea()">اقتراح فكرة</button><button onclick="publishPost()">نشر</button></div></div><div id="feed">${posts.map(postHtml).join('')||'<div class="card empty">لا توجد منشورات بعد. كن أول من يشارك شيئاً!</div>'}</div>`}
+function postHtml(p){let a=author(p.user_id);return `<article class="card" id="post-${esc(p.id)}"><div class="posthead">${avatarHtml(a.full_name,a.avatar_url)}<div class="meta"><strong>${esc(a.full_name||'عضو')}</strong><div class="small muted">${p.created_at?new Date(p.created_at).toLocaleString():''}</div></div><button class="plain" onclick="copyPost('${esc(p.id)}')">نسخ الرابط</button></div><div class="postbody">${esc(p.content||'')}</div>${p.image_url?`<img class="postimg" src="${esc(p.image_url)}" loading="lazy" onerror="this.style.display='none'">`:''}<div class="count" id="counts-${esc(p.id)}">تفاعلات وتعليقات</div><div class="reactionbar">${['أعجبني','أحببته','أضحكني','واو','أحزنني','أغضبني'].map((r,i)=>`<button class="ghost" onclick="react('${esc(p.id)}','${r}')">${['👍','❤️','😂','😮','😢','😡'][i]} ${r}</button>`).join('')}</div><div class="actions"><button onclick="toggleComments('${esc(p.id)}')">التعليقات</button><button onclick="copyPost('${esc(p.id)}')">نسخ مباشر</button></div><div id="comments-${esc(p.id)}" class="hidden"><div id="commentList-${esc(p.id)}"></div><div class="commentform"><input id="commentInput-${esc(p.id)}" placeholder="اكتب تعليقاً..."><button onclick="addComment('${esc(p.id)}')">إرسال</button></div></div></article>`}
+async function publishPost(){let content=$('newPost')?.value.trim(),image=$('postImage')?.value.trim();if(!content&&!image)return toast('اكتب نصاً أو أضف رابط صورة');try{await rest('posts','',{method:'POST',body:JSON.stringify({user_id:me.id,content,image_url:image||null})});$('newPost').value='';$('postImage').value='';await loadFeed();toast('تم نشر المنشور')}catch(e){toast('فشل النشر: '+e.message)}}
+function smartIdea(){let ideas=['شارك هدفاً تريد تحقيقه هذا الأسبوع.','ما المهارة الجديدة التي تتمنى تعلمها؟','ما أجمل نصيحة تلقيتها مؤخراً؟','شارك صورة من مكان تحبه.'];$('newPost').value=ideas[Math.floor(Math.random()*ideas.length)]}
+async function react(postId,reaction){try{await rest('likes','',{method:'POST',body:JSON.stringify({post_id:postId,user_id:me.id,reaction})});toast('تم تسجيل تفاعلك')}catch(e){toast('تعذر تسجيل التفاعل. تأكد من أعمدة جدول likes: post_id وuser_id وreaction. '+e.message)}}
+async function toggleComments(id){let box=$('comments-'+id);box.classList.toggle('hidden');if(!box.classList.contains('hidden'))await loadComments(id)}
+async function loadComments(id){try{let c=await rest('comments','post_id=eq.'+encodeURIComponent(id)+'&select=*&order=created_at.asc');$('commentList-'+id).innerHTML=c.map(x=>`<div class="comment"><strong>${esc(x.user_id===me.id?profile.full_name:'عضو')}</strong><div>${esc(x.content||'')}</div></div>`).join('')||'<p class="small muted">لا توجد تعليقات.</p>'}catch(e){toast('تعذر تحميل التعليقات: '+e.message)}}
+async function addComment(id){let input=$('commentInput-'+id),content=input.value.trim();if(!content)return;try{await rest('comments','',{method:'POST',body:JSON.stringify({post_id:id,user_id:me.id,content})});input.value='';await loadComments(id)}catch(e){toast('فشل التعليق: '+e.message)}}
+async function copyPost(id){let url=location.origin+location.pathname+'#post-'+id;try{await navigator.clipboard.writeText(url);toast('تم نسخ رابط المنشور')}catch{toast(url)}}
+async function renderProfile(){try{let p=await rest('profiles','id=eq.'+encodeURIComponent(me.id)+'&select=*');profile=p?.[0]||profile;let mine=posts.filter(x=>x.user_id===me.id);$('mainContent').innerHTML=`<div class="card"><div class="profile-cover" style="${profile.cover_url?'background-image:url('+JSON.stringify(profile.cover_url)+')':''}"></div><div class="profile-head">${avatarHtml(profile.full_name,profile.avatar_url)}<div><h2 style="margin:0">${esc(profile.full_name||'')}</h2><span class="muted small">عضو في VYBORA</span></div></div><div class="field"><label>الاسم</label><input id="editName" value="${esc(profile.full_name||'')}"></div><div class="field"><label>نبذة تعريفية</label><textarea id="editBio" rows="2">${esc(profile.bio||'')}</textarea></div><div class="field"><label>رابط الصورة الشخصية</label><input id="editAvatar" value="${esc(profile.avatar_url||'')}" placeholder="https://..."></div><div class="field"><label>رابط صورة الغلاف</label><input id="editCover" value="${esc(profile.cover_url||'')}" placeholder="https://..."></div><button onclick="saveProfile()">حفظ التعديلات</button></div><h3 class="sectiontitle">منشوراتي</h3>${mine.map(postHtml).join('')||'<div class="card empty">لم تنشر شيئاً بعد.</div>'}` }catch(e){$('mainContent').innerHTML='<div class="card">تعذر تحميل الملف الشخصي.</div>';toast(e.message)}}
+async function saveProfile(){try{let p={full_name:$('editName').value.trim(),bio:$('editBio').value.trim(),avatar_url:$('editAvatar').value.trim()||null,cover_url:$('editCover').value.trim()||null};await upsertProfile(p);profile={...profile,...p};$('sideName').textContent=p.full_name;toast('تم حفظ الملف الشخصي');renderProfile()}catch(e){toast('تعذر الحفظ: '+e.message)}}
+async function renderMembers(){try{let list=await rest('profiles','select=id,full_name,bio,avatar_url&order=full_name.asc&limit=100');$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">أعضاء VYBORA</h2>'+list.map(p=>`<div class="userline" style="padding:10px 0;border-bottom:1px solid var(--line)">${avatarHtml(p.full_name,p.avatar_url)}<div><strong>${esc(p.full_name||'عضو')}</strong><div class="small muted">${esc(p.bio||'')}</div></div></div>`).join('')+'</div>'}catch(e){$('mainContent').innerHTML='<div class="card">تعذر تحميل الأعضاء.</div>';toast(e.message)}}
+function renderFriends(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">الأصدقاء</h2><div class="empty">نظام الصداقة يحتاج جدول friends وواجهات طلبات الصداقة في قاعدة البيانات.</div></div>'}
+function renderMessenger(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">ماسنجر</h2><div class="empty">واجهة المراسلة جاهزة للتطوير، لكن يلزم إنشاء جدولي conversations وmessages مع سياسات وصول آمنة. التسجيل الصوتي وتغيير نبرة الصوت يحتاجان خدمة معالجة صوت أو تنفيذًا منفصلًا.</div></div>'}
+function renderNotifications(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">الإشعارات</h2><div class="empty">الإشعارات تحتاج جدول notifications وربطه بالتفاعلات والتعليقات والرسائل.</div></div>'}
+async function searchAll(q){if(!q.trim())return;try{let term=encodeURIComponent('%'+q.trim()+'%');let [p,u]=await Promise.all([rest('posts','content=ilike.'+term+'&select=*&limit=30'),rest('profiles','full_name=ilike.'+term+'&select=id,full_name,bio,avatar_url&limit=20')]);let ids=[...new Set(p.map(x=>x.user_id))];let authors=ids.length?await rest('profiles','id=in.('+ids.join(',')+')&select=id,full_name,avatar_url'):[];let old=profiles;profiles=authors;$('mainContent').innerHTML=`<div class="card"><h2 class="sectiontitle">نتائج البحث</h2><h3>الأشخاص</h3>${u.map(x=>`<div class="userline" style="padding:8px">${avatarHtml(x.full_name,x.avatar_url)}<strong>${esc(x.full_name)}</strong></div>`).join('')||'<p class="muted">لا يوجد أشخاص مطابقون.</p>'}<h3>المنشورات</h3>${p.map(postHtml).join('')||'<p class="muted">لا توجد منشورات مطابقة.</p>'}</div>`;profiles=old}catch(e){toast('فشل البحث: '+e.message)}}
+function logout(){if(pollTimer)clearInterval(pollTimer);session=null;me=null;localStorage.removeItem('vybora_session');$('appView').classList.add('hidden');$('authView').classList.remove('hidden');showLogin()}
+function setLanguage(lang){localStorage.setItem('vybora_lang',lang);if(lang==='en'||lang==='fr'){let en=lang==='en';document.documentElement.lang=lang;document.documentElement.dir='ltr';$('welcomeTitle').textContent=en?'Connect without limits':'Connectez-vous sans limites';$('welcomeText').textContent=en?'Share moments and connect with people.':'Partagez vos moments et connectez-vous.';toast(en?'Some app sections remain in Arabic in this version.':'Certaines sections restent en arabe dans cette version.')}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';$('welcomeTitle').textContent='تواصل بلا حدود';$('welcomeText').textContent='شارك لحظاتك وتواصل مع الأشخاص.'}}
+window.addEventListener('online',()=>{$('onlineStatus')?.classList.remove('off')});window.addEventListener('offline',()=>{$('onlineStatus')?.classList.add('off')});
+(function init(){fillDates();renderSaved();document.documentElement.dataset.theme=localStorage.getItem('vybora_theme')||'light';let lang=localStorage.getItem('vybora_lang')||'ar';$('language').value=lang;setLanguage(lang);try{let s=JSON.parse(localStorage.getItem('vybora_session')||'null');if(s?.access_token&&s?.user){session=s;me=s.user;bootApp().catch(e=>{toast(e.message);logout()})}}catch{}})();
+</script>
 </body>
 </html>
-
-
-
-
-
