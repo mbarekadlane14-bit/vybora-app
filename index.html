@@ -23,19 +23,21 @@
     .btn-primary:hover { background: #166fe5; }
     .btn-icon { background: #e4e6eb; color: #050505; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
     .btn-danger { background: #fee2e2; color: #dc2626; }
+    .link-btn { background: none; border: none; color: #1877f2; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: underline; }
     
     .card { background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; }
     body.dark .card { background: #242526; color: #e4e6eb; }
     
-    .auth-box { max-width: 400px; margin: 50px auto; text-align: center; }
+    .auth-box { max-width: 400px; margin: 40px auto; text-align: center; }
     .auth-box h2 { margin: 12px 0 6px; font-size: 22px; }
     .auth-box p { color: #65676b; font-size: 14px; margin-bottom: 20px; }
     
-    .input-group { text-align: right; margin-bottom: 14px; }
+    .input-group { text-align: right; margin-bottom: 14px; position: relative; }
     .input-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
     input, textarea { width: 100%; padding: 12px; border: 1px solid #dddfe2; border-radius: 8px; font-size: 15px; background: #f5f6f7; outline: none; }
     body.dark input, body.dark textarea { background: #3a3b3c; border-color: #4e4f50; color: white; }
     input:focus, textarea:focus { border-color: #1877f2; background: #fff; }
+    .eye-btn { position: absolute; left: 10px; top: 34px; background: none; border: none; cursor: pointer; font-size: 16px; }
     
     .feed-container { max-width: 600px; margin: 24px auto; padding: 0 16px; }
     .hidden { display: none !important; }
@@ -68,15 +70,15 @@
       <div class="badge"><span class="dot" id="netDot"></span><span id="netText">متصل</span></div>
     </div>
     <div style="display:flex; gap:8px;">
-      <button type="button" onclick="toggleDark()" class="btn btn-icon" title="الوضع الليلي">🌙</button>
-      <button type="button" id="logoutBtn" onclick="logout()" class="btn btn-danger hidden">خروج</button>
+      <button type="button" id="darkBtn" class="btn btn-icon" title="الوضع الليلي">🌙</button>
+      <button type="button" id="logoutBtn" class="btn btn-danger hidden">خروج</button>
     </div>
   </header>
 
   <main id="authSection" class="card auth-box">
     <div class="logo" style="width:60px; height:60px; font-size:28px; margin:0 auto;">V</div>
-    <h2>مرحباً بك في VYBORA</h2>
-    <p>تواصل مع أصدقائك وشارك لحظاتك</p>
+    <h2 id="authTitle">مرحباً بك في VYBORA</h2>
+    <p id="authSubtitle">تواصل مع أصدقائك وشارك لحظاتك</p>
 
     <div id="nameField" class="input-group hidden">
       <label>الاسم الكامل</label>
@@ -86,102 +88,106 @@
       <label>البريد الإلكتروني</label>
       <input id="email" type="email" placeholder="name@example.com" />
     </div>
-    <div class="input-group">
+    <div id="passField" class="input-group">
       <label>كلمة المرور</label>
       <input id="password" type="password" placeholder="••••••••" />
+      <button type="button" id="togglePassBtn" class="eye-btn" title="إظهار/إخفاء">👁️</button>
     </div>
 
-    <button type="button" id="authActionBtn" onclick="handleAuth()" class="btn btn-primary">تسجيل الدخول</button>
+    <div id="forgotRow" style="text-align:left; margin-bottom:14px;">
+      <button type="button" id="forgotBtn" class="link-btn">هل نسيت كلمة السر؟</button>
+    </div>
+
+    <button type="button" id="authActionBtn" class="btn btn-primary">تسجيل الدخول</button>
+    
     <p style="margin-top:16px; font-size:14px;">
       <span id="toggleText">ليس لديك حساب؟</span>
-      <button type="button" onclick="toggleAuthMode()" id="toggleModeBtn" style="background:none; border:none; color:#1877f2; font-weight:bold; cursor:pointer; font-size:14px; text-decoration:underline;">إنشاء حساب جديد</button>
+      <button type="button" id="toggleModeBtn" class="link-btn" style="font-size:14px;">إنشاء حساب جديد</button>
     </p>
-    <p id="authError" style="color:#dc2626; font-weight:bold; font-size:13px; margin-top:8px;"></p>
+    <p id="authMsg" style="font-weight:bold; font-size:13px; margin-top:10px;"></p>
   </main>
 
   <section id="feedSection" class="feed-container hidden">
     <div class="card user-bar">
       <div class="user-info">
-        <div class="avatar" id="userAvatar">U</div>
+        <div class="avatar" id="userAvatar">V</div>
         <div>
           <h3 id="userDisplayName" style="font-size:16px;">مستخدم</h3>
           <span style="color:#31a24c; font-size:12px; font-weight:bold;">● نشط الآن</span>
         </div>
       </div>
-      <button type="button" onclick="askAI()" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
+      <button type="button" id="aiBtn" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
     </div>
 
     <div class="card">
       <textarea id="postContent" rows="3" placeholder="بم تفكر اليوم؟ شارك منشوراً مع الجميع..."></textarea>
       <input id="postImage" type="url" placeholder="رابط صورة اختياري (https://...)" style="margin: 10px 0;" />
       <div style="text-align:left;">
-        <button type="button" onclick="createPost()" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
+        <button type="button" id="publishBtn" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
       </div>
     </div>
 
     <div id="postsContainer"></div>
   </section>
 
-  <script src="https://jsdelivr.net"></script>
   <script>
     const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-    
-    let sb = null;
-    try {
-      if (window.supabase) {
-        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      }
-    } catch (e) {
-      console.error(e);
+
+    let mode = 'login'; // 'login' | 'signup' | 'forgot'
+    let sessionToken = localStorage.getItem('vybora_token') || null;
+    let currentUser = JSON.parse(localStorage.getItem('vybora_user') || 'null');
+
+    function showMsg(text, isError = true) {
+      const el = document.getElementById('authMsg');
+      el.style.color = isError ? '#dc2626' : '#16a34a';
+      el.textContent = text;
     }
 
-    let isSignUp = false;
-    let currentUser = null;
+    // زر الوضع الليلي
+    document.getElementById('darkBtn').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+    });
 
-    window.addEventListener('online', () => { document.getElementById('netText').textContent = 'متصل'; document.getElementById('netDot').style.background = '#31a24c'; });
-    window.addEventListener('offline', () => { document.getElementById('netText').textContent = 'غير متصل'; document.getElementById('netDot').style.background = '#dc2626'; });
+    // إظهار وإخفاء كلمة المرور
+    document.getElementById('togglePassBtn').addEventListener('click', () => {
+      const passInput = document.getElementById('password');
+      passInput.type = passInput.type === 'password' ? 'text' : 'password';
+    });
 
-    function toggleDark() { document.body.classList.toggle('dark'); }
+    // التبديل بين الدخول والتسجيل
+    document.getElementById('toggleModeBtn').addEventListener('click', () => {
+      mode = (mode === 'login') ? 'signup' : 'login';
+      updateAuthUI();
+    });
 
-    function toggleAuthMode() {
-      isSignUp = !isSignUp;
-      document.getElementById('nameField').classList.toggle('hidden', !isSignUp);
-      document.getElementById('authActionBtn').textContent = isSignUp ? 'إنشاء الحساب' : 'تسجيل الدخول';
-      document.getElementById('toggleText').textContent = isSignUp ? 'لديك حساب بالفعل؟' : 'ليس لديك حساب؟';
-      document.getElementById('toggleModeBtn').textContent = isSignUp ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
-      document.getElementById('authError').textContent = '';
-    }
+    // زر هل نسيت كلمة السر
+    document.getElementById('forgotBtn').addEventListener('click', () => {
+      mode = 'forgot';
+      updateAuthUI();
+    });
 
-    async function handleAuth() {
-      const errEl = document.getElementById('authError');
-      if (!sb) {
-        if (window.supabase) {
-          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        } else {
-          errEl.textContent = 'يرجى تحديث الصفحة، الاتصال بقاعدة البيانات قيد التحميل...';
-          return;
-        }
-      }
+    function updateAuthUI() {
+      showMsg('');
+      const nameField = document.getElementById('nameField');
+      const passField = document.getElementById('passField');
+      const forgotRow = document.getElementById('forgotRow');
+      const actionBtn = document.getElementById('authActionBtn');
+      const toggleText = document.getElementById('toggleText');
+      const toggleModeBtn = document.getElementById('toggleModeBtn');
 
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value.trim();
-      const fullName = document.getElementById('fullName').value.trim() || email.split('@')[0];
-      errEl.textContent = 'جاري المعالجة...';
-
-      if (!email || !password) { errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور'; return; }
-
-      if (isSignUp) {
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) { errEl.textContent = error.message; return; }
-        if (data.user) {
-          await sb.from('profiles').upsert({ id: data.user.id, full_name: fullName });
-          checkUser();
-        }
+      if (mode === 'signup') {
+        nameField.classList.remove('hidden');
+        passField.classList.remove('hidden');
+        forgotRow.classList.add('hidden');
+        actionBtn.textContent = 'إنشاء الحساب';
+        toggleText.textContent = 'لديك حساب بالفعل؟';
+        toggleModeBtn.textContent = 'تسجيل الدخول';
+      } else if (mode === 'forgot') {
+        nameField.classList.add('hidden');
+        passField.classList.add('hidden');
+        forgotRow.classList.add('hidden');
+        actionBtn.textContent = 'إرسال رابط استعادة كلمة السر';
+        toggleText.textContent = 'تذكرت كلمة السر؟';
+        toggleModeBtn.textContent = 'العودة لتسجيل الدخول';
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { errEl.textContent = 'بيانات الدخول غير صحيحة أو لم تقم بإنشاء حساب بعد'; return; }
-        checkUser();
-      }
-    }
-
