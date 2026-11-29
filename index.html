@@ -3,191 +3,141 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VYBORA - تواصل بلا حدود</title>
+  <title>VYBORA</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { background-color: #f0f2f5; color: #1c1e21; transition: 0.3s; }
-    body.dark { background-color: #18191a; color: #e4e6eb; }
-    
-    header { position: sticky; top: 0; z-index: 100; background: #ffffff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
-    body.dark header { background: #242526; border-bottom: 1px solid #393a3b; }
-    
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #1877f2, #4f46e5); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; }
-    .brand h1 { color: #1877f2; font-size: 24px; font-weight: 800; }
-    .badge { display: flex; align-items: center; gap: 6px; background: #e7f3ff; color: #1877f2; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #31a24c; box-shadow: 0 0 6px #31a24c; }
-    
-    .btn { border: none; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
-    .btn-primary { background: #1877f2; color: white; width: 100%; padding: 12px; font-size: 16px; }
-    .btn-primary:hover { background: #166fe5; }
-    .btn-icon { background: #e4e6eb; color: #050505; border-radius: 50%; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
-    .btn-danger { background: #fee2e2; color: #dc2626; }
-    .link-btn { background: none; border: none; color: #1877f2; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: underline; }
-    
-    .card { background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; }
-    body.dark .card { background: #242526; color: #e4e6eb; }
-    
-    .auth-box { max-width: 400px; margin: 40px auto; text-align: center; }
-    .auth-box h2 { margin: 12px 0 6px; font-size: 22px; }
-    .auth-box p { color: #65676b; font-size: 14px; margin-bottom: 20px; }
-    
-    .input-group { text-align: right; margin-bottom: 14px; position: relative; }
-    .input-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
-    input, textarea { width: 100%; padding: 12px; border: 1px solid #dddfe2; border-radius: 8px; font-size: 15px; background: #f5f6f7; outline: none; }
-    body.dark input, body.dark textarea { background: #3a3b3c; border-color: #4e4f50; color: white; }
-    input:focus, textarea:focus { border-color: #1877f2; background: #fff; }
-    .eye-btn { position: absolute; left: 10px; top: 34px; background: none; border: none; cursor: pointer; font-size: 16px; }
-    
-    .feed-container { max-width: 600px; margin: 24px auto; padding: 0 16px; }
-    .hidden { display: none !important; }
-    
-    .user-bar { display: flex; justify-content: space-between; align-items: center; }
-    .user-info { display: flex; align-items: center; gap: 12px; }
-    .avatar { width: 44px; height: 44px; border-radius: 50%; background: #1877f2; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; }
-    .btn-ai { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; font-size: 12px; }
-    
-    .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .post-time { font-size: 12px; color: #65676b; }
-    .post-content { font-size: 15px; line-height: 1.6; margin-bottom: 12px; white-space: pre-line; }
-    .post-img { width: 100%; max-height: 380px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
-    .post-actions { display: flex; gap: 16px; border-top: 1px solid #ebedf0; padding-top: 10px; margin-top: 10px; }
-    .action-btn { background: none; border: none; color: #65676b; font-weight: bold; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 5px; }
-    .action-btn.liked { color: #1877f2; }
-    
-    .comments-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid #ebedf0; }
-    .comment-item { background: #f0f2f5; padding: 8px 12px; border-radius: 12px; font-size: 13px; margin-bottom: 6px; }
-    body.dark .comment-item { background: #3a3b3c; }
-    .comment-form { display: flex; gap: 8px; margin-top: 8px; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma,sans-serif}
+    body{background:#f0f2f5;color:#1c1e21}
+    body.dark{background:#18191a;color:#e4e6eb}
+    header{background:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+    body.dark header{background:#242526}
+    .logo{width:38px;height:38px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px}
+    .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.1);margin:20px auto;max-width:450px}
+    body.dark .card{background:#242526}
+    input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin:6px 0 12px;font-size:14px}
+    body.dark input,body.dark textarea{background:#3a3b3c;border-color:#555;color:#fff}
+    .btn{border:none;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer;font-size:14px}
+    .btn-blue{background:#1877f2;color:#fff;width:100%}
+    .link{background:none;border:none;color:#1877f2;font-weight:bold;cursor:pointer;text-decoration:underline;font-size:13px}
+    .hidden{display:none!important}
+    .avatar{width:40px;height:40px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold}
   </style>
 </head>
 <body>
-
   <header>
-    <div class="brand">
+    <div style="display:flex;align-items:center;gap:10px">
       <div class="logo">V</div>
-      <h1>VYBORA</h1>
-      <div class="badge"><span class="dot" id="netDot"></span><span id="netText">متصل</span></div>
+      <h2 style="color:#1877f2">VYBORA</h2>
+      <span style="background:#e7f3ff;color:#1877f2;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:bold">● متصل</span>
     </div>
-    <div style="display:flex; gap:8px;">
-      <button type="button" onclick="toggleDarkMode()" class="btn btn-icon" title="الوضع الليلي">🌙</button>
-      <button type="button" id="logoutBtn" onclick="logoutUser()" class="btn btn-danger hidden">خروج</button>
+    <div>
+      <button type="button" onclick="document.body.classList.toggle('dark')" class="btn">🌙</button>
+      <button type="button" id="outBtn" onclick="doLogout()" class="btn hidden" style="background:#fee2e2;color:#dc2626">خروج</button>
     </div>
   </header>
 
-  <main id="authSection" class="card auth-box">
-    <div class="logo" style="width:60px; height:60px; font-size:28px; margin:0 auto;">V</div>
-    <h2>مرحباً بك في VYBORA</h2>
-    <p>تواصل مع أصدقائك وشارك لحظاتك</p>
-
-    <div id="nameField" class="input-group hidden">
-      <label>الاسم الكامل</label>
-      <input id="fullName" type="text" placeholder="أدخل اسمك الكامل..." />
+  <div id="authBox" class="card" style="text-align:center">
+    <div class="logo" style="width:55px;height:55px;font-size:26px;margin-bottom:10px">V</div>
+    <h3>مرحباً بك في VYBORA</h3>
+    <div style="text-align:right;margin-top:15px">
+      <div id="nameBox" class="hidden"><label>الاسم الكامل</label><input id="uName" type="text" placeholder="اسمك..." /></div>
+      <label>البريد الإلكتروني</label><input id="uEmail" type="email" placeholder="name@example.com" />
+      <div id="passBox"><label>كلمة المرور</label><input id="uPass" type="password" placeholder="••••••••" /></div>
     </div>
-    <div class="input-group">
-      <label>البريد الإلكتروني</label>
-      <input id="email" type="email" placeholder="name@example.com" />
-    </div>
-    <div id="passField" class="input-group">
-      <label>كلمة المرور</label>
-      <input id="password" type="password" placeholder="••••••••" />
-      <button type="button" onclick="togglePassVisibility()" class="eye-btn" title="إظهار/إخفاء">👁️</button>
-    </div>
-
-    <div id="forgotRow" style="text-align:left; margin-bottom:14px;">
-      <button type="button" onclick="switchToForgot()" class="link-btn">هل نسيت كلمة السر؟</button>
-    </div>
-
-    <button type="button" id="authActionBtn" onclick="submitAuth()" class="btn btn-primary">تسجيل الدخول</button>
-    
-    <p style="margin-top:16px; font-size:14px;">
-      <span id="toggleText">ليس لديك حساب؟</span>
-      <button type="button" id="toggleModeBtn" onclick="switchAuthMode()" class="link-btn" style="font-size:14px;">إنشاء حساب جديد</button>
+    <div id="fRow" style="text-align:left;margin-bottom:10px"><button type="button" onclick="setMode('forgot')" class="link">هل نسيت كلمة السر؟</button></div>
+    <button type="button" id="mainBtn" onclick="runAuth()" class="btn btn-blue">تسجيل الدخول</button>
+    <p style="margin-top:14px;font-size:13px">
+      <span id="qTxt">ليس لديك حساب؟</span>
+      <button type="button" id="swBtn" onclick="toggleMode()" class="link">إنشاء حساب جديد</button>
     </p>
-    <p id="authMsg" style="font-weight:bold; font-size:13px; margin-top:10px;"></p>
-  </main>
+    <p id="msg" style="margin-top:10px;font-weight:bold;font-size:13px"></p>
+  </div>
 
-  <section id="feedSection" class="feed-container hidden">
-    <div class="card user-bar">
-      <div class="user-info">
-        <div class="avatar" id="userAvatar">V</div>
-        <div>
-          <h3 id="userDisplayName" style="font-size:16px;">مستخدم</h3>
-          <span style="color:#31a24c; font-size:12px; font-weight:bold;">● نشط الآن</span>
-        </div>
+  <div id="feedBox" class="hidden" style="max-width:580px;margin:0 auto;padding:0 12px">
+    <div class="card" style="max-width:100%;display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" id="av">V</div>
+        <div><b id="dName">مستخدم</b><div style="color:#31a24c;font-size:12px">● نشط الآن</div></div>
       </div>
-      <button type="button" onclick="suggestAIPost()" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
+      <button type="button" onclick="aiSuggest()" class="btn" style="background:#eef2ff;color:#4f46e5;font-size:12px">✨ منشور ذكي</button>
     </div>
-
-    <div class="card">
-      <textarea id="postContent" rows="3" placeholder="بم تفكر اليوم؟ شارك منشوراً مع الجميع..."></textarea>
-      <input id="postImage" type="url" placeholder="رابط صورة اختياري (https://...)" style="margin: 10px 0;" />
-      <div style="text-align:left;">
-        <button type="button" onclick="publishPost()" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
-      </div>
+    <div class="card" style="max-width:100%">
+      <textarea id="pTxt" rows="3" placeholder="بم تفكر اليوم؟"></textarea>
+      <input id="pImg" type="url" placeholder="رابط صورة اختياري (https://...)" />
+      <button type="button" onclick="addPost()" class="btn btn-blue">نشر الآن</button>
     </div>
-
-    <div id="postsContainer"></div>
-  </section>
+    <div id="list"></div>
+  </div>
 
   <script>
-    var SUPABASE_URL = 'https://supabase.co';
-    var SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
+    var URL_SB='https://supabase.co';
+    var KEY_SB='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
+    var mode='login',tok=localStorage.getItem('vb_t')||'',usr=null;
+    try{usr=JSON.parse(localStorage.getItem('vb_u'));}catch(e){}
 
-    var authMode = 'login';
-    var sessionToken = localStorage.getItem('vybora_token') || '';
-    var currentUser = null;
-    try { currentUser = JSON.parse(localStorage.getItem('vybora_user')); } catch(e) {}
-
-    function getNameFromEmail(emailStr) {
-      if (!emailStr) return 'مستخدم';
-      var atIndex = emailStr.indexOf('@');
-      return atIndex > 0 ? emailStr.substring(0, atIndex) : emailStr;
+    function setMode(m){
+      mode=m;document.getElementById('msg').textContent='';
+      document.getElementById('nameBox').classList.toggle('hidden',m!=='signup');
+      document.getElementById('passBox').classList.toggle('hidden',m==='forgot');
+      document.getElementById('fRow').classList.toggle('hidden',m!=='login');
+      document.getElementById('mainBtn').textContent=m==='signup'?'إنشاء الحساب':(m==='forgot'?'إرسال رابط الاستعادة':'تسجيل الدخول');
+      document.getElementById('qTxt').textContent=m==='login'?'ليس لديك حساب؟':'لديك حساب؟';
+      document.getElementById('swBtn').textContent=m==='login'?'إنشاء حساب جديد':'تسجيل الدخول';
     }
+    function toggleMode(){setMode(mode==='login'?'signup':'login');}
+    function note(t,err){var el=document.getElementById('msg');el.style.color=err?'#dc2626':'#16a34a';el.textContent=t;}
 
-    function showMsg(text, isError) {
-      var el = document.getElementById('authMsg');
-      el.style.color = isError ? '#dc2626' : '#16a34a';
-      el.textContent = text;
+    async function runAuth(){
+      var em=document.getElementById('uEmail').value.trim();
+      var pw=document.getElementById('uPass').value.trim();
+      var nm=document.getElementById('uName').value.trim();
+      if(!em)return note('أدخل البريد الإلكتروني',1);
+      if(mode==='forgot'){
+        note('جاري الإرسال...',0);
+        var r=await fetch(URL_SB+'/auth/v1/recover',{method:'POST',headers:{'apikey':KEY_SB,'Content-Type':'application/json'},body:JSON.stringify({email:em})});
+        return note(r.ok?'تم إرسال رابط الاستعادة لبريدك!':'تأكد من صحة البريد',!r.ok);
+      }
+      if(!pw)return note('أدخل كلمة المرور',1);
+      note('جاري الدخول...',0);
+      var ep=mode==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
+      var res=await fetch(URL_SB+ep,{method:'POST',headers:{'apikey':KEY_SB,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});
+      var d=await res.json();
+      if(!res.ok)return note(d.error_description||d.msg||'خطأ في البيانات',1);
+      tok=d.access_token;usr=d.user;
+      localStorage.setItem('vb_t',tok);localStorage.setItem('vb_u',JSON.stringify(usr));
+      var fn=nm||em.substring(0,em.indexOf('@'))||'مستخدم';
+      await fetch(URL_SB+'/rest/v1/profiles',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:usr.id,full_name:fn})});
+      startApp(fn);
     }
-
-    function toggleDarkMode() {
-      document.body.classList.toggle('dark');
+    function doLogout(){localStorage.clear();location.reload();}
+    function startApp(n){
+      document.getElementById('authBox').classList.add('hidden');
+      document.getElementById('feedBox').classList.remove('hidden');
+      document.getElementById('outBtn').classList.remove('hidden');
+      document.getElementById('dName').textContent=n;
+      document.getElementById('av').textContent=String(n).charAt(0).toUpperCase();
+      getPosts();
     }
-
-    function togglePassVisibility() {
-      var p = document.getElementById('password');
-      p.type = (p.type === 'password') ? 'text' : 'password';
+    function aiSuggest(){document.getElementById('pTxt').value='صباح الخير جميعاً! أشارككم أول منشور لي على منصة VYBORA 🚀';}
+    async function addPost(){
+      var c=document.getElementById('pTxt').value.trim(),im=document.getElementById('pImg').value.trim();
+      if(!c)return;
+      var r=await fetch(URL_SB+'/rest/v1/posts',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({user_id:usr.id,content:c,image_url:im||null})});
+      if(r.ok){document.getElementById('pTxt').value='';document.getElementById('pImg').value='';getPosts();}
     }
-
-    function switchAuthMode() {
-      authMode = (authMode === 'login') ? 'signup' : 'login';
-      renderAuthForm();
+    async function likePost(id,liked){
+      if(liked)await fetch(URL_SB+'/rest/v1/likes?post_id=eq.'+id+'&user_id=eq.'+usr.id,{method:'DELETE',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok}});
+      else await fetch(URL_SB+'/rest/v1/likes',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id})});
+      getPosts();
     }
-
-    function switchToForgot() {
-      authMode = 'forgot';
-      renderAuthForm();
+    async function addCom(id){
+      var inp=document.getElementById('cm-'+id);if(!inp||!inp.value.trim())return;
+      await fetch(URL_SB+'/rest/v1/comments',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({post_id:id,user_id:usr.id,content:inp.value.trim()})});
+      inp.value='';getPosts();
     }
-
-    function renderAuthForm() {
-      showMsg('', false);
-      var nameField = document.getElementById('nameField');
-      var passField = document.getElementById('passField');
-      var forgotRow = document.getElementById('forgotRow');
-      var actionBtn = document.getElementById('authActionBtn');
-      var toggleText = document.getElementById('toggleText');
-      var toggleModeBtn = document.getElementById('toggleModeBtn');
-
-      if (authMode === 'signup') {
-        nameField.classList.remove('hidden');
-        passField.classList.remove('hidden');
-        forgotRow.classList.add('hidden');
-        actionBtn.textContent = 'إنشاء الحساب';
-        toggleText.textContent = 'لديك حساب بالفعل؟';
-        toggleModeBtn.textContent = 'تسجيل الدخول';
-      } else if (authMode === 'forgot') {
-        nameField.classList.add('hidden');
-        passField.classList.add('hidden');
-        forgotRow.classList.add('hidden');
-        actionBtn.textContent = 'إرسال رابط استعادة كلمة السر';
+    async function getPosts(){
+      var r=await fetch(URL_SB+'/rest/v1/posts?select=*,profiles(full_name),likes(user_id),comments(content,profiles(full_name))&order=created_at.desc',{headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok}});
+      var ps=await r.json(),box=document.getElementById('list');
+      if(!Array.isArray(ps)||!ps.length){box.innerHTML='<div class="card" style="max-width:100%;text-align:center">لا توجد منشورات بعد</div>';return;}
+      box.innerHTML=ps.map(function(p){
+        var au=(p.profiles&&p.profiles.full_name)||'مستخدم',lk=p.likes||[],isL=lk.some(function(x){return x.user_id===usr.id;}),cm=p.comments||[];
+        var cmH=cm.map(function(c){return '<div style="background:#f0f2f5;padding:6px 10px;border-radius:8px;font-size:12px;margin-top:5px;color:#000"><b>'+((c.profiles&&c.profiles.full_name)||'مستخدم')+':</b> '+c.content+'</div>';}).join('');
