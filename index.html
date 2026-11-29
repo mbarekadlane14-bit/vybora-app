@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VYBORA - تواصل بلا حدود</title>
-  <script src="https://unpkg.com"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body { background-color: #f0f2f5; color: #1c1e21; transition: 0.3s; }
@@ -69,8 +68,8 @@
       <div class="badge"><span class="dot" id="netDot"></span><span id="netText">متصل</span></div>
     </div>
     <div style="display:flex; gap:8px;">
-      <button onclick="toggleDark()" class="btn btn-icon" title="الوضع الليلي">🌙</button>
-      <button id="logoutBtn" onclick="logout()" class="btn btn-danger hidden">خروج</button>
+      <button type="button" onclick="toggleDark()" class="btn btn-icon" title="الوضع الليلي">🌙</button>
+      <button type="button" id="logoutBtn" onclick="logout()" class="btn btn-danger hidden">خروج</button>
     </div>
   </header>
 
@@ -92,10 +91,10 @@
       <input id="password" type="password" placeholder="••••••••" />
     </div>
 
-    <button id="authActionBtn" onclick="handleAuth()" class="btn btn-primary">تسجيل الدخول</button>
+    <button type="button" id="authActionBtn" onclick="handleAuth()" class="btn btn-primary">تسجيل الدخول</button>
     <p style="margin-top:16px; font-size:14px;">
       <span id="toggleText">ليس لديك حساب؟</span>
-      <a href="#" onclick="toggleAuthMode(); return false;" id="toggleModeBtn" style="color:#1877f2; font-weight:bold;">إنشاء حساب جديد</a>
+      <button type="button" onclick="toggleAuthMode()" id="toggleModeBtn" style="background:none; border:none; color:#1877f2; font-weight:bold; cursor:pointer; font-size:14px; text-decoration:underline;">إنشاء حساب جديد</button>
     </p>
     <p id="authError" style="color:#dc2626; font-weight:bold; font-size:13px; margin-top:8px;"></p>
   </main>
@@ -109,24 +108,33 @@
           <span style="color:#31a24c; font-size:12px; font-weight:bold;">● نشط الآن</span>
         </div>
       </div>
-      <button onclick="askAI()" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
+      <button type="button" onclick="askAI()" class="btn btn-ai">✨ اقتراح منشور ذكي</button>
     </div>
 
     <div class="card">
       <textarea id="postContent" rows="3" placeholder="بم تفكر اليوم؟ شارك منشوراً مع الجميع..."></textarea>
       <input id="postImage" type="url" placeholder="رابط صورة اختياري (https://...)" style="margin: 10px 0;" />
       <div style="text-align:left;">
-        <button onclick="createPost()" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
+        <button type="button" onclick="createPost()" class="btn btn-primary" style="width:auto; padding:10px 24px;">نشر الآن</button>
       </div>
     </div>
 
     <div id="postsContainer"></div>
   </section>
 
+  <script src="https://jsdelivr.net"></script>
   <script>
     const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    
+    let sb = null;
+    try {
+      if (window.supabase) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.error(e);
+    }
 
     let isSignUp = false;
     let currentUser = null;
@@ -146,10 +154,19 @@
     }
 
     async function handleAuth() {
+      const errEl = document.getElementById('authError');
+      if (!sb) {
+        if (window.supabase) {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        } else {
+          errEl.textContent = 'يرجى تحديث الصفحة، الاتصال بقاعدة البيانات قيد التحميل...';
+          return;
+        }
+      }
+
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value.trim();
       const fullName = document.getElementById('fullName').value.trim() || email.split('@')[0];
-      const errEl = document.getElementById('authError');
       errEl.textContent = 'جاري المعالجة...';
 
       if (!email || !password) { errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور'; return; }
@@ -163,22 +180,8 @@
         }
       } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { errEl.textContent = 'بيانات الدخول غير صحيحة'; return; }
+        if (error) { errEl.textContent = 'بيانات الدخول غير صحيحة أو لم تقم بإنشاء حساب بعد'; return; }
         checkUser();
       }
     }
 
-    async function logout() { await sb.auth.signOut(); location.reload(); }
-
-    async function checkUser() {
-      const { data: { user } } = await sb.auth.getUser();
-      if (user) {
-        currentUser = user;
-        document.getElementById('authSection').classList.add('hidden');
-        document.getElementById('feedSection').classList.remove('hidden');
-        document.getElementById('logoutBtn').classList.remove('hidden');
-
-        let { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
-        if (!profile) {
-          const fallbackName = user.email.split('@')[0];
-          await sb.from('profiles').insert({ id: user.id, full_name: fallbackName });
