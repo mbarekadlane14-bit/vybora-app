@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { message } = req.body || {};
-  const q = (message || 'مرحبا').trim();
+  const q = (message || 'Hello').trim();
   const groqKey = (process.env.GROQ_API_KEY || '').trim();
 
   if (!groqKey) {
@@ -15,12 +15,11 @@ export default async function handler(req, res) {
       headers: { 'Authorization': 'Bearer ' + groqKey }
     });
     const mData = await mRes.json();
-    const list = (mData.data || []).map(m => m.id).filter(id => !id.includes('whisper') && !id.includes('guard'));
-    const chosen = list.find(id => id.includes('llama-3') || id.includes('versatile') || id.includes('instant')) || list.at(0);
+    const list = (mData.data || [])
+      .map(m => m.id)
+      .filter(id => !id.includes('whisper') && !id.includes('guard') && !id.includes('orpheus') && !id.includes('tts') && !id.includes('compound'));
 
-    if (!chosen) {
-      return res.status(200).json({ reply: 'تنبيه: ' + (mData?.error?.message || 'لا يوجد نموذج متاح') });
-    }
+    const chosen = list.find(id => id.includes('llama-3.3-70b') || id.includes('llama-3.1-8b') || id.includes('llama3') || id.includes('qwen') || id.includes('gemma')) || list.at(0);
 
     const r = await fetch(base + '/chat/completions', {
       method: 'POST',
@@ -33,7 +32,7 @@ export default async function handler(req, res) {
         messages: [
           {
             role: 'system',
-            content: 'أنت VYBORA AI المساعد الذكي الرسمي لشبكة التواصل الاجتماعي VYBORA. أجب بذكاء وتفصيل مفيد حسب سؤال المستخدم (بحوث، أفكار، كتابة، شروحات) واجعل إجابتك منظمة في فقرات ونقاط واضحة بنفس لغة المستخدم. لا تذكر أبداً أي شركة خارجية مثل Meta أو Groq أو OpenAI أو Google.'
+            content: 'You are VYBORA AI, the official AI assistant of the VYBORA social network. Reply intelligently, clearly, and politely in the exact same language the user writes in (Arabic, English, French, Spanish, etc.). Never mention Groq, Meta, OpenAI, or Google.'
           },
           { role: 'user', content: q }
         ]
