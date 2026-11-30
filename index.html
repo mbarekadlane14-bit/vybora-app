@@ -26,10 +26,16 @@
 .reaction-picker{display:flex;gap:4px;flex-wrap:wrap}
 .reaction-picker button{border:1px solid var(--line);background:var(--panel2);border-radius:20px;padding:7px 9px;color:var(--text)}
 .story-media{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#000}
+
+.offline-box{width:min(92vw,410px);padding:26px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);margin-top:18px}
+.offline-box h2{font-size:20px;margin:0 0 10px}.offline-box p{color:var(--muted);line-height:1.7;margin:0 0 18px}
+.offline-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.offline-actions .btn{min-width:130px}
+.loading.offline .loadinner>.dots,.loading.offline #netstate{display:none}
+
 </style>
 </head>
 <body>
-<div id="loading" class="loading"><div class="loadinner"><div class="loadlogo">V</div><div class="brandname">VYBORA</div><div class="dots"><i></i><i></i><i></i><i></i><i></i></div><div id="netstate" class="muted small">جارٍ فحص الاتصال...</div></div></div>
+<div id="loading" class="loading"><div class="loadinner"><div class="loadlogo">V</div><div class="brandname">VYBORA</div><div class="dots"><i></i><i></i><i></i><i></i><i></i></div><div id="netstate" class="muted small">جارٍ فحص الاتصال...</div></div><section id="offlineBox" class="offline-box hidden" role="alertdialog" aria-modal="true" aria-labelledby="offlineTitle"><h2 id="offlineTitle">اتصال الإنترنت ضعيف</h2><p id="offlineMessage">تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.</p><div class="offline-actions"><button id="retryConnection" class="btn" type="button" onclick="retryStartup()">إعادة المحاولة</button><button id="cancelConnection" class="btn secondary" type="button" onclick="cancelStartup()">إلغاء</button></div></section></div>
 <div id="auth" class="authscreen hidden"><div class="authcard card"><div class="auth-tools"><select class="field langselect" id="authLanguage" aria-label="اختيار اللغة" onchange="setLanguage(this.value)"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div><div class="brand"><div class="brandmark">V</div><span class="brandname">VYBORA</span></div><div id="authcontent"></div></div></div>
 <div id="app" class="hidden">
 <header class="topbar"><div class="topinner">
@@ -85,13 +91,13 @@ function vyTranslateTextNode(node){
  if(!vyOriginalText.has(node)) vyOriginalText.set(node,node.nodeValue);
  const original=vyOriginalText.get(node);
  const dict=VY_I18N[language];
- if(language==='ar'){node.nodeValue=original;return}
+ if(language==='ar'){if(node.nodeValue!==original)node.nodeValue=original;return}
  let translated=original;
  if(dict){
    const keys=Object.keys(dict).sort((a,b)=>b.length-a.length);
    for(const key of keys)if(translated.includes(key))translated=translated.split(key).join(dict[key]);
  }
- node.nodeValue=translated;
+ if(node.nodeValue!==translated)node.nodeValue=translated;
 }
 function vyTranslateElement(el){
  if(!el || el.nodeType!==1) return;
@@ -195,7 +201,7 @@ async function loadNotifications(){try{let rows=await api(`/notifications?user_i
 $('search').addEventListener('input',async e=>{let q=e.target.value.trim();if(!q)return;try{let p=await api(`/posts?select=*,profiles(first_name,last_name,username)&content=ilike.*${encodeURIComponent(q)}*&limit=20`);let u=await api(`/profiles?select=*&or=(first_name.ilike.*${encodeURIComponent(q)}*,last_name.ilike.*${encodeURIComponent(q)}*)&limit=15`);$('searchResults').innerHTML='<h3>أشخاص</h3>'+u.map(x=>`<div class="row" style="padding:8px">${avatar(x)}<b>${esc(userName(x))}</b></div>`).join('')+'<h3>منشورات</h3>'+p.map(x=>postHTML(x)).join('');navigate('search')}catch(x){navigate('search');$('searchResults').textContent='تعذر البحث: '+x.message}});
 function showConnection(){let online=navigator.onLine;$('netstate').textContent=online?'متصل بالإنترنت':'لا يوجد اتصال بالإنترنت';$('netstate').style.color=online?'#15966d':'#e34d67'}
 window.addEventListener('online',showConnection);window.addEventListener('offline',showConnection);
-async function init(){applyPrefs();showConnection();navMarkup();let raw=localStorage.getItem('vybora_session');if(raw){try{session=JSON.parse(raw);let r=await fetch(AUTH+'/user',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}});if(r.ok){session.user=await r.json();await enterApp()}else{localStorage.removeItem('vybora_session');authView()}}catch(e){authView()}}else authView();setTimeout(()=>$('loading').classList.add('hidden'),650)}
+async function initCore(){applyPrefs();showConnection();navMarkup();let raw=localStorage.getItem('vybora_session');if(raw){try{session=JSON.parse(raw);let r=await fetch(AUTH+'/user',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}});if(r.ok){session.user=await r.json();await enterApp()}else{localStorage.removeItem('vybora_session');authView()}}catch(e){authView()}}else authView();setTimeout(()=>$('loading').classList.add('hidden'),650)}
 
 /* VYBORA enhancement layer */
 const STORAGE_BUCKET='media';
@@ -245,6 +251,63 @@ function chooseAudio(){return new Promise(resolve=>{const i=document.createEleme
 async function editProfile(){const first_name=prompt('الاسم الأول:',me.first_name||'')??me.first_name,last_name=prompt('اسم العائلة:',me.last_name||'')??me.last_name,bio=prompt('النبذة:',me.bio||'')??me.bio,location=prompt('مكان الإقامة:',me.location||'')??me.location;if(first_name===null)return;try{const af=await chooseImage('اختيار صورة الملف الشخصي'),cf=await chooseImage('اختيار صورة الغلاف');let avatar_url=me.avatar_url||null,cover_url=me.cover_url||null;if(af)avatar_url=await uploadMedia(af,'avatars');if(cf)cover_url=await uploadMedia(cf,'covers');await api(`/profiles?id=eq.${me.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({first_name,last_name,bio,location,avatar_url,cover_url})});Object.assign(me,{first_name,last_name,bio,location,avatar_url,cover_url});updateIdentity();toast('تم تحديث الملف الشخصي')}catch(e){toast('تعذر التحديث: '+e.message)}}
 async function askAI(){const input=$('aiInput'),q=input.value.trim();if(!q)return;input.value='';const box=$('aiMessages');box.insertAdjacentHTML('beforeend',`<div class="msg mine">${esc(q)}</div><div class="msg" id="ai-wait">يفكر VYBORA AI...</div>`);box.scrollTop=box.scrollHeight;try{const messages=Array.from(box.querySelectorAll('.msg')).filter(x=>x.id!=='ai-wait').map(x=>({role:x.classList.contains('mine')?'user':'assistant',content:x.textContent}));const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json',...(session?.access_token?{Authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({message:q,messages,conversation_id:window.vyboraAIConversationId||null})});const d=await r.json();if(!r.ok)throw Error(d.error||d.message||'فشل طلب الذكاء الاصطناعي');$('ai-wait')?.remove();const answer=d.reply||d.response||d.message||d.choices?.[0]?.message?.content||'لم يصل رد من الخادم';if(d.conversation_id)window.vyboraAIConversationId=d.conversation_id;box.insertAdjacentHTML('beforeend',`<div class="msg">${esc(answer)}</div>`);box.scrollTop=box.scrollHeight}catch(e){$('ai-wait')?.remove();box.insertAdjacentHTML('beforeend',`<div class="msg">تعذر الاتصال: ${esc(e.message)}. يلزم نشر /api/ai على Vercel.</div>`)}}
 function renderReels(){const v=posts.filter(p=>p.media_type==='video'||/\.(mp4|webm|mov|m4v)(\?|$)/i.test(p.media_url||''));renderPosts(v,'reels')}
+
+
+function deviceMessage(){
+ const raw=(navigator.languages&&navigator.languages[0])||navigator.language||'en';
+ const code=raw.toLowerCase().split('-')[0];
+ if(code==='ar')return {title:'اتصال الإنترنت ضعيف',body:'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.',retry:'إعادة المحاولة',cancel:'إلغاء',checking:'جارٍ التحقق من الاتصال...',ok:'تم الاتصال بنجاح. مرحباً بك في VYBORA.',failed:'ما زال الاتصال غير متاح. تحقق من الشبكة وحاول مجدداً.'};
+ if(code==='fr')return {title:'Connexion Internet faible',body:'Impossible de joindre le serveur. Vérifiez votre connexion Internet puis réessayez.',retry:'Réessayer',cancel:'Annuler',checking:'Vérification de la connexion...',ok:'Connexion rétablie. Bienvenue sur VYBORA.',failed:'La connexion est toujours indisponible. Vérifiez votre réseau et réessayez.'};
+ return {title:'Weak internet connection',body:'Unable to reach the server. Check your internet connection and try again.',retry:'Try again',cancel:'Cancel',checking:'Checking connection...',ok:'Connection restored. Welcome to VYBORA.',failed:'Still unable to connect. Check your network and try again.'};
+}
+function paintOfflineMessage(key){
+ const t=deviceMessage();
+ $('offlineTitle').textContent=t.title;
+ $('offlineMessage').textContent=t[key]||t.body;
+ $('retryConnection').textContent=t.retry;
+ $('cancelConnection').textContent=t.cancel;
+ const code=((navigator.languages&&navigator.languages[0])||navigator.language||'en').split('-')[0];
+ document.documentElement.lang=code==='ar'?'ar':code==='fr'?'fr':'en';
+ document.documentElement.dir=code==='ar'?'rtl':'ltr';
+}
+async function checkServerConnection(){
+ if(!navigator.onLine)return false;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),7000);
+ try{
+   const r=await fetch(AUTH+'/health',{method:'GET',headers:{apikey:SUPABASE_KEY},cache:'no-store',signal:controller.signal});
+   return r.status<500;
+ }catch(e){return false}
+ finally{clearTimeout(timer)}
+}
+async function init(){
+ applyPrefs();showConnection();
+ $('offlineBox').classList.add('hidden');
+ $('loading').classList.remove('offline');
+ if(await checkServerConnection()){await initCore();return}
+ paintOfflineMessage('body');
+ $('loading').classList.add('offline');
+ $('offlineBox').classList.remove('hidden');
+}
+async function retryStartup(){
+ const b=$('retryConnection');b.disabled=true;
+ paintOfflineMessage('checking');
+ const ok=await checkServerConnection();
+ if(ok){
+   $('offlineBox').classList.add('hidden');
+   $('loading').classList.remove('offline');
+   await initCore();
+   toast(deviceMessage().ok);
+ }else{
+   paintOfflineMessage('failed');
+   b.disabled=false;
+ }
+}
+async function cancelStartup(){
+ $('offlineBox').classList.add('hidden');
+ $('loading').classList.remove('offline');
+ await initCore();
+}
 
 vyStartI18n();
 init();
