@@ -1,120 +1,97 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1769e0">
-<title>VYBORA — تواصل بلا حدود</title>
-<style>
-:root{--blue:#1769e0;--bg:#f0f2f5;--card:#fff;--text:#1c1e21;--muted:#65676b;--line:#e4e6eb;--soft:#e7f3ff;--shadow:0 2px 12px #00000012}
-[data-theme=dark]{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--line:#3e4042;--soft:#26384b;--shadow:0 2px 12px #00000040}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650}button:disabled{opacity:.5;cursor:not--allowed}.ghost{background:var(--soft);color:var(--blue)}.plain{background:transparent;color:var(--muted)}.danger{background:#e53935}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.wrap{max-width:1180px;margin:auto;padding:16px}.brand{font-weight:900;letter-spacing:-1.5px;color:var(--blue);font-size:30px}.brand span{color:var(--text)}.auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#e8f1ff,#f7f9fc)}[data-theme=dark] .auth{background:var(--bg)}.authbox{width:min(440px,100%);background:var(--card);border-radius:18px;padding:28px;box-shadow:var(--shadow)}.authbox h1{margin:4px 0}.authbox p{color:var(--muted)}.field{margin:12px 0}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.field input,.field textarea,.field select,.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--card);color:var(--text);outline:none}.field input:focus,.field textarea:focus{border-color:var(--blue)}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}.full{width:100%}.auth-actions{display:grid;gap:10px;margin-top:16px}.pw{position:relative}.pw input{padding-inline-end:46px}.eye{position:absolute;inset-inline-end:7px;top:5px;background:transparent;color:var(--muted);padding:7px}.eye svg{width:22px;height:22px;display:block}.topbar{position:sticky;top:0;z-index:20;background:var(--card);box-shadow:var(--shadow);border-bottom:1px solid var(--line)}.topinner{max-width:1280px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:16px}.topinner .brand{font-size:26px}.searchbox{flex:1;max-width:360px}.nav{display:flex;gap:4px;align-items:center}.nav button{background:transparent;color:var(--muted);padding:10px 12px;border-radius:10px}.nav button.active{color:var(--blue);background:var(--soft)}.icon{width:20px;height:20px;vertical-align:middle}.status{width:9px;height:9px;border-radius:50%;display:inline-block;background:#22c55e}.status.off{background:#ef4444}.layout{max-width:1180px;margin:18px auto;display:grid;grid-template-columns:220px minmax(0,650px) 260px;gap:18px;padding:0 14px}.side,.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:15px;margin-bottom:14px}.side button{display:block;width:100%;text-align:start;background:transparent;color:var(--text);margin:3px 0}.side button:hover,.nav button:hover{background:var(--soft)}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#dbeafe;display:grid;place-items:center;color:#1769e0;font-weight:800;flex:none}.userline{display:flex;align-items:center;gap:10px}.userline strong{display:block}.stories{display:flex;gap:10px;overflow:auto;padding-bottom:4px}.story{min-width:90px;height:142px;border-radius:13px;background:linear-gradient(160deg,#1769e0,#7c3aed);color:white;display:flex;align-items:end;padding:9px;font-weight:700}.story.add{background:var(--soft);color:var(--blue);align-items:center;justify-content:center;text-align:center}.posthead{display:flex;align-items:center;gap:10px}.posthead .meta{flex:1}.postbody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:14px 0}.postimg{width:100%;max-height:480px;object-fit:cover;border-radius:10px}.actions{display:flex;gap:5px;border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}.actions button{flex:1;background:transparent;color:var(--muted);padding:8px 4px}.actions button:hover{background:var(--soft);color:var(--blue)}.comment{border-radius:12px;background:var(--bg);padding:9px 12px;margin:8px 0}.commentform{display:flex;gap:8px;margin-top:10px}.commentform input{flex:1;min-width:0;border:1px solid var(--line);border-radius:20px;padding:10px;background:var(--bg);color:var(--text)}.profile-cover{height:190px;border-radius:14px;background:linear-gradient(120deg,#1769e0,#8b5cf6);background-size:cover;background-position:center}.profile-head{display:flex;align-items:end;gap:14px;margin:-42px 18px 12px;position:relative}.profile-head .avatar{width:104px;height:104px;border:5px solid var(--card);font-size:30px}.badge{font-size:11px;color:var(--muted);background:var(--bg);padding:4px 8px;border-radius:20px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#202124;color:white;padding:11px 18px;border-radius:10px;z-index:50;box-shadow:var(--shadow)}.empty{text-align:center;padding:35px 10px;color:var(--muted)}.sectiontitle{font-size:19px;margin:0 0 12px}.reactionbar{display:flex;flex-wrap:wrap;gap:5px}.reactionbar button{font-size:12px;padding:6px 9px}.count{color:var(--muted);font-size:13px;margin:8px 0}.mobile-nav{display:none}
-@media(max-width:980px){.layout{grid-template-columns:190px minmax(0,1fr)}.rightside{display:none}.topinner{gap:8px}.nav button{padding:9px}}
-@media(max-width:680px){.topinner{flex-wrap:wrap}.topinner .brand{font-size:23px}.searchbox{order:3;flex-basis:100%;max-width:none}.nav{flex:1;justify-content:space-around}.nav button{font-size:0;padding:9px}.nav button svg{width:22px;height:22px}.layout{display:block;margin:10px auto}.leftside{display:none}.wrap{padding:12px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:30;justify-content:space-around;padding:6px}.mobile-nav button{background:transparent;color:var(--muted);padding:8px}.maincol{padding-bottom:65px}.authbox{padding:22px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1769e0">
+  <meta name="description" content="VYBORA — تواصل ومشاركة ومجتمع رقمي">
+  <title>VYBORA — تواصل بلا حدود</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="authView" class="auth">
- <div class="authbox">
-  <div class="brand">VYBORA<span>.</span></div>
-  <h1 id="welcomeTitle">تواصل بلا حدود</h1><p id="welcomeText">شارك لحظاتك وتواصل مع الأشخاص.</p>
-  <div id="loginPane">
-   <div id="savedAccounts"></div>
-   <div class="field"><label>البريد الإلكتروني أو الهاتف</label><input id="loginEmail" autocomplete="username" placeholder="name@example.com"></div>
-   <div class="field"><label>كلمة السر</label><div class="pw"><input id="loginPassword" type="password" autocomplete="current-password"><button class="eye" type="button" onclick="togglePw('loginPassword',this)" aria-label="إظهار كلمة السر"></button></div></div>
-   <div class="auth-actions"><button class="full" onclick="login()">تسجيل الدخول</button><button class="ghost full" onclick="showSignup()">إنشاء حساب جديد</button></div>
-   <p class="small muted">يدعم تسجيل الدخول بالبريد الإلكتروني. تسجيل الهاتف يتطلب إعداد مزود SMS في Supabase.</p>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main id="authView" class="auth-shell">
+    <section class="auth-card">
+      <div class="brand brand-large">VYBORA<span>.</span></div>
+      <p class="eyebrow">مجتمعك، قصصك، صوتك</p>
+      <h1 id="authTitle">مرحباً بعودتك</h1>
+      <p class="muted" id="authSubtitle">سجّل الدخول لمتابعة مجتمع VYBORA.</p>
+      <form id="loginForm" class="form-stack">
+        <label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="username" required placeholder="name@example.com"></label>
+        <label>كلمة السر<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8"></label>
+        <button class="btn primary" type="submit">تسجيل الدخول</button>
+        <button class="btn link" type="button" data-action="show-signup">إنشاء حساب جديد</button>
+        <button class="btn link" type="button" data-action="forgot-password">نسيت كلمة السر؟</button>
+      </form>
+      <form id="signupForm" class="form-stack hidden">
+        <div class="two-cols"><label>الاسم الأول<input id="firstName" required autocomplete="given-name"></label><label>اسم العائلة<input id="lastName" required autocomplete="family-name"></label></div>
+        <label>تاريخ الميلاد<input id="birthDate" type="date" required></label>
+        <label>البريد الإلكتروني<input id="signupEmail" type="email" required autocomplete="email"></label>
+        <label>كلمة السر<input id="signupPassword" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn primary" type="submit">إنشاء الحساب وإرسال رمز التحقق</button>
+        <button class="btn link" type="button" data-action="show-login">لدي حساب بالفعل</button>
+      </form>
+      <form id="verifyForm" class="form-stack hidden">
+        <p>أدخل رمز التحقق الذي وصل إلى بريدك الإلكتروني.</p>
+        <label>رمز التحقق<input id="verifyCode" inputmode="numeric" maxlength="6" required></label>
+        <button class="btn primary" type="submit">تأكيد البريد الإلكتروني</button>
+        <button class="btn link" type="button" data-action="resend-code">إعادة إرسال الرمز</button>
+      </form>
+      <div class="auth-foot"><span class="status-dot"></span> اتصال آمن عبر Supabase</div>
+    </section>
+  </main>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <a class="brand" href="#home" data-action="navigate" data-page="home">VYBORA<span>.</span></a>
+      <div class="search-wrap"><input id="globalSearch" type="search" placeholder="ابحث عن أشخاص أو منشورات..."><button class="icon-btn" data-action="search" aria-label="بحث">⌕</button></div>
+      <div class="top-actions">
+        <button class="icon-btn" data-action="navigate" data-page="notifications" title="الإشعارات">♢<span id="notificationDot" class="notification-dot hidden"></span></button>
+        <button class="icon-btn" data-action="toggle-theme" title="الوضع الليلي">◐</button>
+        <button class="profile-chip" data-action="navigate" data-page="profile"><span id="topAvatar" class="avatar mini">V</span><span id="topName">حسابي</span></button>
+        <button class="icon-btn" data-action="logout" title="خروج">⇥</button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <aside class="sidebar panel">
+        <div class="sidebar-user"><span id="sideAvatar" class="avatar">V</span><div><strong id="sideName">عضو VYBORA</strong><small>ملفك الشخصي</small></div></div>
+        <nav class="side-nav">
+          <button data-action="navigate" data-page="home">⌂ <span>الرئيسية</span></button>
+          <button data-action="navigate" data-page="friends">♧ <span>الأصدقاء والمتابعون</span></button>
+          <button data-action="navigate" data-page="messenger">▤ <span>Messenger</span></button>
+          <button data-action="navigate" data-page="reels">▷ <span>Reels والفيديو</span></button>
+          <button data-action="navigate" data-page="music">♫ <span>الموسيقى</span></button>
+          <button data-action="navigate" data-page="groups">◫ <span>المجموعات</span></button>
+          <button data-action="navigate" data-page="pages">▣ <span>الصفحات</span></button>
+          <button data-action="navigate" data-page="ai">✧ <span>Chat VYBORA AI</span></button>
+          <button data-action="navigate" data-page="notifications">♢ <span>الإشعارات</span></button>
+          <button data-action="navigate" data-page="settings">⚙ <span>الإعدادات</span></button>
+        </nav>
+        <div class="sidebar-note">VYBORA <span>نسخة تطويرية</span></div>
+      </aside>
+
+      <main id="mainContent" class="main-content" aria-live="polite"></main>
+
+      <aside class="rightbar">
+        <section class="panel right-card"><h3>VYBORA</h3><p class="muted">مساحة تجمع الأشخاص والأفكار واللحظات.</p><div class="pill">تواصل بلا حدود</div></section>
+        <section class="panel right-card"><h3>حالة المشروع</h3><p class="muted small">الوظائف الأساسية مرتبطة بقاعدة البيانات عند اكتمال إعداد SQL. المكالمات والبث تحتاج مزوداً خارجياً.</p></section>
+      </aside>
+    </div>
+    <nav class="mobile-nav">
+      <button data-action="navigate" data-page="home">⌂<span>الرئيسية</span></button>
+      <button data-action="navigate" data-page="friends">♧<span>الأصدقاء</span></button>
+      <button data-action="navigate" data-page="reels">▷<span>فيديو</span></button>
+      <button data-action="navigate" data-page="messenger">▤<span>الرسائل</span></button>
+      <button data-action="navigate" data-page="profile">◉<span>حسابي</span></button>
+    </nav>
   </div>
-  <div id="signupPane" class="hidden">
-   <h2 id="signupTitle">إنشاء حساب</h2>
-   <div id="step1">
-    <div class="field"><label>الاسم الأول</label><input id="firstName" autocomplete="given-name"></div>
-    <div class="field"><label>اسم العائلة</label><input id="lastName" autocomplete="family-name"></div>
-    <div class="row"><div class="field"><label>اليوم</label><select id="birthDay"></select></div><div class="field"><label>الشهر</label><select id="birthMonth"></select></div><div class="field"><label>السنة</label><select id="birthYear"></select></div></div>
-    <div class="field"><label>الجنس</label><select id="gender"><option value="">اختر</option><option value="male">ذكر</option><option value="female">أنثى</option><option value="other">أفضل عدم التحديد</option></select></div>
-    <div class="field"><label>البريد الإلكتروني</label><input id="signupEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
-    <div class="field"><label>كلمة السر (8 أحرف على الأقل)</label><div class="pw"><input id="signupPassword" type="password" autocomplete="new-password"><button class="eye" type="button" onclick="togglePw('signupPassword',this)"></button></div></div>
-    <div class="field"><label>تأكيد كلمة السر</label><div class="pw"><input id="signupConfirm" type="password" autocomplete="new-password"><button class="eye" type="button" onclick="togglePw('signupConfirm',this)"></button></div></div>
-    <button class="full" onclick="signup()">متابعة وإرسال رمز التحقق</button>
-   </div>
-   <div id="step2" class="hidden"><p>أدخل رمز التحقق المكوّن من 6 أرقام الذي وصلك عبر البريد الإلكتروني.</p><div class="field"><label>رمز التحقق</label><input id="otpCode" inputmode="numeric" maxlength="6" placeholder="000000"></div><button class="full" onclick="verifySignup()">تأكيد الحساب</button><button class="plain full" onclick="resendOtp()">إعادة إرسال الرمز</button></div>
-   <button class="plain full" onclick="showLogin()">العودة لتسجيل الدخول</button>
-  </div>
-  <div class="row" style="margin-top:18px"><select id="language" onchange="setLanguage(this.value)" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select><button class="ghost" onclick="toggleTheme()">الوضع الليلي</button></div>
- </div>
-</div>
-<div id="appView" class="hidden">
- <header class="topbar"><div class="topinner">
-  <div class="brand">VYBORA<span>.</span></div><span id="onlineStatus" class="status" title="حالة الاتصال"></span>
-  <div class="searchbox"><input class="search" id="searchInput" placeholder="ابحث عن منشورات أو أشخاص..." oninput="searchAll(this.value)"></div>
-  <nav class="nav">
-   <button class="active" data-tab="home" onclick="go('home')" title="الرئيسية"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
-   <button data-tab="friends" onclick="go('friends')" title="الأصدقاء"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6"/></svg></button>
-   <button data-tab="messenger" onclick="go('messenger')" title="ماسنجر"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="m8 13 3-3 2 2 3-3"/></svg></button>
-   <button data-tab="notifications" onclick="go('notifications')" title="الإشعارات">♢</button>
-   <button data-tab="profile" onclick="go('profile')" title="الملف الشخصي">◉</button>
-   <button data-tab="members" onclick="go('members')" title="الأعضاء">☷</button>
-  </nav>
-  <button class="plain" onclick="toggleTheme()" title="تغيير المظهر">◐</button><button class="plain" onclick="logout()">خروج</button>
- </div></header>
- <div class="layout">
-  <aside class="leftside"><div class="side"><div class="userline"><div class="avatar" id="sideAvatar">V</div><strong id="sideName">عضو VYBORA</strong></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-   <button onclick="go('home')">⌂　الرئيسية</button><button onclick="go('friends')">♧　الأصدقاء</button><button onclick="go('messenger')">▤　ماسنجر</button><button onclick="go('notifications')">♢　الإشعارات</button><button onclick="go('profile')">◉　ملفي الشخصي</button><button onclick="go('members')">☷　الأعضاء</button>
-  </div></aside>
-  <main class="maincol" id="mainContent"></main>
-  <aside class="rightside"><div class="side"><h3 class="sectiontitle">VYBORA</h3><p class="muted">مساحة اجتماعية تجمع الأشخاص والأفكار.</p><span class="badge">نسخة تجريبية</span><p class="small muted">تأكد من إعداد سياسات قاعدة البيانات قبل فتح التطبيق للجمهور.</p></div></aside>
- </div>
- <div class="mobile-nav"><button onclick="go('home')">⌂</button><button onclick="go('friends')">♧</button><button onclick="go('messenger')">▤</button><button onclick="go('notifications')">♢</button><button onclick="go('profile')">◉</button></div>
-</div>
-<div id="toast" class="toast hidden"></div>
-<script>
-const SUPABASE_URL='https://wruceyzbwfntqzguskgb.supabase.co';
-const SUPABASE_KEY='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-const API=SUPABASE_URL+'/rest/v1/';
-let session=null,me=null,profile=null,posts=[],profiles=[],currentTab='home',pendingSignup=null,pollTimer=null;
-const $=id=>document.getElementById(id);
-const headers=()=>({'apikey':SUPABASE_KEY,'Authorization':'Bearer '+(session?.access_token||SUPABASE_KEY),'Content-Type':'application/json','Prefer':'return=representation'});
-async function request(path,opts={}){let r=await fetch(path,{...opts,headers:{...headers(),...(opts.headers||{})}});let t=await r.text();let d;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error(d?.message||d?.msg||d?.error_description||('HTTP '+r.status));return d}
-function rest(table,query='',opts={}){return request(API+table+(query?'?'+query:''),opts)}
-function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
-function toggleTheme(){let v=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=v;localStorage.setItem('vybora_theme',v)}
-function togglePw(id,btn){let x=$(id),show=x.type==='password';x.type=show?'text':'password';btn.innerHTML=show?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'}
-function showSignup(){$('loginPane').classList.add('hidden');$('signupPane').classList.remove('hidden');$('step1').classList.remove('hidden');$('step2').classList.add('hidden')}
-function showLogin(){$('signupPane').classList.add('hidden');$('loginPane').classList.remove('hidden')}
-function saveAccount(email){let a=JSON.parse(localStorage.getItem('vybora_accounts')||'[]');a=[email,...a.filter(x=>x!==email)].slice(0,4);localStorage.setItem('vybora_accounts',JSON.stringify(a));renderSaved()}
-function renderSaved(){let a=JSON.parse(localStorage.getItem('vybora_accounts')||'[]');$('savedAccounts').innerHTML=a.length?'<p class="small muted">حسابات محفوظة على هذا الجهاز</p>'+a.map(x=>`<button class="ghost full" style="margin:3px 0" onclick="document.getElementById('loginEmail').value=${JSON.stringify(x)}">${esc(x)}</button>`).join(''):''}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function login(){let email=$('loginEmail').value.trim(),password=$('loginPassword').value;if(!email||!password)return toast('أدخل البريد الإلكتروني وكلمة السر');try{let d=await request(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});session=d;me=d.user;localStorage.setItem('vybora_session',JSON.stringify(d));saveAccount(email);await bootApp()}catch(e){toast('تعذر تسجيل الدخول: '+e.message)}}
-function fillDates(){for(let i=1;i<=31;i++)$('birthDay').add(new Option(i,i));for(let i=1;i<=12;i++)$('birthMonth').add(new Option(i,i));for(let i=new Date().getFullYear()-13;i>=1920;i--)$('birthYear').add(new Option(i,i))}
-async function signup(){let first=$('firstName').value.trim(),last=$('lastName').value.trim(),email=$('signupEmail').value.trim(),pw=$('signupPassword').value,cp=$('signupConfirm').value,day=$('birthDay').value,month=$('birthMonth').value,year=$('birthYear').value,gender=$('gender').value;if(!first||!last||!email||!day||!month||!year||!gender)return toast('أكمل جميع الحقول');if(pw.length<8)return toast('كلمة السر يجب أن تكون 8 أحرف على الأقل');if(pw!==cp)return toast('كلمتا السر غير متطابقتين');try{let d=await request(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,data:{full_name:first+' '+last,birth_date:year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'),gender}})});pendingSignup={email,first,last,gender};$('step1').classList.add('hidden');$('step2').classList.remove('hidden');toast('تم إرسال رمز التحقق إلى بريدك الإلكتروني')}catch(e){toast('تعذر إنشاء الحساب: '+e.message)}}
-async function verifySignup(){let token=$('otpCode').value.trim();if(!pendingSignup||!/^\d{6}$/.test(token))return toast('أدخل رمزاً صحيحاً من 6 أرقام');try{let d=await request(SUPABASE_URL+'/auth/v1/verify',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:pendingSignup.email,token})});session=d;me=d.user;localStorage.setItem('vybora_session',JSON.stringify(d));await upsertProfile({full_name:pendingSignup.first+' '+pendingSignup.last,bio:'',avatar_url:null,cover_url:null});saveAccount(pendingSignup.email);await bootApp()}catch(e){toast('فشل التحقق: '+e.message)}}
-async function resendOtp(){if(!pendingSignup)return;try{await request(SUPABASE_URL+'/auth/v1/resend',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:pendingSignup.email})});toast('تمت إعادة إرسال الرمز')}catch(e){toast(e.message)}}
-async function upsertProfile(p){let body={id:me.id,...p};return rest('profiles','on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(body)})}
-async function bootApp(){if(!session||!me)throw new Error('لا توجد جلسة');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');try{let p=await rest('profiles','id=eq.'+encodeURIComponent(me.id)+'&select=*');profile=p?.[0]||{id:me.id,full_name:me.user_metadata?.full_name||me.email};if(!p?.length){await upsertProfile({full_name:profile.full_name,bio:'',avatar_url:null,cover_url:null})}}catch(e){profile={id:me.id,full_name:me.user_metadata?.full_name||me.email};toast('تعذر تحميل الملف الشخصي: '+e.message)}$('sideName').textContent=profile.full_name||me.email;$('sideAvatar').textContent=(profile.full_name||'V').charAt(0);await loadFeed();go('home');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>{if(currentTab==='home')loadFeed(true)},20000)}
-async function loadFeed(silent=false){try{posts=await rest('posts','select=*&order=created_at.desc&limit=50');let ids=[...new Set(posts.map(p=>p.user_id).filter(Boolean))];profiles=ids.length?await rest('profiles','id=in.('+ids.join(',')+')&select=id,full_name,avatar_url'):[];if(currentTab==='home')renderHome()}catch(e){if(!silent)toast('تعذر تحميل المنشورات: '+e.message)}}
-function go(tab){currentTab=tab;document.querySelectorAll('.nav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='home')renderHome();else if(tab==='profile')renderProfile();else if(tab==='members')renderMembers();else if(tab==='friends')renderFriends();else if(tab==='messenger')renderMessenger();else if(tab==='notifications')renderNotifications()}
-function avatarHtml(name,url){return url?`<img class="avatar" src="${esc(url)}" alt="">`:`<div class="avatar">${esc((name||'?').charAt(0).toUpperCase())}</div>`}
-function author(id){return profiles.find(p=>p.id===id)|| (id===me.id?profile:{full_name:'عضو VYBORA'})}
-function renderHome(){$('mainContent').innerHTML=`<div class="card"><div class="stories"><div class="story add" onclick="toast('ميزة القصص تحتاج جدول stories في قاعدة البيانات')">＋<br>إضافة قصة</div><div class="story">لحظاتك<br>تستحق المشاركة</div><div class="story">VYBORA<br>مجتمع واحد</div></div></div><div class="card"><div class="userline">${avatarHtml(profile?.full_name,profile?.avatar_url)}<strong>${esc(profile?.full_name||'ماذا يدور في ذهنك؟')}</strong></div><div class="field"><textarea id="newPost" rows="3" placeholder="بماذا تفكر؟"></textarea></div><div class="field"><input id="postImage" placeholder="رابط صورة (اختياري)"></div><div class="row"><button class="ghost" onclick="smartIdea()">اقتراح فكرة</button><button onclick="publishPost()">نشر</button></div></div><div id="feed">${posts.map(postHtml).join('')||'<div class="card empty">لا توجد منشورات بعد. كن أول من يشارك شيئاً!</div>'}</div>`}
-function postHtml(p){let a=author(p.user_id);return `<article class="card" id="post-${esc(p.id)}"><div class="posthead">${avatarHtml(a.full_name,a.avatar_url)}<div class="meta"><strong>${esc(a.full_name||'عضو')}</strong><div class="small muted">${p.created_at?new Date(p.created_at).toLocaleString():''}</div></div><button class="plain" onclick="copyPost('${esc(p.id)}')">نسخ الرابط</button></div><div class="postbody">${esc(p.content||'')}</div>${p.image_url?`<img class="postimg" src="${esc(p.image_url)}" loading="lazy" onerror="this.style.display='none'">`:''}<div class="count" id="counts-${esc(p.id)}">تفاعلات وتعليقات</div><div class="reactionbar">${['أعجبني','أحببته','أضحكني','واو','أحزنني','أغضبني'].map((r,i)=>`<button class="ghost" onclick="react('${esc(p.id)}','${r}')">${['👍','❤️','😂','😮','😢','😡'][i]} ${r}</button>`).join('')}</div><div class="actions"><button onclick="toggleComments('${esc(p.id)}')">التعليقات</button><button onclick="copyPost('${esc(p.id)}')">نسخ مباشر</button></div><div id="comments-${esc(p.id)}" class="hidden"><div id="commentList-${esc(p.id)}"></div><div class="commentform"><input id="commentInput-${esc(p.id)}" placeholder="اكتب تعليقاً..."><button onclick="addComment('${esc(p.id)}')">إرسال</button></div></div></article>`}
-async function publishPost(){let content=$('newPost')?.value.trim(),image=$('postImage')?.value.trim();if(!content&&!image)return toast('اكتب نصاً أو أضف رابط صورة');try{await rest('posts','',{method:'POST',body:JSON.stringify({user_id:me.id,content,image_url:image||null})});$('newPost').value='';$('postImage').value='';await loadFeed();toast('تم نشر المنشور')}catch(e){toast('فشل النشر: '+e.message)}}
-function smartIdea(){let ideas=['شارك هدفاً تريد تحقيقه هذا الأسبوع.','ما المهارة الجديدة التي تتمنى تعلمها؟','ما أجمل نصيحة تلقيتها مؤخراً؟','شارك صورة من مكان تحبه.'];$('newPost').value=ideas[Math.floor(Math.random()*ideas.length)]}
-async function react(postId,reaction){try{await rest('likes','',{method:'POST',body:JSON.stringify({post_id:postId,user_id:me.id,reaction})});toast('تم تسجيل تفاعلك')}catch(e){toast('تعذر تسجيل التفاعل. تأكد من أعمدة جدول likes: post_id وuser_id وreaction. '+e.message)}}
-async function toggleComments(id){let box=$('comments-'+id);box.classList.toggle('hidden');if(!box.classList.contains('hidden'))await loadComments(id)}
-async function loadComments(id){try{let c=await rest('comments','post_id=eq.'+encodeURIComponent(id)+'&select=*&order=created_at.asc');$('commentList-'+id).innerHTML=c.map(x=>`<div class="comment"><strong>${esc(x.user_id===me.id?profile.full_name:'عضو')}</strong><div>${esc(x.content||'')}</div></div>`).join('')||'<p class="small muted">لا توجد تعليقات.</p>'}catch(e){toast('تعذر تحميل التعليقات: '+e.message)}}
-async function addComment(id){let input=$('commentInput-'+id),content=input.value.trim();if(!content)return;try{await rest('comments','',{method:'POST',body:JSON.stringify({post_id:id,user_id:me.id,content})});input.value='';await loadComments(id)}catch(e){toast('فشل التعليق: '+e.message)}}
-async function copyPost(id){let url=location.origin+location.pathname+'#post-'+id;try{await navigator.clipboard.writeText(url);toast('تم نسخ رابط المنشور')}catch{toast(url)}}
-async function renderProfile(){try{let p=await rest('profiles','id=eq.'+encodeURIComponent(me.id)+'&select=*');profile=p?.[0]||profile;let mine=posts.filter(x=>x.user_id===me.id);$('mainContent').innerHTML=`<div class="card"><div class="profile-cover" style="${profile.cover_url?'background-image:url('+JSON.stringify(profile.cover_url)+')':''}"></div><div class="profile-head">${avatarHtml(profile.full_name,profile.avatar_url)}<div><h2 style="margin:0">${esc(profile.full_name||'')}</h2><span class="muted small">عضو في VYBORA</span></div></div><div class="field"><label>الاسم</label><input id="editName" value="${esc(profile.full_name||'')}"></div><div class="field"><label>نبذة تعريفية</label><textarea id="editBio" rows="2">${esc(profile.bio||'')}</textarea></div><div class="field"><label>رابط الصورة الشخصية</label><input id="editAvatar" value="${esc(profile.avatar_url||'')}" placeholder="https://..."></div><div class="field"><label>رابط صورة الغلاف</label><input id="editCover" value="${esc(profile.cover_url||'')}" placeholder="https://..."></div><button onclick="saveProfile()">حفظ التعديلات</button></div><h3 class="sectiontitle">منشوراتي</h3>${mine.map(postHtml).join('')||'<div class="card empty">لم تنشر شيئاً بعد.</div>'}` }catch(e){$('mainContent').innerHTML='<div class="card">تعذر تحميل الملف الشخصي.</div>';toast(e.message)}}
-async function saveProfile(){try{let p={full_name:$('editName').value.trim(),bio:$('editBio').value.trim(),avatar_url:$('editAvatar').value.trim()||null,cover_url:$('editCover').value.trim()||null};await upsertProfile(p);profile={...profile,...p};$('sideName').textContent=p.full_name;toast('تم حفظ الملف الشخصي');renderProfile()}catch(e){toast('تعذر الحفظ: '+e.message)}}
-async function renderMembers(){try{let list=await rest('profiles','select=id,full_name,bio,avatar_url&order=full_name.asc&limit=100');$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">أعضاء VYBORA</h2>'+list.map(p=>`<div class="userline" style="padding:10px 0;border-bottom:1px solid var(--line)">${avatarHtml(p.full_name,p.avatar_url)}<div><strong>${esc(p.full_name||'عضو')}</strong><div class="small muted">${esc(p.bio||'')}</div></div></div>`).join('')+'</div>'}catch(e){$('mainContent').innerHTML='<div class="card">تعذر تحميل الأعضاء.</div>';toast(e.message)}}
-function renderFriends(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">الأصدقاء</h2><div class="empty">نظام الصداقة يحتاج جدول friends وواجهات طلبات الصداقة في قاعدة البيانات.</div></div>'}
-function renderMessenger(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">ماسنجر</h2><div class="empty">واجهة المراسلة جاهزة للتطوير، لكن يلزم إنشاء جدولي conversations وmessages مع سياسات وصول آمنة. التسجيل الصوتي وتغيير نبرة الصوت يحتاجان خدمة معالجة صوت أو تنفيذًا منفصلًا.</div></div>'}
-function renderNotifications(){$('mainContent').innerHTML='<div class="card"><h2 class="sectiontitle">الإشعارات</h2><div class="empty">الإشعارات تحتاج جدول notifications وربطه بالتفاعلات والتعليقات والرسائل.</div></div>'}
-async function searchAll(q){if(!q.trim())return;try{let term=encodeURIComponent('%'+q.trim()+'%');let [p,u]=await Promise.all([rest('posts','content=ilike.'+term+'&select=*&limit=30'),rest('profiles','full_name=ilike.'+term+'&select=id,full_name,bio,avatar_url&limit=20')]);let ids=[...new Set(p.map(x=>x.user_id))];let authors=ids.length?await rest('profiles','id=in.('+ids.join(',')+')&select=id,full_name,avatar_url'):[];let old=profiles;profiles=authors;$('mainContent').innerHTML=`<div class="card"><h2 class="sectiontitle">نتائج البحث</h2><h3>الأشخاص</h3>${u.map(x=>`<div class="userline" style="padding:8px">${avatarHtml(x.full_name,x.avatar_url)}<strong>${esc(x.full_name)}</strong></div>`).join('')||'<p class="muted">لا يوجد أشخاص مطابقون.</p>'}<h3>المنشورات</h3>${p.map(postHtml).join('')||'<p class="muted">لا توجد منشورات مطابقة.</p>'}</div>`;profiles=old}catch(e){toast('فشل البحث: '+e.message)}}
-function logout(){if(pollTimer)clearInterval(pollTimer);session=null;me=null;localStorage.removeItem('vybora_session');$('appView').classList.add('hidden');$('authView').classList.remove('hidden');showLogin()}
-function setLanguage(lang){localStorage.setItem('vybora_lang',lang);if(lang==='en'||lang==='fr'){let en=lang==='en';document.documentElement.lang=lang;document.documentElement.dir='ltr';$('welcomeTitle').textContent=en?'Connect without limits':'Connectez-vous sans limites';$('welcomeText').textContent=en?'Share moments and connect with people.':'Partagez vos moments et connectez-vous.';toast(en?'Some app sections remain in Arabic in this version.':'Certaines sections restent en arabe dans cette version.')}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';$('welcomeTitle').textContent='تواصل بلا حدود';$('welcomeText').textContent='شارك لحظاتك وتواصل مع الأشخاص.'}}
-window.addEventListener('online',()=>{$('onlineStatus')?.classList.remove('off')});window.addEventListener('offline',()=>{$('onlineStatus')?.classList.add('off')});
-(function init(){fillDates();renderSaved();document.documentElement.dataset.theme=localStorage.getItem('vybora_theme')||'light';let lang=localStorage.getItem('vybora_lang')||'ar';$('language').value=lang;setLanguage(lang);try{let s=JSON.parse(localStorage.getItem('vybora_session')||'null');if(s?.access_token&&s?.user){session=s;me=s.user;bootApp().catch(e=>{toast(e.message);logout()})}}catch{}})();
-</script>
+
+  <dialog id="storyDialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="إغلاق">×</button></form><div id="storyViewer" class="story-viewer"></div></dialog>
+  <dialog id="genericDialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="إغلاق">×</button></form><div id="dialogContent"></div></dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
