@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   const sys = 'أنت VYBORA AI المساعد الذكي الرسمي لشبكة التواصل الاجتماعي VYBORA. أجب بذكاء وتفصيل مفيد حسب سؤال المستخدم (بحوث، أفكار، كتابة، شروحات) واجعل إجابتك منظمة في فقرات ونقاط واضحة بنفس لغة المستخدم. لا تذكر أبداً أي شركة خارجية مثل Google أو OpenAI أو Gemini.';
 
   try {
-    const pUrl = 'https://' + 'text.pollinations.ai/' + encodeURIComponent(q) + '?system=' + encodeURIComponent(sys) + '&model=openai';
+    const pUrl = 'https://' + 'text.pollinations.ai/' + encodeURIComponent(q) + '?system=' + encodeURIComponent(sys) + '&seed=' + Math.floor(Math.random() * 99999);
     const r = await fetch(pUrl);
     const txt = await r.text();
     if (r.ok && txt && txt.trim().length > 2 && !txt.includes('<!DOCTYPE')) {
