@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply: 'يرجى إضافة GROQ_API_KEY في إعدادات Vercel.' });
   }
 
-  const groqUrl = 'https://' + '://groq.com' + '/openai/v1/chat/completions';
+  const groqUrl = 'https://' + 'api' + '.' + 'groq' + '.' + 'com' + '/openai/v1/chat/completions';
 
   try {
     const r = await fetch(groqUrl, {
