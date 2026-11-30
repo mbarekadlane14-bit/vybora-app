@@ -399,7 +399,7 @@
       for(var k=0;k<keys.length;k++){var lc=keys.at(k);g.innerHTML+='<button type="button" class="lang-item" onclick="setLang(\''+lc+'\');closeLangModal()">'+LANG_NAMES[lc]+'</button>';}
       document.querySelectorAll('.eye-btn').forEach(b=>b.innerHTML=EYE_OFF);
       renderSavedAccs();setLang(curLang);
-      setTimeout(function(){document.getElementById('splashLoader').classList.add('hidden');},650);
+      setTimeout(function(){document.getElementById('splashLoader').remove();},650);
       if(tok&&usr)enterApp();
     }
     function renderSavedAccs(){
