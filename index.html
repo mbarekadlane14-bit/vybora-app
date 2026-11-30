@@ -94,7 +94,7 @@
 <body>
   <div id="splashLoader" class="splash">
     <div class="logo-circle" style="width:68px;height:68px;font-size:36px">V</div>
-    <div class="spinner"></div>
+    <div style="display:flex;gap:8px"><div style="display:flex;gap:8px"><div class="spinner"></div><div class="spinner"></div><div class="spinner"></div><div class="<div style="display:flex;gap:8px"><div class="spinner"></div><div class="spinner"></div><div class="spinner"></div><div class="<div style="display:flex;gap:8px"><div class="spinner"></div><div class="spinner"></div><div class="spinner"></div><div class="<div class="
   </div>
 
   <div class="top-bar">
@@ -393,10 +393,10 @@
       var d=document.getElementById('rDay'),m=document.getElementById('rMonth'),y=document.getElementById('rYear');
       for(var i=1;i<=31;i++)d.innerHTML+='<option value="'+i+'">'+i+'</option>';
       var mList='يناير,فبراير,مارس,أبريل,مايو,يونيو,يوليو,أغسطس,سبتمبر,أكتوبر,نوفمبر,ديسمبر'.split(',');
-      for(var j=0;j<mList.length;j++)m.innerHTML+='<option value="'+(j+1)+'">'+mList.item(j)+'</option>';
+      for(var j=0;j<mList.length;j++)m.innerHTML+='<option value="'+(j+1)+'">'+mList.at(j)+'</option>';
       for(var yr=2026;yr>=1940;yr--)y.innerHTML+='<option value="'+yr+'" '+(yr===2000?'selected':'')+'>'+yr+'</option>';
       var g=document.getElementById('langGrid'),keys=Object.keys(LANG_NAMES);
-      for(var k=0;k<keys.length;k++){var lc=keys.item(k);g.innerHTML+='<button type="button" class="lang-item" onclick="setLang(\''+lc+'\');closeLangModal()">'+LANG_NAMES[lc]+'</button>';}
+      for(var k=0;k<keys.length;k++){var lc=keys.at(k);g.innerHTML+='<button type="button" class="lang-item" onclick="setLang(\''+lc+'\');closeLangModal()">'+LANG_NAMES[lc]+'</button>';}
       document.querySelectorAll('.eye-btn').forEach(b=>b.innerHTML=EYE_OFF);
       renderSavedAccs();setLang(curLang);
       setTimeout(function(){document.getElementById('splashLoader').classList.add('hidden');},650);
@@ -441,7 +441,7 @@
       document.getElementById('tabPhone').style.background=t==='phone'?'#e7f3ff':'#f0f2f5';document.getElementById('tabEmail').style.background=t==='email'?'#e7f3ff':'#f0f2f5';
     }
     function toAuthEmail(val){var v=val.trim();if(v.indexOf('@')!==-1)return v;var d=v.replace(/\D/g,'');return d?d+'@vybora.app':'';}
-    function otpNext(el,idx){if(el.value.length===1){var boxes=document.querySelectorAll('.otp-box');if(boxes.item(idx+1))boxes.item(idx+1).focus();}}
+    function otpNext(el,idx){if(el.value.length===1){var boxes=document.querySelectorAll('.otp-box');if(boxes.at(idx+1))boxes.at(idx+1).focus();}}
     function sendVerifyCode(){
       var raw=cType==='phone'?document.getElementById('rPhone').value.trim():document.getElementById('rEmail').value.trim();
       var pw=document.getElementById('rPass').value.trim(),pw2=document.getElementById('rPass2').value.trim();
@@ -454,7 +454,7 @@
     }
     async function confirmCodeAndSignup(){
       var boxes=document.querySelectorAll('.otp-box'),entered='';
-      for(var i=0;i<boxes.length;i++)entered+=boxes.item(i).value;
+      for(var i=0;i<boxes.length;i++)entered+=boxes.at(i).value;
       if(entered!==genCode)return note('رمز التأكيد غير صحيح، تأكد من الأرقام الستة',1);
       var fn=document.getElementById('rFirst').value.trim()+' '+document.getElementById('rLast').value.trim();
       var dob=document.getElementById('rYear').value+'-'+document.getElementById('rMonth').value+'-'+document.getElementById('rDay').value;
@@ -480,7 +480,7 @@
       if(!res.ok)return note('بيانات الدخول غير صحيحة',1);
       tok=d.access_token;usr=d.user;
       localStorage.setItem('vb_t',tok);localStorage.setItem('vb_u',JSON.stringify(usr));
-      saveAccLocal(raw,raw.split('@').item(0));
+      saveAccLocal(raw,raw.split('@').at(0));
       enterApp();
     }
     async function doForgot(){
@@ -493,12 +493,12 @@
       var views='homeView,friendsView,reelsView,musicView,chatView,aiView,notifsView,profileView'.split(',');
       var tabs='tabHome,tabFriends,tabReels,tabMusic,tabChat,tabAI,tabNotif,tabProf'.split(',');
       for(var i=0;i<views.length;i++){
-        document.getElementById(views.item(i)).classList.add('hidden');
-        document.getElementById(tabs.item(i)).classList.remove('active');
+        document.getElementById(views.at(i)).classList.add('hidden');
+        document.getElementById(tabs.at(i)).classList.remove('active');
       }
       var idx={home:0,friends:1,reels:2,music:3,chat:4,ai:5,notifs:6,profile:7}[t]||0;
-      document.getElementById(views.item(idx)).classList.remove('hidden');
-      document.getElementById(tabs.item(idx)).classList.add('active');
+      document.getElementById(views.at(idx)).classList.remove('hidden');
+      document.getElementById(tabs.at(idx)).classList.add('active');
       if(t==='notifs')document.getElementById('notifBadge').classList.add('hidden');
     }
     async function enterApp(){
@@ -514,7 +514,7 @@
       await fetch(URL_SB+'/rest/v1/profiles',{method:'POST',headers:{'apikey':KEY_SB,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify(body)});
       toggleEditProf();loadData();
     }
-    function aiSuggest(){var t='صباح الخير جميعاً! سعيد بتواجدي في VYBORA|ما هو أفضل مكان زرتموه مؤخراً؟ شاركونا صوركم!|يوم جديد وطاقة إيجابية للجميع'.split('|');document.getElementById('pTxt').value=t.item(Math.floor(Math.random()*t.length));}
+    function aiSuggest(){var t='صباح الخير جميعاً! سعيد بتواجدي في VYBORA|ما هو أفضل مكان زرتموه مؤخراً؟ شاركونا صوركم!|يوم جديد وطاقة إيجابية للجميع'.split('|');document.getElementById('pTxt').value=t.at(Math.floor(Math.random()*t.length));}
     function copyTxt(btn,id){navigator.clipboard.writeText(document.getElementById(id).innerText).then(function(){var o=btn.innerHTML;btn.innerHTML='تم النسخ ✓';setTimeout(function(){btn.innerHTML=o;},1500);});}
     async function addPost(){
       var c=document.getElementById('pTxt').value.trim(),im=document.getElementById('pImg').value.trim();if(!c)return;
@@ -579,11 +579,11 @@
         fetch(URL_SB+'/rest/v1/likes?select=*',{headers:h}),
         fetch(URL_SB+'/rest/v1/comments?select=*&order=created_at.asc',{headers:h})
       ]);
-      allPosts=await resAll.item(0).json();if(!Array.isArray(allPosts))allPosts=[];
-      var profs=await resAll.item(1).json();allProfs={};
+      allPosts=await resAll.at(0).json();if(!Array.isArray(allPosts))allPosts=[];
+      var profs=await resAll.at(1).json();allProfs={};
       (Array.isArray(profs)?profs:[]).forEach(function(p){allProfs[p.id]=p;});
-      allLikes=await resAll.item(2).json();if(!Array.isArray(allLikes))allLikes=[];
-      allCmts=await resAll.item(3).json();if(!Array.isArray(allCmts))allCmts=[];
+      allLikes=await resAll.at(2).json();if(!Array.isArray(allLikes))allLikes=[];
+      allCmts=await resAll.at(3).json();if(!Array.isArray(allCmts))allCmts=[];
       myProf=allProfs[usr.id]||{full_name:localStorage.getItem('vb_n')||'مستخدم',bio:''};
       document.getElementById('profName').textContent=myProf.full_name||'مستخدم';
       document.getElementById('profBio').textContent=myProf.bio||'مرحباً بكم في صفحتي على VYBORA';
