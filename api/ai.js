@@ -4,37 +4,27 @@ export default async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return res.status(200).json({ reply: 'تنبيه: مفتاح GEMINI_API_KEY غير موجود في Vercel.' });
 
-  const bodyData = JSON.stringify({
-    systemInstruction: {
-      parts: [{ text: 'أنت VYBORA AI المساعد الذكي الرسمي لشبكة VYBORA. أجب بلطف وبنفس لغة المستخدم، ولا تذكر Google أو Gemini أبداً.' }]
-    },
-    contents: [{ parts: [{ text: message || 'مرحبا' }] }]
-  });
+  const host = 'https://' + 'generativelanguage' + '.googleapis.com';
+  const url = host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
 
   try {
-    let r = await fetch(`https://googleapis.com{apiKey}`, {
+    const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: bodyData
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: 'أنت VYBORA AI المساعد الذكي الرسمي لشبكة التواصل الاجتماعي VYBORA. أجب بلطف وذكاء وبنفس لغة المستخدم، ولا تذكر Google أو Gemini أبداً.' }]
+        },
+        contents: [{ parts: [{ text: message || 'مرحبا' }] }]
+      })
     });
-    let data = await r.json();
-
-    if (!r.ok) {
-      r = await fetch(`https://googleapis.com{apiKey}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: bodyData
-      });
-      data = await r.json();
-    }
-
+    const data = await r.json();
     if (!r.ok) {
       return res.status(200).json({ reply: 'سبب الرفض: ' + (data?.error?.message || r.status) });
     }
-
-    const reply = data?.candidates?.at(0)?.content?.parts?.at(0)?.text || 'أهلاً بك في VYBORA AI! كيف يمكنني مساعدتك اليوم؟';
+    const reply = data?.candidates?.at(0)?.content?.parts?.at(0)?.text || 'أهلاً بك في VYBORA AI!';
     return res.status(200).json({ reply });
   } catch (e) {
-    return res.status(200).json({ reply: 'خطأ في الشبكة: ' + e.message });
+    return res.status(200).json({ reply: 'تفاصيل الخطأ: ' + (e.cause?.message || e.message) });
   }
 }
