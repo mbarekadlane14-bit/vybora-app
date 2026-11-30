@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(200).json({ reply: 'تنبيه: مفتاح GEMINI_API_KEY غير موجود في Vercel.' });
 
   const host = 'https://' + 'generativelanguage' + '.googleapis.com';
-  const url = host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey;
+  const url = host + '/v1beta/models/gemini-3.8-flash:generateContent?key=' + apiKey;
 
   try {
     const r = await fetch(url, {
