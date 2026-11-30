@@ -8,8 +8,10 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply: 'يرجى إضافة GROQ_API_KEY في إعدادات Vercel.' });
   }
 
+  const groqUrl = 'https://' + '://groq.com' + '/openai/v1/chat/completions';
+
   try {
-    const r = await fetch('https://groq.com', {
+    const r = await fetch(groqUrl, {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + groqKey,
@@ -26,8 +28,10 @@ export default async function handler(req, res) {
         ]
       })
     });
-    const data = await r.json();
-    const reply = data?.choices?.at(0)?.message?.content || ('تنبيه: ' + (data?.error?.message || r.status));
+    const rawText = await r.text();
+    let data = {};
+    try { data = JSON.parse(rawText); } catch (err) {}
+    const reply = data?.choices?.at(0)?.message?.content || ('تنبيه (' + r.status + '): ' + (data?.error?.message || rawText.slice(0, 120)));
     return res.status(200).json({ reply: reply.trim() });
   } catch (e) {
     return res.status(200).json({ reply: 'خطأ في الاتصال: ' + e.message });
