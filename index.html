@@ -27,7 +27,134 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 
 </style>
 <link rel="manifest" href="/manifest.json">
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');</script> 
+<meta name="theme-color" content="#7557e8">
+<link rel="apple-touch-icon" href="/icon.svg">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  @media (max-width: 768px) {
+    header, .topbar { display: flex !important; align-items: center !important; justify-content: space-between !important; padding: 8px 10px !important; gap: 6px !important; }
+    header input, .topbar input { flex: 1 !important; min-width: 120px !important; width: 100% !important; font-size: 13px !important; padding: 8px 12px !important; }
+    header nav, .topbar nav, .topbar-center { display: none !important; }
+    main, .container, .feed-wrap { padding: 8px !important; width: 100% !important; }
+    .bottom-nav, nav[style*="bottom"] { display: flex !important; justify-content: space-between !important; padding: 6px 4px !important; }
+    .bottom-nav button, nav[style*="bottom"] button { flex: 1 !important; font-size: 10px !important; padding: 4px 1px !important; min-width: 0 !important; }
+  }
+</style>
+
+<script>
+(function() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+  const SB_URL = 'https://supabase.co';
+  const SB_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
+
+  function fixMobileTopbar() {
+    const header = document.querySelector('header, .topbar');
+    if (!header) return;
+    const aiBtns = Array.from(header.querySelectorAll('button')).filter(b =>
+      (b.title && b.title.toLowerCase().includes('ai')) ||
+      (b.getAttribute('onclick') && b.getAttribute('onclick').includes('ai')) ||
+      b.innerHTML.includes('M12 2l2.4')
+    );
+    if (aiBtns.length > 1) aiBtns.slice(1).forEach(b => b.style.display = 'none');
+    if (window.innerWidth <= 768) aiBtns.forEach(b => b.style.display = 'none');
+  }
+
+  function openOtpVerifyModal(email, fullName) {
+    let old = document.getElementById('vyOtpBox'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.id = 'vyOtpBox';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:999999;padding:16px';
+    ov.innerHTML = `<div style="background:#fff;color:#111;border-radius:20px;max-width:400px;width:100%;padding:24px;text-align:center">
+      <h3 style="margin:0 0 8px">🔐 تأكيد البريد الإلكتروني</h3>
+      <p style="font-size:14px;color:#555;margin:0 0 14px">أرسلنا رمز تحقق من 6 أرقام إلى:<br><b>${email}</b></p>
+      <input id="vyOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:24px;letter-spacing:8px;text-align:center;border:2px solid #7557e8;border-radius:12px;outline:none;margin-bottom:14px">
+      <button id="vyOtpSubmit" style="width:100%;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-size:16px;font-weight:700;cursor:pointer">تأكيد الرمز والدخول</button>
+      <button id="vyOtpResend" style="margin-top:10px;background:none;border:0;color:#7557e8;font-size:13px;cursor:pointer">إعادة إرسال الرمز</button>
+    </div>`;
+    document.body.appendChild(ov);
+
+    document.getElementById('vyOtpSubmit').onclick = async () => {
+      const token = document.getElementById('vyOtpInput').value.trim();
+      if (token.length < 6) return alert('يرجى إدخال الرمز المكون من 6 أرقام');
+      const btn = document.getElementById('vyOtpSubmit'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
+      const r = await fetch(SB_URL + '/auth/v1/verify', {
+        method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'signup', email, token })
+      });
+      const d = await r.json();
+      if (r.ok && d.access_token) {
+        if (d.user?.id && fullName) {
+          await fetch(SB_URL + '/rest/v1/profiles', {
+            method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + d.access_token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify({ id: d.user.id, full_name: fullName })
+          });
+        }
+        localStorage.setItem('vybora_session', JSON.stringify(d)); ov.remove(); location.reload();
+      } else {
+        alert('❌ الرمز غير صحيح أو منتهي الصلاحية.'); btn.textContent = 'تأكيد الرمز والدخول'; btn.disabled = false;
+      }
+    };
+
+    document.getElementById('vyOtpResend').onclick = async () => {
+      await fetch(SB_URL + '/auth/v1/resend', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'signup', email }) });
+      alert('✅ تم إرسال رمز جديد إلى بريدك.');
+    };
+  }
+
+  function openOfficialSignupModal() {
+    let old = document.getElementById('vyOfficialSignup'); if (old) old.remove();
+    const m = document.createElement('div'); m.id = 'vyOfficialSignup';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px';
+    m.innerHTML = `<div style="background:#fff;color:#111;border-radius:20px;max-width:420px;width:100%;padding:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h3 style="margin:0">إنشاء حساب جديد في VYBORA</h3>
+        <button onclick="this.closest('#vyOfficialSignup').remove()" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input id="suFirst" placeholder="الاسم الأول" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px">
+        <input id="suLast" placeholder="اسم العائلة" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px">
+      </div>
+      <input id="suEmail" type="email" placeholder="البريد الإلكتروني" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px">
+      <input id="suPass" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;margin-bottom:14px">
+      <button id="suGoBtn" style="width:100%;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-size:16px;font-weight:700;cursor:pointer">متابعة وإرسال رمز التحقق</button>
+    </div>`;
+    document.body.appendChild(m);
+
+    document.getElementById('suGoBtn').onclick = async () => {
+      const fn = document.getElementById('suFirst').value.trim(), ln = document.getElementById('suLast').value.trim();
+      const email = document.getElementById('suEmail').value.trim(), password = document.getElementById('suPass').value;
+      if (!fn || !email || password.length < 6) return alert('يرجى إدخال الاسم والبريد الإلكتروني وكلمة مرور صحيحة');
+      const btn = document.getElementById('suGoBtn'); btn.textContent = 'جاري إرسال الرمز...'; btn.disabled = true;
+      const fullName = (fn + ' ' + ln).trim();
+      const res = await fetch(SB_URL + '/auth/v1/signup', {
+        method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, data: { full_name: fullName, first_name: fn, last_name: ln } })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        m.remove();
+        if (data.access_token) { localStorage.setItem('vybora_session', JSON.stringify(data)); location.reload(); }
+        else openOtpVerifyModal(email, fullName);
+      } else {
+        alert('❌ خطأ: ' + (data.msg || data.error_description || 'تأكد من إعدادات البريد في Supabase'));
+        btn.textContent = 'متابعة وإرسال رمز التحقق'; btn.disabled = false;
+      }
+    };
+  }
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button, [role="tab"], a');
+    if (el && (el.textContent.trim() === 'إنشاء حساب' || el.textContent.trim() === 'Create account')) {
+      e.preventDefault(); e.stopImmediatePropagation(); openOfficialSignupModal();
+    }
+  }, true);
+
+  window.addEventListener('DOMContentLoaded', () => { fixMobileTopbar(); setTimeout(fixMobileTopbar, 600); });
+})();
+</script>
 </head>
 <body>
 <div id="loader" class="loader"><div class="loader-inner"><div class="brand" style="justify-content:center;font-size:25px"><span class="logo">V</span><span>VYBORA</span></div><div class="dots"><i></i><i></i><i></i><i></i><i></i></div><div id="netStatus" class="net">Checking connection…</div></div></div>
