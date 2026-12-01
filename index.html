@@ -171,7 +171,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
             <button id="suSendOtp" style="padding:11px 14px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap">${state.otpSent ? 'تم الإرسال ✓' : 'إرسال الرمز'}</button>
           </div>
           <div style="background:#f8f9fa;padding:14px;border-radius:14px;text-align:center;margin-bottom:12px">
-            <p style="font-size:12px;color:#555;margin:0 0 10px">أدخل رمز التحقق المكون من 6 أرقام المرسل لبريدك:</p>
+            <p style="font-size:12px;color:#555;margin:0 0 10px">أدخل رمز التحقق المكون من 8 أرقام المرسل لبريدك:</p>
             <div id="otpBoxes" style="display:flex;justify-content:center;gap:6px;direction:ltr;margin-bottom:10px">
             ${[0,1,2,3,4,5,6,7].map(i => `<input class="otp-digit" data-idx="${i}" type="text" inputmode="numeric" maxlength="1" style="width:40px;height:46px;font-size:20px;font-weight:700;text-align:center;border:2px solid #7557e8;border-radius:10px;outline:none">`).join('')}
             </div>
