@@ -167,6 +167,12 @@
         }
         await sb('/likes?post_id=eq.'+pid,{method:'DELETE'});
         await sb('/comments?post_id=eq.'+pid,{method:'DELETE'});
+                await sb('/posts?id=eq.'+pid,{method:'DELETE'});
+        if(card)card.remove();
+        syncRealPosts();
+      });
+    }
+  },true);
   // 3. تطوير الملف الشخصي: أزرار الكاميرا داخل صورة الغلاف والصورة الشخصية + تطبيق الغلاف فوراً
   async function enhanceProfilePage(){
     let s=getAuth();if(!s?.user?.id)return;
