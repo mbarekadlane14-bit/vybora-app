@@ -15,22 +15,6 @@
     return null;
   }
 
-  async function keepSessionAlive(){
-    let s=getAuth();if(!s?.refresh_token)return;
-    try{
-      let r=await fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
-      if(r.ok){
-        let fresh=await r.json();
-        for(let i=0;i<localStorage.length;i++){
-          let k=localStorage.key(i);
-          try{let old=JSON.parse(localStorage.getItem(k));if(old?.access_token)localStorage.setItem(k,JSON.stringify(fresh));}catch(e){}
-        }
-      }
-    }catch(e){}
-  }
-  keepSessionAlive();
-  setInterval(keepSessionAlive,10*60*1000);
-
   async function sb(path,opts={}){
     let s=getAuth();
     let h=Object.assign({apikey:K,'Content-Type':'application/json'},opts.headers||{});
@@ -40,11 +24,120 @@
     try{return t?JSON.parse(t):null}catch(e){return null}
   }
 
-  function openVyComposer(){
+  // 1. ربط كل بطاقة منشور بمعرّفها الحقيقي في قاعدة البيانات لضمان الحفظ الدائم للحذف والتعديل والتفاعل
+  let cachedPosts=[];
+  async function syncRealPostIds(){
+    let rows=await sb('/posts?select=id,content,user_id&order=created_at.desc&limit=60');
+    if(!Array.isArray(rows))return;
+    cachedPosts=rows;
+    document.querySelectorAll('article,.post-card,.card').forEach(card=>{
+      if(card.dataset.postId)return;
+      let txt=card.innerText||'';
+      let match=cachedPosts.find(p=>p.content&&p.content.trim().length>4&&txt.includes(p.content.trim().slice(0,25)));
+      if(match){card.dataset.postId=match.id;card.dataset.userId=match.user_id;}
+    });
+  }
+  syncRealPostIds();
+  setInterval(syncRealPostIds,2500);
+
+  // 2. حفظ معلومات تسجيل الدخول للدخول السريع مثل Facebook Lite
+  function checkQuickLogin(){
+    let savedAcc=JSON.parse(localStorage.getItem('vy_quick_acc')||'null');
+    let authBox=document.querySelector('#loginView,form,.auth-box');
+    if(savedAcc&&authBox&&!document.getElementById('vyQuickCard')&&!getAuth()){
+      let card=document.createElement('div');
+      card.id='vyQuickCard';
+      card.style.cssText='background:var(--input,#f3f4f6);border:1px solid var(--accent,#7557e8);border-radius:14px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center';
+      card.innerHTML=`<div><b>👤 ${savedAcc.name}</b><div style="font-size:12px;color:#666">${savedAcc.email}</div></div>
+        <div style="display:flex;gap:6px">
+          <button type="button" id="vyFastIn" style="background:var(--accent,#7557e8);color:#fff;border:0;padding:8px 12px;border-radius:9px;cursor:pointer;font-weight:700">دخول سريع</button>
+          <button type="button" id="vyForgetAcc" style="background:none;border:1px solid #ccc;padding:8px;border-radius:9px;cursor:pointer">✕</button>
+        </div>`;
+      authBox.prepend(card);
+      document.getElementById('vyFastIn').onclick=async()=>{
+        let r=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:savedAcc.email,password:atob(savedAcc.pw)})});
+        if(r.ok){let d=await r.json();localStorage.setItem('vybora_session',JSON.stringify(d));location.reload();}
+        else alert('تغيرت كلمة السر، يرجى إدخالها يدوياً.');
+      };
+      document.getElementById('vyForgetAcc').onclick=()=>{localStorage.removeItem('vy_quick_acc');card.remove()};
+    }
+  }
+
+  // اعتراض تسجيل الدخول لحفظ الحساب إذا وافق المستخدم
+  document.addEventListener('click',e=>{
+    let b=e.target.closest('button');if(!b)return;
+    let txt=b.textContent.trim();
+    if(txt==='تسجيل الدخول'||txt==='Log in'||txt==='Connexion'){
+      let em=document.querySelector('input[type="email"],#loginEmail')?.value.trim();
+      let pw=document.querySelector('input[type="password"],#loginPass')?.value;
+      if(em&&pw&&!localStorage.getItem('vy_quick_acc')){
+        localStorage.setItem('vy_pending_save',JSON.stringify({email:em,pw:btoa(pw)}));
+      }
+    }
+    // تأكيد تسجيل الخروج الذكي
+    if(txt==='تسجيل الخروج'||txt==='Log out'||txt==='Déconnexion'){
+      e.stopImmediatePropagation();
+      let host=document.getElementById('vyShHost');
+      let alreadySaved=!!localStorage.getItem('vy_quick_acc');
+      host.innerHTML=`<div class="vy-sh-bg" style="align-items:center" onclick="if(event.target===this)this.remove()">
+        <div class="vy-sh" style="border-radius:18px;max-width:380px;text-align:center">
+          <h3>تسجيل الخروج</h3>
+          <p style="color:#666">هل تريد بالتأكيد تسجيل الخروج من حسابك؟</p>
+          ${!alreadySaved?'<label style="display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0;font-size:13px"><input type="checkbox" id="vySaveOnOut" checked> حفظ معلومات الدخول للدخول بلمسة واحدة لاحقاً</label>':''}
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="vyConfirmOut" style="flex:1;padding:10px;border:0;border-radius:10px;background:#ef4444;color:#fff;cursor:pointer">نعم، خروج</button>
+            <button onclick="this.closest('.vy-sh-bg').remove()" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;background:none;cursor:pointer">إلغاء</button>
+          </div>
+        </div>
+      </div>`;
+      document.getElementById('vyConfirmOut').onclick=()=>{
+        let pend=JSON.parse(localStorage.getItem('vy_pending_save')||'null');
+        let nm=document.querySelector('#profileName,aside b')?.textContent.trim()||'مبارك عدلان';
+        if(!alreadySaved&&document.getElementById('vySaveOnOut')?.checked&&pend){
+          localStorage.setItem('vy_quick_acc',JSON.stringify({name:nm,email:pend.email,pw:pend.pw}));
+        }
+        let keep=localStorage.getItem('vy_quick_acc');
+        localStorage.clear();
+        if(keep)localStorage.setItem('vy_quick_acc',keep);
+        location.reload();
+      };
+    }
+  },true);
+
+  // 3. زر "اقتراح ذكي" يولد منشوراً حقيقياً عبر VYBORA AI حسب وصفك
+  document.addEventListener('click',e=>{
+    let b=e.target.closest('button,span,div');
+    if(b&&b.children.length===0&&b.textContent.trim().includes('اقتراح ذكي')){
+      e.stopImmediatePropagation();
+      let host=document.getElementById('vyShHost');
+      host.innerHTML=`<div class="vy-sh-bg" style="align-items:center" onclick="if(event.target===this)this.remove()">
+        <div class="vy-sh" style="border-radius:18px;max-width:440px">
+          <h3>✨ اقتراح منشور ذكي عبر VYBORA AI</h3>
+          <input id="vyAiTopic" placeholder="اكتب فكرتك أو موضوع المنشور (مثال: حكمة صباحية، مشروع خيري...)" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;margin:8px 0">
+          <div id="vyAiDraft" style="background:var(--input,#f3f4f6);padding:10px;border-radius:10px;min-height:60px;font-size:14px;white-space:pre-wrap;margin-bottom:10px">سيظهر المنشور المقترح هنا...</div>
+          <div style="display:flex;gap:8px">
+            <button id="vyGenPost" style="flex:1;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">توليد المنشور</button>
+            <button id="vyUsePost" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;background:none;cursor:pointer">اعتماد ونشر</button>
+          </div>
+        </div>
+      </div>`;
+      document.getElementById('vyGenPost').onclick=async()=>{
+        let topic=document.getElementById('vyAiTopic').value.trim()||'منشور ملهم وإيجابي';
+        let box=document.getElementById('vyAiDraft');box.textContent='جاري صياغة المنشور...';
+        let r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'اكتب لي منشوراً اجتماعياً جذاباً وجاهزاً للنشر باللغة العربية حول: '+topic})});
+        let d=await r.json();box.textContent=d.reply||topic;
+      };
+      document.getElementById('vyUsePost').onclick=()=>{
+        let txt=document.getElementById('vyAiDraft').textContent;
+        host.innerHTML='';openVyComposer(txt);
+      };
+    }
+  },true);
+  function openVyComposer(prefillText=''){
     let s=getAuth(),host=document.getElementById('vyShHost');if(!host)return;
     let myName=document.querySelector('#profileName,aside b')?.textContent.trim()||'مبارك عدلان';
     const bgs=['','linear-gradient(135deg,#7557e8,#4f46e5)','linear-gradient(135deg,#ec4899,#8b5cf6)','linear-gradient(135deg,#059669,#10b981)','linear-gradient(135deg,#f59e0b,#ef4444)','linear-gradient(135deg,#111827,#374151)'];
-    let curBg='',curFeel='',curLoc='',curPrv='public';
+    let curBg='',curFeel='',curLoc='';
 
     host.innerHTML=`<div class="vy-sh-bg" style="align-items:center" onclick="if(event.target===this)this.remove()">
       <div class="vy-sh" style="border-radius:20px;max-width:500px;padding:0;overflow:hidden">
@@ -56,27 +149,13 @@
         <div style="padding:16px">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
             <div style="width:42px;height:42px;border-radius:50%;background:var(--accent,#7557e8);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${myName.slice(0,1)}</div>
-            <div>
-              <b id="vyCompTitle">${myName}</b><br>
-              <select id="vyCompPrv" style="font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #ccc;margin-top:3px">
-                <option value="public">🌍 العامة</option>
-                <option value="friends">👥 الأصدقاء</option>
-                <option value="private">🔒 أنا فقط</option>
-              </select>
-            </div>
+            <div><b id="vyCompTitle">${myName}</b><br><select id="vyCompPrv" style="font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #ccc;margin-top:3px"><option value="public">🌍 العامة</option><option value="friends">👥 الأصدقاء</option><option value="private">🔒 أنا فقط</option></select></div>
           </div>
-          <div id="vyTextWrap" style="border-radius:14px;transition:.2s">
-            <textarea id="vyCompTxt" rows="4" placeholder="شارك لحظة بارزة من يومك..." style="width:100%;border:0;background:transparent;font-size:17px;resize:none;outline:none;padding:10px;color:inherit"></textarea>
-          </div>
+          <div id="vyTextWrap" style="border-radius:14px"><textarea id="vyCompTxt" rows="4" placeholder="شارك لحظة بارزة من يومك..." style="width:100%;border:0;background:transparent;font-size:16px;resize:none;outline:none;padding:10px;color:inherit">${prefillText}</textarea></div>
           <div id="vyCompPrev" style="margin-top:8px"></div>
-          <div style="display:flex;gap:8px;margin:10px 0;overflow-x:auto;padding-bottom:4px">
-            ${bgs.map(g=>`<span data-bg="${g}" style="min-width:28px;height:28px;border-radius:8px;border:1px solid #ccc;cursor:pointer;background:${g||'#f3f4f6'}"></span>`).join('')}
-          </div>
+          <div style="display:flex;gap:8px;margin:10px 0">${bgs.map(g=>`<span data-bg="${g}" style="min-width:28px;height:28px;border-radius:8px;border:1px solid #ccc;cursor:pointer;background:${g||'#f3f4f6'}"></span>`).join('')}</div>
           <div style="border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden;margin-top:10px">
-            <label style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #eee;cursor:pointer">
-              <span>🖼️</span><span>صور / مقاطع فيديو من الجهاز</span>
-              <input id="vyCompFile" type="file" accept="image/*,video/*" hidden>
-            </label>
+            <label style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #eee;cursor:pointer"><span>🖼️</span><span>صور / مقاطع فيديو من الجهاز</span><input id="vyCompFile" type="file" accept="image/*,video/*" hidden></label>
             <div id="vyAddFeel" style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #eee;cursor:pointer"><span>😊</span><span>شعور / نشاط</span></div>
             <div id="vyAddLoc" style="display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer"><span>📍</span><span>إضافة موقع</span></div>
           </div>
@@ -84,21 +163,12 @@
       </div>
     </div>`;
 
-    host.querySelectorAll('[data-bg]').forEach(sp=>sp.onclick=()=>{
-      curBg=sp.dataset.bg;let w=document.getElementById('vyTextWrap');
-      w.style.background=curBg||'transparent';w.style.color=curBg?'#fff':'inherit';w.style.padding=curBg?'22px 12px':'0';
-    });
-    document.getElementById('vyCompFile').onchange=e=>{
-      let f=e.target.files.item(0),pv=document.getElementById('vyCompPrev');
-      if(!f){pv.innerHTML='';return}
-      let u=URL.createObjectURL(f);
-      pv.innerHTML=f.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:240px;border-radius:10px"></video>`:`<img src="${u}" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px">`;
-    };
-    document.getElementById('vyAddFeel').onclick=()=>{let f=prompt('بماذا تشعر؟ (مثال: سعيد، متحمس، ممتن)');if(f){curFeel=' — يشعر بـ '+f;document.getElementById('vyCompTitle').textContent=myName+curFeel}};
+    host.querySelectorAll('[data-bg]').forEach(sp=>sp.onclick=()=>{curBg=sp.dataset.bg;let w=document.getElementById('vyTextWrap');w.style.background=curBg||'transparent';w.style.color=curBg?'#fff':'inherit';w.style.padding=curBg?'22px 12px':'0'});
+    document.getElementById('vyCompFile').onchange=e=>{let f=e.target.files.item(0),pv=document.getElementById('vyCompPrev');if(!f){pv.innerHTML='';return}let u=URL.createObjectURL(f);pv.innerHTML=f.type.startsWith('video')?`<video src="${u}" controls style="width:100%;max-height:240px;border-radius:10px"></video>`:`<img src="${u}" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px">`};
+    document.getElementById('vyAddFeel').onclick=()=>{let f=prompt('بماذا تشعر؟');if(f){curFeel=' — يشعر بـ '+f;document.getElementById('vyCompTitle').textContent=myName+curFeel}};
     document.getElementById('vyAddLoc').onclick=()=>{let l=prompt('أين أنت الآن؟');if(l){curLoc=' 📍 '+l;document.getElementById('vyCompTitle').textContent=myName+curFeel+curLoc}};
     document.getElementById('vyPubGo').onclick=async()=>{
-      let txt=document.getElementById('vyCompTxt').value.trim(),f=document.getElementById('vyCompFile').files.item(0);
-      curPrv=document.getElementById('vyCompPrv').value;
+      let txt=document.getElementById('vyCompTxt').value.trim(),f=document.getElementById('vyCompFile').files.item(0),prv=document.getElementById('vyCompPrv').value;
       if(!txt&&!f)return alert('اكتب نصاً أو اختر صورة/فيديو');
       let btn=document.getElementById('vyPubGo');btn.textContent='جاري النشر...';btn.disabled=true;
       let media_url=null,media_type=null;
@@ -107,10 +177,12 @@
         let ur=await fetch(U+'/storage/v1/object/media/'+pth,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':f.type},body:f});
         if(ur.ok){media_url=U+'/storage/v1/object/public/media/'+pth;media_type=f.type.startsWith('video')?'video':'image';}
       }
-      await sb('/posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:s?.user?.id,content:txt+(curFeel||'')+(curLoc||''),image_url:media_type==='image'?media_url:null,video_url:media_type==='video'?media_url:null,media_url,media_type,privacy:curPrv,bg_style:curBg})});
+      await sb('/posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:s?.user?.id,content:txt+(curFeel||'')+(curLoc||''),image_url:media_type==='image'?media_url:null,video_url:media_type==='video'?media_url:null,media_url,media_type,privacy:prv,bg_style:curBg})});
       host.innerHTML='';location.reload();
     };
   }
+
+  // تفاعلات التعليقات (تبديل وإلغاء)
   document.addEventListener('click',e=>{
     let btn=e.target.closest('button');
     if(btn&&btn.textContent.trim()==='•••'){
@@ -129,9 +201,7 @@
       let existing=await sb('/comment_likes?comment_id=eq.'+cid+'&user_id=eq.'+s.user.id+'&select=reaction');
       let same=Array.isArray(existing)&&existing.length&&existing.at(0).reaction===k;
       await sb('/comment_likes?comment_id=eq.'+cid+'&user_id=eq.'+s.user.id,{method:'DELETE'});
-      if(!same){
-        await sb('/comment_likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({comment_id:String(cid),user_id:s.user.id,reaction:k})});
-      }
+      if(!same)await sb('/comment_likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({comment_id:String(cid),user_id:s.user.id,reaction:k})});
       let rows=await sb('/comment_likes?comment_id=eq.'+cid+'&select=reaction,user_id');
       rows=Array.isArray(rows)?rows:[];
       let box=cm.querySelector('.vy-crx');
@@ -144,39 +214,12 @@
         let uids=rows.map(r=>r.user_id).filter(Boolean);
         let profs=uids.length?(await sb('/profiles?id=in.('+uids.join(',')+')&select=id,first_name,last_name,full_name')):[];
         profs=Array.isArray(profs)?profs:[];
-        let list=rows.map(r=>{
-          let p=profs.find(x=>x.id===r.user_id)||{};
-          let nm=(p.full_name||((p.first_name||'')+' '+(p.last_name||''))).trim()||'عضو VYBORA';
-          return `<div class="vy-opt"><b>${nm}</b><span>${EM[r.reaction]||'👍'} ${RX_AR[r.reaction]||''}</span></div>`;
-        }).join('');
+        let list=rows.map(r=>{let p=profs.find(x=>x.id===r.user_id)||{};let nm=(p.full_name||((p.first_name||'')+' '+(p.last_name||''))).trim()||'عضو VYBORA';return `<div class="vy-opt"><b>${nm}</b><span>${EM[r.reaction]||'👍'} ${RX_AR[r.reaction]||''}</span></div>`}).join('');
         host.innerHTML=`<div class="vy-sh-bg" onclick="if(event.target===this)this.remove()"><div class="vy-sh"><h3>المتفاعلون مع التعليق (${rows.length})</h3>${list}<button onclick="this.closest('.vy-sh-bg').remove()" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff">إغلاق</button></div></div>`;
       };
     }
   },true);
-
-  document.addEventListener('click',async e=>{
-    let b=e.target.closest('button');if(!b)return;
-    let aiSec=b.closest('#page-ai,section,main');
-    if(aiSec&&aiSec.innerText.includes('VYBORA AI')&&(b.textContent.trim()==='Send'||b.textContent.trim()==='إرسال')){
-      let inp=aiSec.querySelector('input,textarea');
-      let box=aiSec.querySelector('#aiMessages,.messages,div[style*="overflow"]');
-      if(inp&&box&&inp.value.trim()){
-        e.stopImmediatePropagation();
-        box.style.cssText+=';display:flex;flex-direction:column;gap:10px;';
-        let q=inp.value.trim();inp.value='';
-        box.insertAdjacentHTML('beforeend',`<div dir="auto" style="align-self:flex-start;background:var(--accent,#7557e8);color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;max-width:78%;white-space:pre-wrap;line-height:1.7">${q}</div>`);
-        let id='ai_'+Date.now();
-        box.insertAdjacentHTML('beforeend',`<div id="${id}" dir="auto" style="align-self:flex-end;background:var(--card,#fff);color:var(--text,#111);border:1px solid var(--line,#ddd);padding:10px 14px;border-radius:16px 16px 16px 4px;max-width:82%;white-space:pre-wrap;line-height:1.7">جاري التفكير...</div>`);
-        box.scrollTop=box.scrollHeight;
-        try{
-          let r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});
-          let d=await r.json();
-          document.getElementById(id).textContent=d.reply||'أعد المحاولة.';
-        }catch(err){document.getElementById(id).textContent='تعذر الاتصال بالخادم.'}
-        box.scrollTop=box.scrollHeight;
-      }
-    }
-  },true);
+  // 4. الإعدادات العمودية المنظمة مع زر خروج واضح
   async function syncSettingsUI(){
     let existing=document.getElementById('vyProSettings');
     let mainEl=document.querySelector('main');
@@ -191,110 +234,118 @@
 
     let box=document.createElement('div');
     box.id='vyProSettings';
-    box.style.cssText='margin-top:16px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:16px';
+    box.style.cssText='margin-top:14px;display:flex;flex-direction:column;gap:12px';
     box.innerHTML=`
-      <div style="display:flex;gap:8px;border-bottom:1px solid var(--line,#eee);padding-bottom:12px;margin-bottom:14px">
-        <button id="tabGen" style="flex:1;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff;font-weight:700;cursor:pointer">⚙️ إعدادات عامة</button>
-        <button id="tabPriv" style="flex:1;padding:10px;border:1px solid var(--line,#ddd);border-radius:10px;background:none;color:var(--text,#111);font-weight:700;cursor:pointer">🔐 إعدادات خاصة والحساب</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card,#fff);padding:12px 16px;border-radius:14px;border:1px solid var(--line,#e5e7eb)">
+        <b>⚙️ مركز إعدادات VYBORA</b>
+        <button id="vyExitSettings" style="background:var(--accent,#7557e8);color:#fff;border:0;padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:700">↩ خروج من الإعدادات</button>
       </div>
 
-      <div id="secGen" style="display:flex;flex-direction:column;gap:14px">
-        <div>
-          <h4 style="margin:0 0 8px">🛡️ الخصوصية والإشعارات</h4>
-          <label style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>إظهار حالة النشاط (متصل الآن 🟢)</span><input type="checkbox" checked></label>
-          <label style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span>إشعارات التفاعلات والتعليقات</span><input type="checkbox" checked></label>
-          <label style="display:flex;justify-content:space-between;padding:8px 0"><span>أصوات التنبيه داخل التطبيق</span><input type="checkbox" checked></label>
+      <details open style="background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px">
+        <summary style="font-weight:700;cursor:pointer;font-size:15px">🌐 1. الإعدادات العامة والخصوصية</summary>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+          <label style="display:flex;justify-content:space-between"><span>إظهار حالة النشاط (متصل الآن 🟢)</span><input type="checkbox" checked></label>
+          <label style="display:flex;justify-content:space-between"><span>إشعارات التفاعلات والتعليقات</span><input type="checkbox" checked></label>
+          <label style="display:flex;justify-content:space-between"><span>أصوات التنبيه داخل التطبيق</span><input type="checkbox" checked></label>
         </div>
-        <div>
-          <h4 style="margin:0 0 8px">🚫 إدارة الحظر (الرسائل أو VYBORA)</h4>
-          <div id="vyBlockManager" class="small muted">جاري التحميل...</div>
-        </div>
-        <div>
-          <h4 style="margin:0 0 8px">📦 البيانات والمحفوظات</h4>
-          <button id="vyDlData" style="padding:9px 14px;border:1px solid var(--accent,#7557e8);background:none;color:var(--accent,#7557e8);border-radius:10px;cursor:pointer">📥 تنزيل نسخة من بياناتي</button>
-        </div>
-      </div>
+      </details>
 
-      <div id="secPriv" style="display:none;flex-direction:column;gap:16px">
-        <div style="padding:12px;border:1px solid var(--line,#eee);border-radius:12px">
-          <h4 style="margin:0 0 6px">👤 تغيير الاسم (متاح مرة واحدة كل 30 يوماً)</h4>
-          <div style="display:flex;gap:8px">
-            <input id="vyFnIn" value="${prof.first_name||''}" placeholder="الاسم الأول" style="flex:1;padding:9px;border-radius:9px;border:1px solid #ccc">
-            <input id="vyLnIn" value="${prof.last_name||''}" placeholder="اسم العائلة" style="flex:1;padding:9px;border-radius:9px;border:1px solid #ccc">
+      <details style="background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px">
+        <summary style="font-weight:700;cursor:pointer;font-size:15px">🔐 2. الإعدادات الخاصة والحساب</summary>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:14px">
+          <div>
+            <b>👤 تغيير الاسم (مرة واحدة كل 30 يوماً)</b>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <input id="vyFnIn" value="${prof.first_name||''}" placeholder="الاسم الأول" style="flex:1;padding:9px;border-radius:9px;border:1px solid #ccc">
+              <input id="vyLnIn" value="${prof.last_name||''}" placeholder="اسم العائلة" style="flex:1;padding:9px;border-radius:9px;border:1px solid #ccc">
+            </div>
+            <p id="vyNameNote" style="font-size:12px;color:#666;margin:5px 0"></p>
+            <button id="vySaveName" style="padding:8px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">حفظ الاسم</button>
           </div>
-          <p id="vyNameNote" style="font-size:12px;color:var(--muted,#666);margin:6px 0"></p>
-          <button id="vySaveName" style="padding:9px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">حفظ الاسم الجديد</button>
-        </div>
-
-        <div style="padding:12px;border:1px solid var(--line,#eee);border-radius:12px">
-          <h4 style="margin:0 0 6px">🔐 تغيير كلمة السر</h4>
-          <input id="vyOldPw" type="password" placeholder="كلمة السر الحالية" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:6px">
-          <input id="vyNewPw1" type="password" placeholder="كلمة السر الجديدة (6 أحرف فأكثر)" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:6px">
-          <input id="vyNewPw2" type="password" placeholder="تأكيد كلمة السر الجديدة" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:8px">
-          <button id="vySavePw" style="padding:9px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">تحديث كلمة السر</button>
-        </div>
-
-        <div style="padding:12px;border:1px solid var(--line,#eee);border-radius:12px">
-          <h4 style="margin:0 0 6px">📧 البريد الإلكتروني ورقم الهاتف</h4>
-          <input id="vyMailIn" value="${s?.user?.email||''}" placeholder="البريد الإلكتروني" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:6px">
-          <input id="vyPhoneIn" value="${prof.phone||''}" placeholder="رقم الهاتف (مثال: +213...)" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:6px">
-          <input id="vyAltIn" value="${prof.secondary_contact||''}" placeholder="إضافة بريد إلكتروني أو رقم هاتف احتياطي" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-bottom:8px">
-          <button id="vySaveContact" style="padding:9px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">حفظ معلومات الاتصال</button>
-        </div>
-
-        <div style="padding:12px;border:1px solid #fecaca;border-radius:12px">
-          <h4 style="margin:0 0 8px;color:#ef4444">⚠️ تعطيل أو حذف الحساب</h4>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button id="vyDeactBtn" style="padding:9px 13px;border:1px solid #f59e0b;background:none;color:#d97706;border-radius:9px;cursor:pointer">⏸ تعطيل الحساب مؤقتاً</button>
-            <button id="vyDelAccBtn" style="padding:9px 13px;border:0;background:#ef4444;color:#fff;border-radius:9px;cursor:pointer">🗑 حذف الحساب نهائياً</button>
+          <hr style="border:0;border-top:1px solid #eee">
+          <div>
+            <b>🔑 تغيير كلمة السر</b>
+            <input id="vyOldPw" type="password" placeholder="كلمة السر الحالية" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-top:6px">
+            <input id="vyNewPw1" type="password" placeholder="كلمة السر الجديدة" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-top:6px">
+            <input id="vyNewPw2" type="password" placeholder="تأكيد كلمة السر الجديدة" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin:6px 0">
+            <button id="vySavePw" style="padding:8px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">تحديث كلمة السر</button>
+          </div>
+          <hr style="border:0;border-top:1px solid #eee">
+          <div>
+            <b>📧 البريد الإلكتروني ورقم الهاتف</b>
+            <input id="vyMailIn" value="${s?.user?.email||''}" placeholder="البريد الإلكتروني" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-top:6px">
+            <input id="vyPhoneIn" value="${prof.phone||''}" placeholder="رقم الهاتف" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin-top:6px">
+            <input id="vyAltIn" value="${prof.secondary_contact||''}" placeholder="بريد أو رقم هاتف احتياطي" style="width:100%;padding:9px;border-radius:9px;border:1px solid #ccc;margin:6px 0">
+            <button id="vySaveContact" style="padding:8px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">حفظ معلومات الاتصال</button>
+          </div>
+          <hr style="border:0;border-top:1px solid #eee">
+          <div>
+            <b style="color:#ef4444">⚠️ تعطيل أو حذف الحساب</b>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="vyDeactBtn" style="padding:8px 12px;border:1px solid #f59e0b;background:none;color:#d97706;border-radius:9px;cursor:pointer">⏸ تعطيل مؤقت</button>
+              <button id="vyDelAccBtn" style="padding:8px 12px;border:0;background:#ef4444;color:#fff;border-radius:9px;cursor:pointer">🗑 حذف الحساب نهائياً</button>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
+
+      <details style="background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px">
+        <summary style="font-weight:700;cursor:pointer;font-size:15px">🚫 3. إدارة الحظر وفك الحظر</summary>
+        <div id="vyBlockManager" style="margin-top:10px;font-size:14px">جاري التحميل...</div>
+      </details>
+
+      <details style="background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px">
+        <summary style="font-weight:700;cursor:pointer;font-size:15px">🤖 4. إعدادات الذكاء الاصطناعي (VYBORA AI)</summary>
+        <div style="margin-top:10px;font-size:13px;color:#555">
+          <p>المساعد الذكي VYBORA AI مفعّل ومتصل بالخادم لدعم اللغة العربية وجميع اللغات وصياغة المنشورات.</p>
+          <button onclick="document.querySelector('[data-page=ai],[onclick*=ai]')?.click()" style="padding:8px 14px;border:0;border-radius:9px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">فتح محادثة VYBORA AI</button>
+        </div>
+      </details>
+
+      <details style="background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:14px">
+        <summary style="font-weight:700;cursor:pointer;font-size:15px">📜 5. سياسة الخصوصية والمساعدة والدعم</summary>
+        <div style="margin-top:10px;font-size:13px;line-height:1.8;color:#555">
+          <p>نلتزم في VYBORA بحماية بياناتك وخصوصيتك الكاملة، ويمكنك تنزيل نسخة من بياناتك أو التواصل مع الدعم في أي وقت.</p>
+          <button id="vyDlData" style="padding:8px 13px;border:1px solid #ccc;background:none;border-radius:9px;cursor:pointer">📥 تنزيل نسخة من بياناتي</button>
+        </div>
+      </details>
     `;
     targetContainer.appendChild(box);
 
-    const tG=document.getElementById('tabGen'),tP=document.getElementById('tabPriv'),sG=document.getElementById('secGen'),sP=document.getElementById('secPriv');
-    tG.onclick=()=>{sG.style.display='flex';sP.style.display='none';tG.style.background='var(--accent,#7557e8)';tG.style.color='#fff';tP.style.background='none';tP.style.color='var(--text,#111)'};
-    tP.onclick=()=>{sP.style.display='flex';sG.style.display='none';tP.style.background='var(--accent,#7557e8)';tP.style.color='#fff';tG.style.background='none';tG.style.color='var(--text,#111)'};
+    document.getElementById('vyExitSettings').onclick=()=>{
+      box.remove();
+      let homeBtn=document.querySelector('[data-page="home"],[onclick*="home"]');
+      if(homeBtn)homeBtn.click();
+    };
 
     let lastNameChange=prof.name_updated_at?new Date(prof.name_updated_at).getTime():0;
     let daysPassed=(Date.now()-lastNameChange)/(1000*60*60*24);
     let canChangeName=!lastNameChange||daysPassed>=30;
     let noteEl=document.getElementById('vyNameNote'),saveNameBtn=document.getElementById('vySaveName');
-    if(!canChangeName){
-      let rem=Math.ceil(30-daysPassed);
-      noteEl.textContent='⏳ لقد قمت بتغيير اسمك مؤخراً. يمكنك تغييره مرة أخرى بعد '+rem+' يوماً.';
-      saveNameBtn.disabled=true;saveNameBtn.style.opacity='0.5';
-    }else{
-      noteEl.textContent='ملاحظة: بعد تغيير الاسم لن تتمكن من تغييره مرة أخرى إلا بعد مرور 30 يوماً.';
-    }
+    if(!canChangeName){noteEl.textContent='⏳ يمكنك تغيير اسمك مرة أخرى بعد '+Math.ceil(30-daysPassed)+' يوماً.';saveNameBtn.disabled=true;saveNameBtn.style.opacity='0.5';}
+    else noteEl.textContent='متاح التغيير الآن (مرة كل 30 يوماً).';
+
     saveNameBtn.onclick=async()=>{
       if(!canChangeName)return;
       let fn=document.getElementById('vyFnIn').value.trim(),ln=document.getElementById('vyLnIn').value.trim();
       if(!fn)return alert('أدخل الاسم الأول');
       let full=(fn+' '+ln).trim();
       await sb('/profiles?id=eq.'+s.user.id,{method:'PATCH',body:JSON.stringify({first_name:fn,last_name:ln,full_name:full,username:full,name_updated_at:new Date().toISOString()})});
-      alert('✅ تم تغيير اسمك بنجاح! لن تتمكن من تغييره قبل 30 يوماً.');location.reload();
+      alert('✅ تم تغيير الاسم بنجاح');location.reload();
     };
 
     document.getElementById('vySavePw').onclick=async()=>{
       let oldPw=document.getElementById('vyOldPw').value,p1=document.getElementById('vyNewPw1').value,p2=document.getElementById('vyNewPw2').value;
-      if(!oldPw)return alert('أدخل كلمة السر الحالية أولاً');
-      if(p1.length<6)return alert('كلمة السر الجديدة يجب أن تكون 6 أحرف فأكثر');
-      if(p1!==p2)return alert('كلمة السر الجديدة وتأكيدها غير متطابقين');
+      if(!oldPw||p1.length<6||p1!==p2)return alert('تحقق من كلمة السر الحالية وتطابق الجديدة (6 أحرف فأكثر)');
       let chk=await fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:s?.user?.email,password:oldPw})});
       if(!chk.ok)return alert('❌ كلمة السر الحالية غير صحيحة');
       let r=await fetch(U+'/auth/v1/user',{method:'PUT',headers:{apikey:K,Authorization:'Bearer '+s?.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:p1})});
-      if(r.ok){alert('✅ تم تحديث كلمة السر بنجاح');document.getElementById('vyOldPw').value='';document.getElementById('vyNewPw1').value='';document.getElementById('vyNewPw2').value='';}
+      if(r.ok)alert('✅ تم تحديث كلمة السر بنجاح');
     };
 
     document.getElementById('vySaveContact').onclick=async()=>{
-      let email=document.getElementById('vyMailIn').value.trim(),phone=document.getElementById('vyPhoneIn').value.trim(),alt=document.getElementById('vyAltIn').value.trim();
-      await sb('/profiles?id=eq.'+s.user.id,{method:'PATCH',body:JSON.stringify({phone,secondary_contact:alt})});
-      if(email&&email!==s?.user?.email){
-        await fetch(U+'/auth/v1/user',{method:'PUT',headers:{apikey:K,Authorization:'Bearer '+s?.access_token,'Content-Type':'application/json'},body:JSON.stringify({email})});
-      }
-      alert('✅ تم حفظ معلومات الاتصال بنجاح');
+      await sb('/profiles?id=eq.'+s.user.id,{method:'PATCH',body:JSON.stringify({phone:document.getElementById('vyPhoneIn').value.trim(),secondary_contact:document.getElementById('vyAltIn').value.trim()})});
+      alert('✅ تم حفظ معلومات الاتصال');
     };
 
     document.getElementById('vyDlData').onclick=async()=>{
@@ -326,18 +377,32 @@
     document.getElementById('vyDelAccBtn').onclick=()=>openAcc('delete');
   }
 
+  const fullAr={"Welcome to VYBORA":"الرئيسية","Friends":"الأصدقاء","Reels":"ريلز","Messenger":"المحادثات","Notifications":"الإشعارات","Profile":"ملفي الشخصي","Settings":"الإعدادات","Your profile":"ملفك الشخصي","Customize appearance":"تخصيص المظهر","Discover people on VYBORA":"اكتشف أصدقاء على VYBORA","Suggestions":"اقتراحات","Connect. Create. Discover.":"تواصل. أبدع. اكتشف.","Like":"أعجبني","Comment":"تعليق","Share":"مشاركة","Send":"إرسال","Refresh":"تحديث","Publish":"نشر","Edit profile":"تعديل الملف","Log out":"تسجيل الخروج"};
+
   function smartLoop(){
+    checkQuickLogin();
     syncSettingsUI();
     document.querySelectorAll('textarea,input').forEach(el=>{
-      if((el.placeholder.includes('بماذا تفكر')||el.placeholder.includes('mind'))&&!el.dataset.vyComp){
-        el.dataset.vyComp='1';el.readOnly=true;el.style.cursor='pointer';el.onclick=openVyComposer;
+      if(el.placeholder?.includes('Image URL'))el.style.display='none';
+      if((el.placeholder?.includes('بماذا تفكر')||el.placeholder?.includes('mind'))&&!el.dataset.vyComp){
+        el.dataset.vyComp='1';el.readOnly=true;el.style.cursor='pointer';el.onclick=()=>openVyComposer('');
       }
     });
-    let backBtn=document.getElementById('vyBack');
-    if(backBtn){
-      let isHome=document.querySelector('#page-home.active')||document.querySelector('[data-vy-comp]');
-      backBtn.style.display=isHome?'none':'inline-flex';
+    let lang=localStorage.getItem('vybora_lang')||document.documentElement.lang||'ar';
+    if(lang==='ar'){
+      document.documentElement.dir='rtl';
+      document.querySelectorAll('button,a,span,h1,h2,h3,p,div,label').forEach(el=>{
+        if(el.children.length===0){let t=el.textContent.trim().replace(/^\./,'');if(fullAr[t])el.textContent=fullAr[t];}
+      });
+      document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(i=>{
+        if(i.placeholder.includes('mind'))i.placeholder='بماذا تفكر الآن؟';
+        if(i.placeholder.includes('Search'))i.placeholder='ابحث في VYBORA...';
+        if(i.placeholder.includes('comment'))i.placeholder='اكتب تعليقاً...';
+        if(i.placeholder.includes('Ask VYBORA'))i.placeholder='اسأل VYBORA AI أي شيء...';
+      });
     }
+    let backBtn=document.getElementById('vyBack');
+    if(backBtn){let isHome=document.querySelector('#page-home.active')||document.querySelector('[data-vy-comp]');backBtn.style.display=isHome?'none':'inline-flex';}
   }
   setInterval(smartLoop,700);
   setTimeout(smartLoop,200);
