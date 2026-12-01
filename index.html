@@ -41,6 +41,39 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
     .bottom-nav, nav[style*="bottom"] { display: flex !important; justify-content: space-between !important; padding: 6px 4px !important; }
     .bottom-nav button, nav[style*="bottom"] button { flex: 1 !important; font-size: 10px !important; padding: 4px 1px !important; min-width: 0 !important; }
   }
+   /* تناسق مثالي لشاشات الهواتف */
+  @media (max-width: 768px) {
+    /* تنسيق مربعات الرمز الـ 8 لتظهر في سطر واحد متناسق دون خروج عن الشاشة */
+    #otpBoxes {
+      gap: 4px !important;
+      justify-content: center !important;
+    }
+    .otp-digit {
+      width: 31px !important;
+      height: 40px !important;
+      font-size: 16px !important;
+      padding: 0 !important;
+      border-radius: 8px !important;
+    }
+
+    /* تنسيق النوافذ المنبثقة والبطاقات على الهاتف */
+    #vyOfficialSignup > div,
+    #vyOtpBox > div {
+      padding: 18px 14px !important;
+      border-radius: 18px !important;
+      width: 96% !important;
+    }
+
+    /* ضبط البطاقات والأزرار والمنشورات داخل التطبيق */
+    .card, .post-card, article {
+      border-radius: 14px !important;
+      margin-bottom: 10px !important;
+      padding: 12px !important;
+    }
+    button {
+      touch-action: manipulation;
+    }
+  }
 </style>
 
 <script>
@@ -140,7 +173,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
           <div style="background:#f8f9fa;padding:14px;border-radius:14px;text-align:center;margin-bottom:12px">
             <p style="font-size:12px;color:#555;margin:0 0 10px">أدخل رمز التحقق المكون من 6 أرقام المرسل لبريدك:</p>
             <div id="otpBoxes" style="display:flex;justify-content:center;gap:6px;direction:ltr;margin-bottom:10px">
-              ${[0,1,2,3,4,5].map(i => `<input class="otp-digit" data-idx="${i}" type="text" inputmode="numeric" maxlength="1" style="width:40px;height:46px;font-size:20px;font-weight:700;text-align:center;border:2px solid #7557e8;border-radius:10px;outline:none">`).join('')}
+            ${[0,1,2,3,4,5,6,7].map(i => `<input class="otp-digit" data-idx="${i}" type="text" inputmode="numeric" maxlength="1" style="width:40px;height:46px;font-size:20px;font-weight:700;text-align:center;border:2px solid #7557e8;border-radius:10px;outline:none">`).join('')}
             </div>
             <button id="suResendSmall" style="background:none;border:0;color:#7557e8;font-size:12px;text-decoration:underline;cursor:pointer">إعادة إرسال الرمز من جديد</button>
           </div>
@@ -181,7 +214,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
       digits.forEach((inp, idx) => {
         inp.addEventListener('input', () => {
           inp.value = inp.value.replace(/\D/g, '');
-          if (inp.value && idx < 5) digits[idx + 1].focus();
+          if (inp.value && idx < 7) digits[idx + 1].focus();
         });
         inp.addEventListener('keydown', e => {
           if (e.key === 'Backspace' && !inp.value && idx > 0) digits[idx - 1].focus();
@@ -224,7 +257,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 
       if (document.getElementById('suVerifyBtn')) document.getElementById('suVerifyBtn').onclick = async () => {
         const token = digits.map(i => i.value).join('');
-        if (token.length < 6) return alert('يرجى إدخال الرمز المكون من 6 أرقام كاملاً');
+        if (token.length < 8) return alert('يرجى إدخال الرمز المكون من 8 أرقام كاملاً');
         const btn = document.getElementById('suVerifyBtn'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
         try {
           const r = await fetch(SB_URL + '/auth/v1/verify', {
