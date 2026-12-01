@@ -103,9 +103,9 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
       alert('✅ تم إرسال رمز جديد إلى بريدك.');
     };
   }
-  function openOfficialSignupModal() {
+    function openOfficialSignupModal() {
     let old = document.getElementById('vyOfficialSignup'); if (old) old.remove();
-    const state = { step: 1, first: '', last: '', dob: '', gender: 'ذكر', email: '', pass: '' };
+    const state = { step: 1, first: '', last: '', dob: '', gender: 'ذكر', email: '', otpSent: false };
     const m = document.createElement('div'); m.id = 'vyOfficialSignup';
     m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px';
     document.body.appendChild(m);
@@ -114,13 +114,13 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
       let body = '';
       if (state.step === 1) {
         body = `
-          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 1 من 5: ما اسمك؟</p>
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 1 من 4: ما اسمك؟</p>
           <input id="suFirst" autocomplete="off" value="${state.first}" placeholder="الاسم الأول" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
           <input id="suLast" autocomplete="off" value="${state.last}" placeholder="اسم العائلة" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
           <button id="suNext1" style="width:100%;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">التالي</button>`;
       } else if (state.step === 2) {
         body = `
-          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 2 من 5: تاريخ الميلاد والجنس</p>
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 2 من 4: تاريخ الميلاد والجنس</p>
           <input id="suDob" type="date" value="${state.dob}" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
           <select id="suGender" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
             <option value="ذكر" ${state.gender==='ذكر'?'selected':''}>ذكر</option>
@@ -132,20 +132,25 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
           </div>`;
       } else if (state.step === 3) {
         body = `
-          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 3 من 5: أدخل بريدك الإلكتروني لتلقي رمز التحقق</p>
-          <input id="suEmail" type="email" autocomplete="new-email" value="" placeholder="example@email.com" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px;direction:ltr">
+          <p style="color:#666;font-size:13px;margin:0 0 10px">الخطوة 3 من 4: تأكيد البريد الإلكتروني</p>
+          <div style="display:flex;gap:6px;margin-bottom:12px">
+            <input id="suEmail" type="email" autocomplete="off" value="${state.email}" placeholder="example@email.com" style="flex:1;padding:11px;border:1px solid #ccc;border-radius:12px;direction:ltr">
+            <button id="suSendOtp" style="padding:11px 14px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap">${state.otpSent ? 'تم الإرسال ✓' : 'إرسال الرمز'}</button>
+          </div>
+          <div style="background:#f8f9fa;padding:14px;border-radius:14px;text-align:center;margin-bottom:12px">
+            <p style="font-size:12px;color:#555;margin:0 0 10px">أدخل رمز التحقق المكون من 6 أرقام المرسل لبريدك:</p>
+            <div id="otpBoxes" style="display:flex;justify-content:center;gap:6px;direction:ltr;margin-bottom:10px">
+              ${[0,1,2,3,4,5].map(i => `<input class="otp-digit" data-idx="${i}" type="text" inputmode="numeric" maxlength="1" style="width:40px;height:46px;font-size:20px;font-weight:700;text-align:center;border:2px solid #7557e8;border-radius:10px;outline:none">`).join('')}
+            </div>
+            <button id="suResendSmall" style="background:none;border:0;color:#7557e8;font-size:12px;text-decoration:underline;cursor:pointer">إعادة إرسال الرمز من جديد</button>
+          </div>
           <div style="display:flex;gap:8px">
             <button id="suBack" style="flex:1;padding:12px;border:1px solid #ccc;border-radius:12px;background:#f5f5f5;cursor:pointer">رجوع</button>
-            <button id="suNext3" style="flex:2;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer">إرسال رمز التحقق</button>
+            <button id="suVerifyBtn" style="flex:2;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">تأكيد الرمز</button>
           </div>`;
       } else if (state.step === 4) {
         body = `
-          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 4 من 5: أدخل رمز التحقق المرسل إلى <b>${state.email}</b></p>
-          <input id="suOtp" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:22px;letter-spacing:8px;text-align:center;border:2px solid #7557e8;border-radius:12px;margin-bottom:14px">
-          <button id="suNext4" style="width:100%;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">تأكيد الرمز</button>`;
-      } else if (state.step === 5) {
-        body = `
-          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 5 من 5: أنشئ كلمة سر قوية لحسابك</p>
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 4 من 4: أنشئ كلمة سر قوية لحسابك</p>
           <input id="suPass1" type="password" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 أحرف على الأقل)" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
           <input id="suPass2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
           <button id="suFinish" style="width:100%;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer">إتمام إنشاء الحساب</button>`;
@@ -170,38 +175,75 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
         if (!state.dob) return alert('يرجى تحديد تاريخ الميلاد');
         state.step = 3; renderStep();
       };
-      if (document.getElementById('suNext3')) document.getElementById('suNext3').onclick = async () => {
-        state.email = document.getElementById('suEmail').value.trim();
-        if (!state.email || !state.email.includes('@')) return alert('يرجى إدخال بريد إلكتروني صحيح');
-        const btn = document.getElementById('suNext3'); btn.textContent = 'جاري الإرسال...'; btn.disabled = true;
-        const tempPass = 'Vy#' + Math.random().toString(36).slice(2, 10) + '9A!';
-        state.tempPass = tempPass;
-        const fullName = state.first + ' ' + state.last;
-        const r = await fetch(SB_URL + '/auth/v1/signup', {
-          method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: state.email, password: tempPass, data: { full_name: fullName, first_name: state.first, last_name: state.last, birth_date: state.dob, gender: state.gender } })
+
+      // التنقل التلقائي بين خانات الرمز الست
+      const digits = Array.from(m.querySelectorAll('.otp-digit'));
+      digits.forEach((inp, idx) => {
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/\D/g, '');
+          if (inp.value && idx < 5) digits[idx + 1].focus();
         });
-        const d = await r.json();
-        if (r.ok) { state.step = 4; renderStep(); }
-        else { alert('❌ تعذّر الإرسال: ' + (d.msg || d.error_description || 'تحقق من البريد')); btn.textContent = 'إرسال رمز التحقق'; btn.disabled = false; }
-      };
-      if (document.getElementById('suNext4')) document.getElementById('suNext4').onclick = async () => {
-        const token = document.getElementById('suOtp').value.trim();
-        if (token.length < 6) return alert('أدخل الرمز المكون من 6 أرقام');
-        const btn = document.getElementById('suNext4'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
-        const r = await fetch(SB_URL + '/auth/v1/verify', {
-          method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'signup', email: state.email, token })
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Backspace' && !inp.value && idx > 0) digits[idx - 1].focus();
         });
-        const d = await r.json();
-        if (r.ok && d.access_token) { state.session = d; state.step = 5; renderStep(); }
-        else { alert('❌ الرمز غير صحيح أو منتهي الصلاحية'); btn.textContent = 'تأكيد الرمز'; btn.disabled = false; }
+      });
+
+      async function sendCode(isResend) {
+        const emailVal = document.getElementById('suEmail').value.trim();
+        if (!emailVal || !emailVal.includes('@')) return alert('يرجى إدخال بريد إلكتروني صحيح');
+        state.email = emailVal;
+        const btn = document.getElementById('suSendOtp');
+        btn.textContent = 'جاري الإرسال...'; btn.disabled = true;
+        try {
+          const fullName = state.first + ' ' + state.last;
+          const endpoint = isResend ? '/auth/v1/resend' : '/auth/v1/signup';
+          const payload = isResend
+            ? { type: 'signup', email: state.email }
+            : { email: state.email, password: 'Vy#' + Math.random().toString(36).slice(2, 10) + '9A!', data: { full_name: fullName, first_name: state.first, last_name: state.last, birth_date: state.dob, gender: state.gender } };
+          const r = await fetch(SB_URL + endpoint, {
+            method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const d = await r.json();
+          if (r.ok) {
+            state.otpSent = true;
+            btn.textContent = 'تم الإرسال ✓'; btn.disabled = false;
+            if (digits) digits.focus();
+          } else {
+            alert('❌ تعذّر الإرسال: ' + (d.msg || d.error_description || 'تحقق من البريد'));
+            btn.textContent = 'إرسال الرمز'; btn.disabled = false;
+          }
+        } catch (err) {
+          alert('⚠️ تعذّر الاتصال بالخادم، تأكد من اتصال الإنترنت وحاول مجدداً.');
+          btn.textContent = 'إرسال الرمز'; btn.disabled = false;
+        }
+      }
+
+      if (document.getElementById('suSendOtp')) document.getElementById('suSendOtp').onclick = () => sendCode(false);
+      if (document.getElementById('suResendSmall')) document.getElementById('suResendSmall').onclick = () => sendCode(true);
+
+      if (document.getElementById('suVerifyBtn')) document.getElementById('suVerifyBtn').onclick = async () => {
+        const token = digits.map(i => i.value).join('');
+        if (token.length < 6) return alert('يرجى إدخال الرمز المكون من 6 أرقام كاملاً');
+        const btn = document.getElementById('suVerifyBtn'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
+        try {
+          const r = await fetch(SB_URL + '/auth/v1/verify', {
+            method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'signup', email: state.email, token })
+          });
+          const d = await r.json();
+          if (r.ok && d.access_token) { state.session = d; state.step = 4; renderStep(); }
+          else { alert('❌ الرمز غير صحيح أو منتهي الصلاحية'); btn.textContent = 'تأكيد الرمز'; btn.disabled = false; }
+        } catch (e) {
+          alert('⚠️ تعذّر الاتصال بالخادم'); btn.textContent = 'تأكيد الرمز'; btn.disabled = false;
+        }
       };
+
       if (document.getElementById('suFinish')) document.getElementById('suFinish').onclick = async () => {
         const p1 = document.getElementById('suPass1').value, p2 = document.getElementById('suPass2').value;
         if (p1.length < 8) return alert('يجب أن تكون كلمة السر 8 أحرف على الأقل');
         if (p1 !== p2) return alert('كلمتا السر غير متطابقتين');
-        const btn = document.getElementById('suFinish'); btn.textContent = 'جاري الحفظ...'; btn.disabled = true;
+               const btn = document.getElementById('suFinish'); btn.textContent = 'جاري الحفظ...'; btn.disabled = true;
         await fetch(SB_URL + '/auth/v1/user', {
           method: 'PUT', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ password: p1 })
