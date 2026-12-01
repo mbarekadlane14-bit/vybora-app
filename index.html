@@ -114,7 +114,7 @@ function vyTranslateTree(root=document.body){
  let n;while(n=walker.nextNode())vyTranslateTextNode(n);
  if(root.querySelectorAll)root.querySelectorAll('input,textarea,button,select,[title],[aria-label]').forEach(vyTranslateElement);
 }
-const vyI18nObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')vyTranslateTextNode(r.target);else{r.addedNodes.forEach(n=>vyTranslateTree(n));if(r.type==='attributes')vyTranslateElement(r.target)}}});
+const vyI18nObserver=({observe:function(){},disconnect:function(){}})||({observe:function(){},disconnect:function(){}})||new MutationObserver(records=>{for(const r of records){if(r.type==='characterData')vyTranslateTextNode(r.target);else{r.addedNodes.forEach(n=>vyTranslateTree(n));if(r.type==='attributes')vyTranslateElement(r.target)}}});
 function vyStartI18n(){vyTranslateTree(document.body);vyI18nObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
 
 function svg(path){return `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`}
