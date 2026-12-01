@@ -103,48 +103,123 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
       alert('✅ تم إرسال رمز جديد إلى بريدك.');
     };
   }
-
   function openOfficialSignupModal() {
     let old = document.getElementById('vyOfficialSignup'); if (old) old.remove();
+    const state = { step: 1, first: '', last: '', dob: '', gender: 'ذكر', email: '', pass: '' };
     const m = document.createElement('div'); m.id = 'vyOfficialSignup';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px';
-    m.innerHTML = `<div style="background:#fff;color:#111;border-radius:20px;max-width:420px;width:100%;padding:22px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <h3 style="margin:0">إنشاء حساب جديد في VYBORA</h3>
-        <button onclick="this.closest('#vyOfficialSignup').remove()" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:10px">
-        <input id="suFirst" placeholder="الاسم الأول" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px">
-        <input id="suLast" placeholder="اسم العائلة" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px">
-      </div>
-      <input id="suEmail" type="email" placeholder="البريد الإلكتروني" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px">
-      <input id="suPass" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px;margin-bottom:14px">
-      <button id="suGoBtn" style="width:100%;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-size:16px;font-weight:700;cursor:pointer">متابعة وإرسال رمز التحقق</button>
-    </div>`;
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px';
     document.body.appendChild(m);
 
-    document.getElementById('suGoBtn').onclick = async () => {
-      const fn = document.getElementById('suFirst').value.trim(), ln = document.getElementById('suLast').value.trim();
-      const email = document.getElementById('suEmail').value.trim(), password = document.getElementById('suPass').value;
-      if (!fn || !email || password.length < 6) return alert('يرجى إدخال الاسم والبريد الإلكتروني وكلمة مرور صحيحة');
-      const btn = document.getElementById('suGoBtn'); btn.textContent = 'جاري إرسال الرمز...'; btn.disabled = true;
-      const fullName = (fn + ' ' + ln).trim();
-      const res = await fetch(SB_URL + '/auth/v1/signup', {
-        method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, data: { full_name: fullName, first_name: fn, last_name: ln } })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        m.remove();
-        if (data.access_token) { localStorage.setItem('vybora_session', JSON.stringify(data)); location.reload(); }
-        else openOtpVerifyModal(email, fullName);
-      } else {
-        alert('❌ خطأ: ' + (data.msg || data.error_description || 'تأكد من إعدادات البريد في Supabase'));
-        btn.textContent = 'متابعة وإرسال رمز التحقق'; btn.disabled = false;
+    function renderStep() {
+      let body = '';
+      if (state.step === 1) {
+        body = `
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 1 من 5: ما اسمك؟</p>
+          <input id="suFirst" autocomplete="off" value="${state.first}" placeholder="الاسم الأول" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
+          <input id="suLast" autocomplete="off" value="${state.last}" placeholder="اسم العائلة" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
+          <button id="suNext1" style="width:100%;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">التالي</button>`;
+      } else if (state.step === 2) {
+        body = `
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 2 من 5: تاريخ الميلاد والجنس</p>
+          <input id="suDob" type="date" value="${state.dob}" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
+          <select id="suGender" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
+            <option value="ذكر" ${state.gender==='ذكر'?'selected':''}>ذكر</option>
+            <option value="أنثى" ${state.gender==='أنثى'?'selected':''}>أنثى</option>
+          </select>
+          <div style="display:flex;gap:8px">
+            <button id="suBack" style="flex:1;padding:12px;border:1px solid #ccc;border-radius:12px;background:#f5f5f5;cursor:pointer">رجوع</button>
+            <button id="suNext2" style="flex:2;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">التالي</button>
+          </div>`;
+      } else if (state.step === 3) {
+        body = `
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 3 من 5: أدخل بريدك الإلكتروني لتلقي رمز التحقق</p>
+          <input id="suEmail" type="email" autocomplete="new-email" value="" placeholder="example@email.com" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px;direction:ltr">
+          <div style="display:flex;gap:8px">
+            <button id="suBack" style="flex:1;padding:12px;border:1px solid #ccc;border-radius:12px;background:#f5f5f5;cursor:pointer">رجوع</button>
+            <button id="suNext3" style="flex:2;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer">إرسال رمز التحقق</button>
+          </div>`;
+      } else if (state.step === 4) {
+        body = `
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 4 من 5: أدخل رمز التحقق المرسل إلى <b>${state.email}</b></p>
+          <input id="suOtp" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;padding:12px;font-size:22px;letter-spacing:8px;text-align:center;border:2px solid #7557e8;border-radius:12px;margin-bottom:14px">
+          <button id="suNext4" style="width:100%;padding:12px;border:0;border-radius:12px;background:#7557e8;color:#fff;font-weight:700;cursor:pointer">تأكيد الرمز</button>`;
+      } else if (state.step === 5) {
+        body = `
+          <p style="color:#666;font-size:13px;margin:0 0 12px">الخطوة 5 من 5: أنشئ كلمة سر قوية لحسابك</p>
+          <input id="suPass1" type="password" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 أحرف على الأقل)" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px">
+          <input id="suPass2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:14px">
+          <button id="suFinish" style="width:100%;padding:12px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;cursor:pointer">إتمام إنشاء الحساب</button>`;
       }
-    };
-  }
 
+      m.innerHTML = `<div style="background:#fff;color:#111;border-radius:20px;max-width:410px;width:100%;padding:22px;box-shadow:0 12px 35px rgba(0,0,0,.3)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="margin:0">إنشاء حساب في VYBORA</h3>
+          <button onclick="this.closest('#vyOfficialSignup').remove()" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button>
+        </div>${body}</div>`;
+
+      if (document.getElementById('suBack')) document.getElementById('suBack').onclick = () => { state.step--; renderStep(); };
+      if (document.getElementById('suNext1')) document.getElementById('suNext1').onclick = () => {
+        state.first = document.getElementById('suFirst').value.trim();
+        state.last = document.getElementById('suLast').value.trim();
+        if (!state.first || !state.last) return alert('يرجى إدخال الاسم الأول واسم العائلة');
+        state.step = 2; renderStep();
+      };
+      if (document.getElementById('suNext2')) document.getElementById('suNext2').onclick = () => {
+        state.dob = document.getElementById('suDob').value;
+        state.gender = document.getElementById('suGender').value;
+        if (!state.dob) return alert('يرجى تحديد تاريخ الميلاد');
+        state.step = 3; renderStep();
+      };
+      if (document.getElementById('suNext3')) document.getElementById('suNext3').onclick = async () => {
+        state.email = document.getElementById('suEmail').value.trim();
+        if (!state.email || !state.email.includes('@')) return alert('يرجى إدخال بريد إلكتروني صحيح');
+        const btn = document.getElementById('suNext3'); btn.textContent = 'جاري الإرسال...'; btn.disabled = true;
+        const tempPass = 'Vy#' + Math.random().toString(36).slice(2, 10) + '9A!';
+        state.tempPass = tempPass;
+        const fullName = state.first + ' ' + state.last;
+        const r = await fetch(SB_URL + '/auth/v1/signup', {
+          method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: state.email, password: tempPass, data: { full_name: fullName, first_name: state.first, last_name: state.last, birth_date: state.dob, gender: state.gender } })
+        });
+        const d = await r.json();
+        if (r.ok) { state.step = 4; renderStep(); }
+        else { alert('❌ تعذّر الإرسال: ' + (d.msg || d.error_description || 'تحقق من البريد')); btn.textContent = 'إرسال رمز التحقق'; btn.disabled = false; }
+      };
+      if (document.getElementById('suNext4')) document.getElementById('suNext4').onclick = async () => {
+        const token = document.getElementById('suOtp').value.trim();
+        if (token.length < 6) return alert('أدخل الرمز المكون من 6 أرقام');
+        const btn = document.getElementById('suNext4'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
+        const r = await fetch(SB_URL + '/auth/v1/verify', {
+          method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'signup', email: state.email, token })
+        });
+        const d = await r.json();
+        if (r.ok && d.access_token) { state.session = d; state.step = 5; renderStep(); }
+        else { alert('❌ الرمز غير صحيح أو منتهي الصلاحية'); btn.textContent = 'تأكيد الرمز'; btn.disabled = false; }
+      };
+      if (document.getElementById('suFinish')) document.getElementById('suFinish').onclick = async () => {
+        const p1 = document.getElementById('suPass1').value, p2 = document.getElementById('suPass2').value;
+        if (p1.length < 8) return alert('يجب أن تكون كلمة السر 8 أحرف على الأقل');
+        if (p1 !== p2) return alert('كلمتا السر غير متطابقتين');
+        const btn = document.getElementById('suFinish'); btn.textContent = 'جاري الحفظ...'; btn.disabled = true;
+        await fetch(SB_URL + '/auth/v1/user', {
+          method: 'PUT', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: p1 })
+        });
+        const fullName = state.first + ' ' + state.last;
+        await fetch(SB_URL + '/rest/v1/profiles', {
+          method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify({ id: state.session.user.id, full_name: fullName, first_name: state.first, last_name: state.last })
+        });
+        if (confirm('هل تريد حفظ معلومات تسجيل الدخول للدخول بلمسة واحدة لاحقاً؟')) {
+          localStorage.setItem('vybora_quick_login', JSON.stringify({ email: state.email, name: fullName }));
+        }
+        localStorage.setItem('vybora_session', JSON.stringify(state.session));
+        m.remove(); location.reload();
+      };
+    }
+    renderStep();
+  }
   document.addEventListener('click', e => {
     const el = e.target.closest('button, [role="tab"], a');
     if (el && (el.textContent.trim() === 'إنشاء حساب' || el.textContent.trim() === 'Create account')) {
