@@ -640,6 +640,8 @@ function vyRenderQuickLogin(){
  card.append(b);
 }
 showAuth=function(){vyBaseShowAuth();vyRenderQuickLogin()};
+// Preserve and invoke the original application initializer before adding quick-login UI.
+const vyInitBase=init;
 init=function(){vyInitBase();setTimeout(vyRenderQuickLogin,900)};
 
 init();
