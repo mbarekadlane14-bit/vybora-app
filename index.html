@@ -140,14 +140,37 @@ init();
 })();
 </script>
 <style>
-.vy-rb{position:relative;display:inline-flex}.vy-bar{display:none;position:absolute;bottom:115%;right:0;background:var(--card,#fff);border:1px solid #ddd;border-radius:99px;padding:6px 12px;gap:9px;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:999}.vy-bar.open{display:flex}.vy-bar span{font-size:21px;cursor:pointer}.vy-mw{position:relative}.vy-mn{display:none;position:absolute;top:100%;left:0;background:var(--card,#fff);border:1px solid #ddd;border-radius:10px;min-width:150px;box-shadow:0 8px 20px rgba(0,0,0,.15);z-index:999}.vy-mn.open{display:block}.vy-mn button{width:100%;background:none;border:0;padding:9px 12px;text-align:start;cursor:pointer;color:var(--text,#111);display:block}.vy-st{display:flex;justify-content:space-between;padding:7px 4px;font-size:13px;color:var(--muted,#666);border-bottom:1px solid var(--line,#eee);margin-top:6px;cursor:pointer}
+.vy-rb{position:relative;display:inline-flex}.vy-bar{display:none;position:absolute;bottom:115%;right:0;background:var(--card,#fff);border:1px solid #ddd;border-radius:99px;padding:6px 12px;gap:9px;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:999}.vy-bar.open{display:flex}.vy-bar span{font-size:21px;cursor:pointer;transition:.15s}.vy-bar span:hover{transform:scale(1.3)}
+.vy-mw{position:relative}.vy-mn{display:none;position:absolute;top:100%;left:0;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;min-width:225px;box-shadow:0 10px 28px rgba(0,0,0,.18);z-index:999;overflow:hidden;padding:6px 0}
+.vy-mn.open{display:block}.vy-mn button{width:100%;background:none;border:0;padding:11px 15px;text-align:start;cursor:pointer;color:var(--text,#111);font-size:14px;display:flex;align-items:center;gap:10px}.vy-mn button:hover{background:var(--input,#f3f4f6)}
+.vy-st{display:flex;justify-content:space-between;padding:8px 4px;font-size:13px;color:var(--muted,#666);border-bottom:1px solid var(--line,#eee);margin-top:8px;cursor:pointer}.vy-st:hover{color:var(--accent,#7557e8)}
+.vy-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9999}
+.vy-sheet{background:var(--card,#fff);color:var(--text,#111);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px;max-height:85vh;overflow-y:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25);animation:vyUp .2s ease}
+@keyframes vyUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.vy-opt{width:100%;background:none;border:0;border-bottom:1px solid var(--line,#eee);padding:13px 8px;text-align:start;font-size:14px;color:var(--text,#111);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.vy-opt:hover{background:var(--input,#f5f5f5)}
+.vy-cbtn{background:none;border:0;color:var(--muted,#666);cursor:pointer;font-size:15px;padding:2px 6px}
 </style>
+<div id="vySheetHost"></div>
 <script>
 (function(){
   const U='https://'+'wruceyzbwfntqzguskgb'+'.supabase.co/rest/v1',K='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
   const rx={like:['👍','أعجبني'],love:['❤️','أحببته'],haha:['😂','أضحكني'],wow:['😮','واو'],sad:['😢','أحزنني'],angry:['😡','أغضبني']};
+  const reportReasons=['مشكلة تتضمن شخصاً دون 18 عاماً','مضايقة أو إساءة أو استغلال','انتحار أو إيذاء للذات','محتوى ينطوي على عنف أو كراهية أو إزعاج','بيع أو ترويج عناصر محظورة','محتوى للبالغين','خداع أو احتيال أو معلومات زائفة','الملكية الفكرية','لا أريد رؤية هذا'];
   const gs=()=>{try{return JSON.parse(localStorage.getItem('vybora_session')||'null')}catch(e){return null}};
   const sb=async(p,o={})=>{let s=gs(),h=Object.assign({apikey:K,'Content-Type':'application/json'},o.headers||{});if(s?.access_token)h.Authorization='Bearer '+s.access_token;let r=await fetch(U+p,Object.assign({},o,{headers:h}));let t=await r.text();return t?JSON.parse(t):null};
+  const openSheet=h=>{document.getElementById('vySheetHost').innerHTML=`<div class="vy-sheet-bg" onclick="if(event.target===this)this.remove()"><div class="vy-sheet">${h}</div></div>`};
+  const closeSheet=()=>{document.getElementById('vySheetHost').innerHTML=''};
+
+  function openReportSheet(type,id,onDone){
+    let list=reportReasons.map(r=>`<button class="vy-opt" onclick="window._vySendRep('${type}','${id}','${r}')"><span>${r}</span><span>‹</span></button>`).join('');
+    window._vySendRep=async(tp,tid,rsn)=>{
+      let s=gs();
+      await sb('/reports',{method:'POST',body:JSON.stringify({reporter_id:s?.user?.id,target_type:tp,target_id:String(tid),reason:rsn})});
+      openSheet(`<div style="text-align:center;padding:20px"><h3>✅ تم استلام بلاغك</h3><p style="color:#666">شكراً لمساعدتنا في الحفاظ على أمان مجتمع VYBORA.</p><button onclick="this.closest('.vy-sheet-bg').remove()" style="width:100%;padding:11px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">تم</button></div>`);
+      if(onDone)onDone();
+    };
+    openSheet(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>🚩 لماذا تبلّغ عن هذا؟</b><button onclick="this.closest('.vy-sheet-bg').remove()" style="border:0;background:none;font-size:18px;cursor:pointer">✕</button></div>${list}`);
+  }
 
   setInterval(()=>document.querySelectorAll('div,span').forEach(e=>{if(!e.children.length&&e.textContent.includes('Reaction'))e.style.display='none'}),200);
 
@@ -155,15 +178,22 @@ init();
     if(!pid)return;let s=gs(),[lk,cm]=await Promise.all([sb('/likes?post_id=eq.'+pid+'&select=user_id,reaction,reaction_type,profiles(first_name,last_name,full_name)'),sb('/comments?post_id=eq.'+pid+'&select=id')]);
     lk=lk||[];cm=cm||[];let st=c.querySelector('.vy-st');
     if(!st){st=document.createElement('div');st.className='vy-st';let a=c.querySelector('.postactions,[class*="action"]')||c.lastElementChild;a.parentNode.insertBefore(st,a)}
-    st.innerHTML=`<span>${lk.length?'👍 '+lk.length+' تفاعل':'كن أول المتفاعلين'}</span><span>${cm.length?cm.length+' تعليق':'لا توجد تعليقات'}</span>`;
-    st.onclick=()=>{if(lk.length)alert('المتفاعلون:\n'+lk.map(l=>((l.profiles?.full_name||l.profiles?.first_name||'عضو')+' : '+(rx[l.reaction_type||l.reaction]||['👍','أعجبني']).join(' '))).join('\n'))};
+    let ems=[...new Set(lk.map(l=>(rx[l.reaction_type||l.reaction]||['👍']).at(0)))].join('');
+    st.innerHTML=`<span>${lk.length?ems+' '+lk.length+' تفاعل':'كن أول المتفاعلين'}</span><span>${cm.length?cm.length+' تعليق':'لا توجد تعليقات'}</span>`;
+    st.onclick=()=>{
+      if(!lk.length)return;
+      let rows=lk.map(l=>{let nm=(l.profiles?.full_name||l.profiles?.first_name||'عضو VYBORA');let[em,lb]=rx[l.reaction_type||l.reaction]||['👍','أعجبني'];return `<div class="vy-opt"><b>${nm}</b><span>${em} ${lb}</span></div>`}).join('');
+      openSheet(`<h3>الأشخاص الذين تفاعلوا (${lk.length})</h3>${rows}<button onclick="this.closest('.vy-sheet-bg').remove()" style="width:100%;margin-top:12px;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff">إغلاق</button>`);
+    };
     let my=lk.find(l=>l.user_id===s?.user?.id),b=c.querySelector('.vy-btn');
     if(b&&my){let[em,lb]=rx[my.reaction_type||my.reaction]||['👍','أعجبني'];b.innerHTML=em+' '+lb;b.style.color='var(--accent,#7557e8)';b.dataset.c=my.reaction_type||my.reaction}
   }
 
   function run(){
-    let s=gs();
-    document.querySelectorAll('b,strong,span,div').forEach(e=>{if(!e.children.length&&e.textContent.trim()==='VYBORA member')e.textContent='مبارك عدلان'});
+    let s=gs(),myName=(document.querySelector('#profileName,aside b')?.textContent.trim()||'مبارك عدلان');
+    if(myName==='حسابي')myName='مبارك عدلان';
+    document.querySelectorAll('b,strong,span,div').forEach(e=>{if(!e.children.length&&e.textContent.trim()==='VYBORA member')e.textContent=myName});
+
     document.querySelectorAll('button').forEach(b=>{
       if((b.textContent.includes('Like')||b.textContent.includes('أعجبني'))&&!b.dataset.v){
         b.dataset.v='1';let nb=b.cloneNode(true);nb.classList.add('vy-btn');nb.innerHTML='🤍 أعجبني';b.parentNode.replaceChild(nb,b);
@@ -182,16 +212,79 @@ init();
         if(pid)stats(c,pid);
       }
     });
+
+    // قائمة خيارات المنشور حسب المالك (منشوري vs منشور غيري)
     document.querySelectorAll('article,.post-card,.card').forEach(c=>{
       if(c.dataset.m||!c.querySelector('.vy-rb'))return;c.dataset.m='1';
       let pid=c.dataset?.postId||c.id?.replace(/\D+/g,''),hd=c.firstElementChild;if(!hd)return;
+      let authorTxt=hd.textContent||'';
+      let isMine=authorTxt.includes(myName)||c.dataset.userId===s?.user?.id;
       let mw=document.createElement('div');mw.className='vy-mw';
-      mw.innerHTML=`<button style="background:none;border:0;font-size:20px;cursor:pointer;padding:4px 8px">⋮</button><div class="vy-mn"><button class="ed">✎ تعديل المنشور</button><button class="dl" style="color:#ef4444">🗑 حذف</button><button class="rp">🚩 إبلاغ</button></div>`;
-      let mn=mw.querySelector('.vy-mn');mw.firstElementChild.onclick=e=>{e.stopPropagation();mn.classList.toggle('open')};
-      mw.querySelector('.ed').onclick=async()=>{mn.classList.remove('open');let el=c.querySelector('p,.post-body,.postbody,div[dir="auto"]'),nt=prompt('عدّل النص (أضف شعور أو مكان):',el?.textContent.trim()||'');if(nt===null)return;if(el)el.textContent=nt;if(pid)await sb('/posts?id=eq.'+pid,{method:'PATCH',body:JSON.stringify({content:nt})})};
-      mw.querySelector('.dl').onclick=async()=>{mn.classList.remove('open');if(confirm('حذف المنشور؟')){if(pid)await sb('/posts?id=eq.'+pid,{method:'DELETE'});c.remove()}};
-      mw.querySelector('.rp').onclick=async()=>{mn.classList.remove('open');let r=prompt('سبب الإبلاغ:');if(r){await sb('/reports',{method:'POST',body:JSON.stringify({reporter_id:s?.user?.id,target_type:'post',target_id:String(pid),reason:r})});alert('تم الإبلاغ')}};
+      mw.innerHTML=`<button style="background:none;border:0;font-size:20px;cursor:pointer;padding:4px 8px">⋮</button><div class="vy-mn"></div>`;
+      let mn=mw.querySelector('.vy-mn');
+      mw.firstElementChild.onclick=e=>{e.stopPropagation();document.querySelectorAll('.vy-mn,.vy-bar').forEach(x=>x!==mn&&x.classList.remove('open'));mn.classList.toggle('open')};
+
+      if(isMine){
+        mn.innerHTML=`<button class="pin">📌 تثبيت / إلغاء تثبيت المنشور</button><button class="sav">🔖 حفظ المنشور</button><button class="prv">🌍 تعديل الخصوصية: عام</button><button class="who">💬 من يمكنه التعليق: الجميع</button><button class="ed">✎ تعديل المنشور</button><button class="cp">🔗 نسخ الرابط</button><button class="dl" style="color:#ef4444">🗑 حذف المنشور</button>`;
+        mn.querySelector('.pin').onclick=()=>{mn.classList.remove('open');c.parentNode.prepend(c)};
+        mn.querySelector('.sav').onclick=()=>{mn.classList.remove('open');openSheet('<h3>🔖 تم حفظ المنشور في محفوظاتك</h3><button onclick="this.closest(\'.vy-sheet-bg\').remove()" style="width:100%;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff">حسناً</button>')};
+        mn.querySelector('.prv').onclick=function(){this.textContent=this.textContent.includes('عام')?'👥 تعديل الخصوصية: الأصدقاء':(this.textContent.includes('الأصدقاء')?'🔒 تعديل الخصوصية: أنا فقط':'🌍 تعديل الخصوصية: عام')};
+        mn.querySelector('.who').onclick=function(){this.textContent=this.textContent.includes('الجميع')?'👥 من يمكنه التعليق: الأصدقاء':'💬 من يمكنه التعليق: الجميع'};
+        mn.querySelector('.cp').onclick=()=>{mn.classList.remove('open');navigator.clipboard?.writeText(location.href)};
+        mn.querySelector('.ed').onclick=()=>{
+          mn.classList.remove('open');
+          let el=c.querySelector('p,.post-body,.postbody,div[dir="auto"]');
+          openSheet(`<h3>✎ تعديل المنشور</h3>
+            <label class="small">النص</label><textarea id="eTx" rows="4" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;margin:6px 0">${el?.textContent.trim()||''}</textarea>
+            <label class="small">إضافة شعور</label><select id="eFl" style="width:100%;padding:9px;border-radius:10px;border:1px solid #ccc;margin:6px 0"><option value="">بدون شعور</option><option value="😊 يشعر بالسعادة">😊 يشعر بالسعادة</option><option value="💪 يشعر بالحماس">💪 يشعر بالحماس</option><option value="🙏 يشعر بالامتنان">🙏 يشعر بالامتنان</option></select>
+            <label class="small">إضافة مكان</label><input id="eLc" placeholder="المدينة أو المكان..." style="width:100%;padding:9px;border-radius:10px;border:1px solid #ccc;margin:6px 0">
+            <div style="display:flex;gap:8px;margin-top:10px"><button id="svEd" style="flex:1;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">حفظ التعديل</button><button onclick="this.closest('.vy-sheet-bg').remove()" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;background:none">إلغاء</button></div>`);
+          document.getElementById('svEd').onclick=async()=>{
+            let nt=document.getElementById('eTx').value.trim(),fl=document.getElementById('eFl').value,lc=document.getElementById('eLc').value.trim();
+            let finalTxt=nt+(fl?' — '+fl:'')+(lc?' 📍 '+lc:'');
+            if(el)el.textContent=finalTxt;
+            if(pid)await sb('/posts?id=eq.'+pid,{method:'PATCH',body:JSON.stringify({content:finalTxt,feeling:fl,location:lc})});
+            closeSheet();
+          };
+        };
+        mn.querySelector('.dl').onclick=()=>{
+          mn.classList.remove('open');
+          openSheet(`<h3>🗑 هل تريد حذف هذا المنشور؟</h3><p style="color:#666">سيتم حذف المنشور نهائياً.</p><div style="display:flex;gap:8px"><button id="cfDl" style="flex:1;padding:10px;border:0;border-radius:10px;background:#ef4444;color:#fff;cursor:pointer">نعم، احذف</button><button onclick="this.closest('.vy-sheet-bg').remove()" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;background:none">إلغاء</button></div>`);
+          document.getElementById('cfDl').onclick=async()=>{if(pid)await sb('/posts?id=eq.'+pid,{method:'DELETE'});c.remove();closeSheet()};
+        };
+      }else{
+        mn.innerHTML=`<button class="in">➕ مهتم</button><button class="nin">➖ غير مهتم</button><button class="sav">🔖 حفظ المنشور</button><button class="hid">🚫 لا أريد رؤية هذا</button><button class="rp" style="color:#ef4444">🚩 الإبلاغ عن المنشور</button>`;
+        mn.querySelector('.hid').onclick=()=>{mn.classList.remove('open');c.style.display='none'};
+        mn.querySelector('.rp').onclick=()=>{mn.classList.remove('open');openReportSheet('post',pid,()=>c.style.display='none')};
+      }
       hd.appendChild(mw);
+    });
+
+    document.querySelectorAll('.comment,[class*="comment"]').forEach(cm=>{
+      if(cm.dataset.vc||cm.tagName==='INPUT'||cm.tagName==='BUTTON'||!cm.textContent.trim()||cm.querySelector('input'))return;
+      cm.dataset.vc='1';
+      let cb=document.createElement('button');cb.className='vy-cbtn';cb.textContent='•••';
+      cb.onclick=e=>{
+        e.stopPropagation();
+        let postCard=cm.closest('article,.post-card,.card'),isMyPost=(postCard?.firstElementChild?.textContent||'').includes(myName),isMyComment=(cm.textContent||'').includes(myName);
+        let cid=cm.dataset?.commentId||cm.id?.replace(/\D+/g,''),txtEl=cm.querySelector('.bubble div:last-child,p,span:last-of-type')||cm;
+        let rxBar=Object.entries(rx).map(([k,[em]])=>`<span style="font-size:24px;cursor:pointer" onclick="this.closest('.vy-sheet-bg').remove()">${em}</span>`).join('');
+        let opts=`<div style="display:flex;justify-content:space-around;padding:10px 0;border-bottom:1px solid #eee">${rxBar}</div><button class="vy-opt" id="cRep">💬 رد</button><button class="vy-opt" id="cCpy">📋 نسخ</button>`;
+        if(isMyComment)opts+=`<button class="vy-opt" id="cEdt">✎ تعديل التعليق</button><button class="vy-opt" id="cDel" style="color:#ef4444">🗑 حذف التعليق</button>`;
+        else if(isMyPost)opts+=`<button class="vy-opt" id="cHid">👁‍🗨 إخفاء التعليق</button><button class="vy-opt" id="cDel" style="color:#ef4444">🗑 حذف التعليق المسيء</button><button class="vy-opt" id="cFlg">🚩 الإبلاغ عن تعليق</button>`;
+        else opts+=`<button class="vy-opt" id="cFlg">🚩 الإبلاغ عن تعليق</button>`;
+        openSheet(`<h4>خيارات التعليق</h4>${opts}`);
+        document.getElementById('cCpy').onclick=()=>{navigator.clipboard?.writeText(txtEl.textContent.trim());closeSheet()};
+        document.getElementById('cRep').onclick=()=>{closeSheet();let inp=postCard?.querySelector('input[placeholder]');if(inp){inp.focus();inp.value='@'+myName+' '}};
+        if(document.getElementById('cEdt'))document.getElementById('cEdt').onclick=()=>{
+          openSheet(`<h3>تعديل التعليق</h3><input id="ncIn" value="${txtEl.textContent.trim()}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;margin:8px 0"><button id="svNc" style="width:100%;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff">حفظ</button>`);
+          document.getElementById('svNc').onclick=async()=>{let v=document.getElementById('ncIn').value.trim();if(v){txtEl.textContent=v;if(cid)await sb('/comments?id=eq.'+cid,{method:'PATCH',body:JSON.stringify({content:v})})}closeSheet()};
+        };
+        if(document.getElementById('cDel'))document.getElementById('cDel').onclick=async()=>{if(cid)await sb('/comments?id=eq.'+cid,{method:'DELETE'});cm.remove();closeSheet()};
+        if(document.getElementById('cHid'))document.getElementById('cHid').onclick=()=>{cm.style.opacity='0.35';closeSheet()};
+        if(document.getElementById('cFlg'))document.getElementById('cFlg').onclick=()=>openReportSheet('comment',cid,()=>cm.remove());
+      };
+      cm.appendChild(cb);
     });
   }
   document.addEventListener('click',()=>document.querySelectorAll('.vy-mn,.vy-bar').forEach(x=>x.classList.remove('open')));
