@@ -111,7 +111,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 
     document.getElementById('vyOtpSubmit').onclick = async () => {
       const token = document.getElementById('vyOtpInput').value.trim();
-      if (token.length < 6) return alert('يرجى إدخال الرمز المكون من 6 أرقام');
+      if (token.length < 6) return alert('يرجى إدخال الرمز المكون من 8 أرقام');
       const btn = document.getElementById('vyOtpSubmit'); btn.textContent = 'جاري التحقق...'; btn.disabled = true;
       const r = await fetch(SB_URL + '/auth/v1/verify', {
         method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
