@@ -146,66 +146,113 @@ init();
 .vy-rbar span{font-size:22px;cursor:pointer;transition:.15s;user-select:none}
 .vy-rbar span:hover{transform:scale(1.35)}
 .vy-pmenu-wrap{position:relative;display:inline-block}
-.vy-pmenu{display:none;position:absolute;top:100%;left:0;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;min-width:155px;box-shadow:0 8px 20px rgba(0,0,0,.15);z-index:999;overflow:hidden}
+.vy-pmenu{display:none;position:absolute;top:100%;left:0;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;min-width:165px;box-shadow:0 8px 20px rgba(0,0,0,.15);z-index:999;overflow:hidden}
 .vy-pmenu.open{display:block}
 .vy-pmenu button{width:100%;background:none;border:0;padding:10px 14px;text-align:start;cursor:pointer;color:var(--text,#111);font-size:13px;display:block}
 .vy-pmenu button:hover{background:var(--input,#f3f4f6)}
+.vy-stats{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-size:13px;color:var(--muted,#6b7280);border-bottom:1px solid var(--line,#e5e7eb);margin-top:8px}
+.vy-stats span{cursor:pointer}
+.vy-stats span:hover{text-decoration:underline;color:var(--accent,#7557e8)}
+.vy-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px}
+.vy-modal-card{background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:88vh;overflow-y:auto;box-shadow:0 15px 40px rgba(0,0,0,.25)}
+.vy-c-actions{display:inline-flex;gap:8px;margin-inline-start:10px;font-size:12px}
+.vy-c-actions button{background:none;border:0;color:var(--muted,#6b7280);cursor:pointer;padding:2px 4px}
+.vy-c-actions button:hover{color:var(--accent,#7557e8);text-decoration:underline}
 </style>
+<div id="vyModalHost"></div>
 <script>
 (function(){
   const SB_URL='https://'+'wruceyzbwfntqzguskgb'+'.supabase.co';
   const SB_KEY='sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
-  const rxList=[['like','👍','أعجبني'],['love','❤️','أحببته'],['haha','😂','أضحكني'],['wow','😮','واو'],['sad','😢','أحزنني'],['angry','😡','أغضبني']];
+  const rxMap={like:['👍','أعجبني'],love:['❤️','أحببته'],haha:['😂','أضحكني'],wow:['😮','واو'],sad:['😢','أحزنني'],angry:['😡','أغضبني']};
 
   function getSess(){try{return JSON.parse(localStorage.getItem('vybora_session')||'null')}catch(e){return null}}
-  async function sbReq(path,opts={}){
+  async function sb(path,opts={}){
     let s=getSess();
     let h=Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},opts.headers||{});
     if(s?.access_token)h.Authorization='Bearer '+s.access_token;
-    return fetch(SB_URL+'/rest/v1'+path,Object.assign({},opts,{headers:h}));
+    let r=await fetch(SB_URL+'/rest/v1'+path,Object.assign({},opts,{headers:h}));
+    let t=await r.text();return t?JSON.parse(t):null;
+  }
+  function closeVyModal(){document.getElementById('vyModalHost').innerHTML=''}
+  function openVyModal(html){
+    document.getElementById('vyModalHost').innerHTML=`<div class="vy-modal-bg" onclick="if(event.target===this)this.remove()"><div class="vy-modal-card">${html}</div></div>`;
   }
 
-  // إخفاء رسالة Reaction saved
   setInterval(()=>{
     document.querySelectorAll('div,span').forEach(el=>{
       if(el.children.length===0&&el.textContent.trim()==='Reaction saved')el.style.display='none';
     });
   },200);
 
-  function enhanceAll(){
-    // 1. إظهار اسمك الحقيقي فوق منشوراتك بدلاً من VYBORA member
+  async function refreshPostStats(card,pid){
+    if(!pid)return;
+    let s=getSess();
+    let [likes,comments]=await Promise.all([
+      sb('/likes?post_id=eq.'+pid+'&select=user_id,reaction,reaction_type,profiles(first_name,last_name,full_name,avatar_url)'),
+      sb('/comments?post_id=eq.'+pid+'&select=id')
+    ]);
+    likes=likes||[];comments=comments||[];
+    let statsEl=card.querySelector('.vy-stats');
+    if(!statsEl){
+      statsEl=document.createElement('div');statsEl.className='vy-stats';
+      let actBar=card.querySelector('.postactions,[class*="action"]')||card.lastElementChild;
+      actBar.parentNode.insertBefore(statsEl,actBar);
+    }
+    let icons=[...new Set(likes.map(l=>(rxMap[l.reaction_type||l.reaction]||['👍']).at(0)))].join('');
+    statsEl.innerHTML=`<span class="vy-like-cnt">${likes.length?icons+' '+likes.length+' تفاعل':'كن أول المتفاعلين'}</span><span class="vy-com-cnt">${comments.length?comments.length+' تعليق':'لا توجد تعليقات'}</span>`;
+
+    statsEl.querySelector('.vy-like-cnt').onclick=()=>{
+      if(!likes.length)return;
+      let listHTML=likes.map(l=>{
+        let p=l.profiles||{},nm=(p.full_name||((p.first_name||'')+' '+(p.last_name||''))).trim()||'عضو VYBORA';
+        let [em,lb]=rxMap[l.reaction_type||l.reaction]||['👍','أعجبني'];
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#eee)"><b>${nm}</b><span>${em} ${lb}</span></div>`;
+      }).join('');
+      openVyModal(`<h3>الأشخاص الذين تفاعلوا (${likes.length})</h3>${listHTML}<button onclick="this.closest('.vy-modal-bg').remove()" style="margin-top:12px;width:100%;padding:10px;border:0;border-radius:10px;background:var(--accent,#7557e8);color:#fff;cursor:pointer">إغلاق</button>`);
+    };
+
+    let myRx=likes.find(l=>l.user_id===s?.user?.id);
+    let btn=card.querySelector('.vy-main-rbtn');
+    if(btn&&myRx){
+      let code=myRx.reaction_type||myRx.reaction||'like';
+      let [em,lb]=rxMap[code]||['👍','أعجبني'];
+      btn.innerHTML=em+' '+lb;btn.style.color='var(--accent,#7557e8)';btn.dataset.cur=code;
+    }
+  }
+
+  function enhancePosts(){
+    let s=getSess();
     let myNameEl=document.querySelector('#profileName,aside b,.profile-name');
     let myRealName=(myNameEl&&myNameEl.textContent.trim()!=='حسابي')?myNameEl.textContent.trim():'مبارك عدلان';
     document.querySelectorAll('b,strong,span,div').forEach(el=>{
-      if(el.children.length===0&&el.textContent.trim()==='VYBORA member'){
-        el.textContent=myRealName;
-      }
+      if(el.children.length===0&&el.textContent.trim()==='VYBORA member')el.textContent=myRealName;
     });
 
-    // 2. تفعيل الضغط المطول وتغيير/إلغاء التفاعل على زر Like
     document.querySelectorAll('button').forEach(btn=>{
       let txt=btn.textContent.trim();
       if((txt.includes('Like')||txt.includes('أعجبني'))&&!btn.dataset.vyDone){
         btn.dataset.vyDone='1';
         let cleanBtn=btn.cloneNode(true);
+        cleanBtn.classList.add('vy-main-rbtn');
         cleanBtn.innerHTML='🤍 أعجبني';
         btn.parentNode.replaceChild(cleanBtn,btn);
 
         let wrap=document.createElement('div');wrap.className='vy-rbox';
         cleanBtn.parentNode.insertBefore(wrap,cleanBtn);wrap.appendChild(cleanBtn);
-
         let bar=document.createElement('div');bar.className='vy-rbar';
-        rxList.forEach(([code,emo,lbl])=>{
+
+        let card=cleanBtn.closest('article,[data-post-id],.post,.card');
+        let pid=card?.dataset?.postId||card?.id?.replace(/\D+/g,'');
+
+        Object.entries(rxMap).forEach(([code,[emo,lbl]])=>{
           let sp=document.createElement('span');sp.textContent=emo;sp.title=lbl;
           sp.onclick=async(e)=>{
             e.stopPropagation();bar.classList.remove('open');
             cleanBtn.innerHTML=emo+' '+lbl;cleanBtn.style.color='var(--accent,#7557e8)';cleanBtn.dataset.cur=code;
-            let card=cleanBtn.closest('article,[data-post-id],.post,.card');
-            let pid=card?.dataset?.postId||card?.id?.replace(/\D+/g,'');
-            let s=getSess();
             if(pid&&s?.user?.id){
-              await sbReq('/likes?post_id=eq.'+pid+'&user_id=eq.'+s.user.id,{method:'DELETE'});
-              await sbReq('/likes',{method:'POST',body:JSON.stringify({post_id:pid,user_id:s.user.id,reaction:code,reaction_type:code})});
+              await sb('/likes',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({post_id:pid,user_id:s.user.id,reaction:code,reaction_type:code})});
+              refreshPostStats(card,pid);
             }
           };
           bar.appendChild(sp);
@@ -213,82 +260,49 @@ init();
         wrap.appendChild(bar);
 
         let timer;
-        const startPress=()=>{timer=setTimeout(()=>bar.classList.add('open'),420)};
-        const cancelPress=()=>clearTimeout(timer);
-        cleanBtn.addEventListener('mousedown',startPress);
-        cleanBtn.addEventListener('touchstart',startPress,{passive:true});
-        cleanBtn.addEventListener('mouseup',cancelPress);
-        cleanBtn.addEventListener('mouseleave',cancelPress);
-        cleanBtn.addEventListener('touchend',cancelPress);
+        const startP=()=>{timer=setTimeout(()=>bar.classList.add('open'),400)};
+        const endP=()=>clearTimeout(timer);
+        cleanBtn.addEventListener('mousedown',startP);cleanBtn.addEventListener('touchstart',startP,{passive:true});
+        cleanBtn.addEventListener('mouseup',endP);cleanBtn.addEventListener('mouseleave',endP);cleanBtn.addEventListener('touchend',endP);
 
         cleanBtn.onclick=async(e)=>{
-          e.stopPropagation();
-          if(bar.classList.contains('open'))return;
-          let card=cleanBtn.closest('article,[data-post-id],.post,.card');
-          let pid=card?.dataset?.postId||card?.id?.replace(/\D+/g,'');
-          let s=getSess();
+          e.stopPropagation();if(bar.classList.contains('open'))return;
           if(cleanBtn.dataset.cur){
             cleanBtn.innerHTML='🤍 أعجبني';cleanBtn.style.color='';delete cleanBtn.dataset.cur;
-            if(pid&&s?.user?.id)await sbReq('/likes?post_id=eq.'+pid+'&user_id=eq.'+s.user.id,{method:'DELETE'});
+            if(pid&&s?.user?.id)await sb('/likes?post_id=eq.'+pid+'&user_id=eq.'+s.user.id,{method:'DELETE'});
           }else{
             cleanBtn.innerHTML='👍 أعجبني';cleanBtn.style.color='var(--accent,#7557e8)';cleanBtn.dataset.cur='like';
-            if(pid&&s?.user?.id){
-              await sbReq('/likes?post_id=eq.'+pid+'&user_id=eq.'+s.user.id,{method:'DELETE'});
-              await sbReq('/likes',{method:'POST',body:JSON.stringify({post_id:pid,user_id:s.user.id,reaction:'like',reaction_type:'like'})});
-            }
+            if(pid&&s?.user?.id)await sb('/likes',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({post_id:pid,user_id:s.user.id,reaction:'like',reaction_type:'like'})});
           }
+          if(pid)refreshPostStats(card,pid);
         };
+        if(pid)refreshPostStats(card,pid);
       }
     });
 
-    // 3. قائمة خيارات المنشور (تعديل، حذف، الخصوصية)
     document.querySelectorAll('article,.post-card,.card').forEach(card=>{
       if(card.dataset.vyMenu||!card.querySelector('.vy-rbox'))return;
       card.dataset.vyMenu='1';
+      let pid=card.dataset?.postId||card.id?.replace(/\D+/g,'');
       let head=card.firstElementChild;if(!head)return;
       let mWrap=document.createElement('div');mWrap.className='vy-pmenu-wrap';
       let mBtn=document.createElement('button');mBtn.textContent='⋮';
       mBtn.style.cssText='background:none;border:0;font-size:20px;cursor:pointer;padding:4px 10px;color:var(--muted,#666)';
       let menu=document.createElement('div');menu.className='vy-pmenu';
 
-      let bEdit=document.createElement('button');bEdit.textContent='✎ تعديل المنشور';
-      bEdit.onclick=async()=>{
+      let bEdit=document.createElement('button');bEdit.textContent='✎ تعديل المنشور بالكامل';
+      bEdit.onclick=()=>{
         menu.classList.remove('open');
         let bodyEl=card.querySelector('p,.post-body,.postbody,div[dir="auto"]');
-        let oldTxt=bodyEl?bodyEl.textContent.trim():'';
-        let newTxt=prompt('عدّل نص المنشور:',oldTxt);
-        if(newTxt===null)return;
-        if(bodyEl)bodyEl.textContent=newTxt;
-        let pid=card.dataset?.postId||card.id?.replace(/\D+/g,'');
-        if(pid)await sbReq('/posts?id=eq.'+pid,{method:'PATCH',body:JSON.stringify({content:newTxt})});
-      };
-
-      let bPriv=document.createElement('button');bPriv.textContent='🌍 الخصوصية: عام';
-      bPriv.onclick=()=>{
-        menu.classList.remove('open');
-        let next=bPriv.textContent.includes('عام')?'👥 الخصوصية: الأصدقاء':(bPriv.textContent.includes('الأصدقاء')?'🔒 الخصوصية: أنا فقط':'🌍 الخصوصية: عام');
-        bPriv.textContent=next;
-      };
-
-      let bDel=document.createElement('button');bDel.textContent='🗑 حذف المنشور';bDel.style.color='#ef4444';
-      bDel.onclick=async()=>{
-        menu.classList.remove('open');
-        if(!confirm('هل تريد حذف هذا المنشور نهائياً؟'))return;
-        let pid=card.dataset?.postId||card.id?.replace(/\D+/g,'');
-        if(pid)await sbReq('/posts?id=eq.'+pid,{method:'DELETE'});
-        card.remove();
-      };
-
-      menu.append(bEdit,bPriv,bDel);mWrap.append(mBtn,menu);
-      mBtn.onclick=(e)=>{e.stopPropagation();document.querySelectorAll('.vy-pmenu,.vy-rbar').forEach(x=>x!==menu&&x.classList.remove('open'));menu.classList.toggle('open')};
-      head.appendChild(mWrap);
-    });
-  }
-
-  document.addEventListener('click',()=>document.querySelectorAll('.vy-pmenu,.vy-rbar').forEach(x=>x.classList.remove('open')));
-  setInterval(enhanceAll,1000);
-  setTimeout(enhanceAll,400);
-})();
-</script>
+        let curTxt=bodyEl?bodyEl.textContent.trim():'';
+        openVyModal(`
+          <h3>تعديل المنشور</h3>
+          <label style="font-size:13px">نص المنشور</label>
+          <textarea id="vyEdTxt" rows="4" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;margin:6px 0">${curTxt}</textarea>
+          <label style="font-size:13px">إضافة شعور / نشاط</label>
+          <select id="vyEdFeel" style="width:100%;padding:9px;border-radius:10px;border:1px solid #ccc;margin:6px 0">
+            <option value="">بدون شعور</option>
+            <option value="😊 يشعر بالسعادة">😊 يشعر بالسعادة</option>
+            <option value="💪 يشعر بالحماس">💪 يشعر بالحماس</option>
 </body>
 </html>
