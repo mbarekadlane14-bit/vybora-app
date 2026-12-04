@@ -1083,5 +1083,89 @@ window.addEventListener('languagechange',()=>{
 init();
 })();
 </script>
+
+<script>
+/* VYBORA reliability patch: delegated game launching + movable AI mascot */
+(function(){
+  'use strict';
+  function bindGameCards(){
+    if(document.documentElement.dataset.vyGameDelegation==='1') return;
+    document.documentElement.dataset.vyGameDelegation='1';
+    document.addEventListener('click', function(ev){
+      const card=ev.target.closest('[data-game]');
+      if(!card) return;
+      const stage=document.getElementById('vxGameStage');
+      if(!stage) return;
+      const key=card.getAttribute('data-game');
+      if(['memory','reaction','guess'].includes(key) && typeof window.startGame==='function'){
+        window.startGame(key);
+        return;
+      }
+      if(window.VYBORA_GAMES && typeof window.VYBORA_GAMES.mount==='function'){
+        window.VYBORA_GAMES.mount(key,stage);
+      } else {
+        stage.innerHTML='<div class="empty">تعذر تحميل الألعاب. حدّث الصفحة وتأكد من وجود games.js بجانب index.html.</div>';
+      }
+    }, true);
+  }
+  function makeMascotMovable(){
+    const b=document.getElementById('vxAiMascot');
+    if(!b || b.dataset.vyMovable==='1') return;
+    b.dataset.vyMovable='1';
+    try {
+      const saved=JSON.parse(localStorage.getItem('vybora_ai_mascot_position')||'null');
+      if(saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)){
+        b.style.left=Math.max(0,Math.min(innerWidth-80,saved.x))+'px';
+        b.style.top=Math.max(0,Math.min(innerHeight-95,saved.y))+'px';
+        b.style.right='auto'; b.style.bottom='auto';
+      }
+    } catch(e){}
+    let startX=0,startY=0,originX=0,originY=0,moved=false,dragging=false;
+    b.style.touchAction='none';
+    b.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined && e.button!==0) return;
+      const r=b.getBoundingClientRect();
+      startX=e.clientX; startY=e.clientY; originX=r.left; originY=r.top;
+      moved=false; dragging=true; b.setPointerCapture?.(e.pointerId);
+    });
+    b.addEventListener('pointermove',function(e){
+      if(!dragging) return;
+      const dx=e.clientX-startX,dy=e.clientY-startY;
+      if(Math.abs(dx)+Math.abs(dy)>5) moved=true;
+      if(!moved) return;
+      const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,originX+dx));
+      const y=Math.max(0,Math.min(innerHeight-b.offsetHeight,originY+dy));
+      b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto';
+    });
+    function finish(){
+      if(!dragging) return;
+      dragging=false;
+      if(moved){
+        const r=b.getBoundingClientRect();
+        try{localStorage.setItem('vybora_ai_mascot_position',JSON.stringify({x:r.left,y:r.top}));}catch(e){}
+        b.dataset.vyDragged='1';
+        setTimeout(()=>delete b.dataset.vyDragged,250);
+      }
+    }
+    b.addEventListener('pointerup',finish);
+    b.addEventListener('pointercancel',finish);
+    const oldClick=b.onclick;
+    b.onclick=function(e){
+      if(b.dataset.vyDragged==='1'){e.preventDefault();e.stopImmediatePropagation();return;}
+      if(typeof oldClick==='function') oldClick.call(b,e);
+      else if(typeof window.navigate==='function') window.navigate('ai');
+    };
+  }
+  function init(){
+    bindGameCards();
+    makeMascotMovable();
+    const mo=new MutationObserver(()=>makeMascotMovable());
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
+
 </body>
 </html>
