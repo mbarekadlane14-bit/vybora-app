@@ -1032,7 +1032,7 @@ function setupPages(){
  addPage('studio',`<div class="page-head"><h2>📷 ${tx('studio')}</h2><span class="small muted">VYBORA Creator</span></div><div class="card right-card"><div class="field"><label>${tx('photoPick')}</label><input id="vxStudioFile" type="file" accept="image/*" capture="environment"></div><div class="vx-studio-preview"><img id="vxStudioImage" alt="Photo preview" class="hidden"></div><div class="vx-filter-list" id="vxFilters">${[['normal','Original'],['vivid','Vivid'],['warm','Warm'],['cool','Cool'],['mono','B&W'],['vintage','Vintage'],['soft','Soft'],['dramatic','Dramatic']].map(([k,n])=>`<button class="vx-filter" data-filter="${k}">${n}</button>`).join('')}</div><div class="vx-adjustments"><label>${tx('brightness')} <input type="range" id="vxBright" min="50" max="160" value="100"></label><label>${tx('contrast')} <input type="range" id="vxContrast" min="50" max="160" value="100"></label><label>${tx('saturation')} <input type="range" id="vxSaturate" min="0" max="200" value="100"></label></div><div class="modal-actions"><button class="btn secondary" id="vxResetFilter">إعادة ضبط</button><button class="btn" id="vxExport">${tx('download')}</button><button class="btn secondary" id="vxUseInPost">استخدم في منشور</button></div><p class="small muted">تتم معالجة الصورة داخل جهازك. لا تُرفع إلى الخادم إلا عند اختيار نشرها أو رفعها بنفسك.</p></div>`);
  addPage('admin',`<div class="page-head"><h2>🛡️ ${tx('admin')}</h2><button class="btn secondary" id="vxAdminRefresh">تحديث</button></div><div class="card right-card"><h3>${tx('verificationRequests')}</h3><div id="vxAdminVerifications">—</div></div><div class="card right-card"><h3>توثيق حساب مباشرة</h3><div class="field"><input id="vxAdminUserId" placeholder="معرّف المستخدم UUID"></div><div class="modal-actions"><button class="btn" id="vxAdminVerifyUser">توثيق الحساب</button><button class="btn secondary" id="vxAdminUnverifyUser">إلغاء التوثيق</button></div></div><div class="card right-card"><h3>${tx('reports')}</h3><div id="vxAdminReports">—</div></div><div class="card right-card"><h3>آخر الحسابات</h3><div id="vxAdminUsers">—</div></div>`);
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));
- document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startGame(b.dataset.game));
+ document.querySelectorAll('[data-game]').forEach(b=>{b.onclick=(ev)=>{ev.preventDefault();startGame(b.dataset.game)}});
  $('vxInstallTile')?.addEventListener('click',installApp);
  $('vxRefreshScores')?.addEventListener('click',loadScores);$('vxRefreshChallenges')?.addEventListener('click',loadChallenges);$('vxChallengeFriend')?.addEventListener('click',()=>challengeFriend('tic'));$('vxAdminRefresh')?.addEventListener('click',loadAdmin);
  setupStudio();
@@ -1043,7 +1043,20 @@ navItems.splice(0,navItems.length,...[['home','house','Home'],['friends','users'
 navBuild=function(){const targets=[['desktopNav','vx-nav'],['sideNav','vx-side'],['mobileNav','vx-mobile']];for(const [id,cls] of targets){const box=$(id);if(!box)continue;box.innerHTML='';navItems.forEach(([id2,ic])=>{const b=document.createElement('button');b.className=cls+(id2==='home'?' active':'');b.innerHTML=`${svg(ic)}<span>${id2==='more'?tx('more'):tr(id2)}</span>`;b.title=id2==='more'?tx('more'):tr(id2);b.onclick=()=>navigate(id2);box.append(b)})}};
 const baseNavigate=navigate;
 navigate=function(page){baseNavigate(page);if(page==='games'){loadScores();loadChallenges()}if(page==='admin')loadAdmin();if(page==='more')document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>navigate(b.dataset.go));if(page==='settings')augmentSettings()};
-function startGame(which){const stage=$('vxGameStage');if(!stage)return;if(['memory','reaction','guess'].includes(which)){if(which==='memory')startMemory(stage);else if(which==='reaction')startReaction(stage);else startGuess(stage);return}if(window.VYBORA_GAMES)window.VYBORA_GAMES.mount(which,stage);else stage.innerHTML='<div class="empty">Games module did not load. Refresh the app.</div>'}
+function startGame(which){
+ const stage=$('vxGameStage'); if(!stage)return;
+ try{
+  if(['memory','reaction','guess'].includes(which)){
+   if(which==='memory')startMemory(stage); else if(which==='reaction')startReaction(stage); else startGuess(stage);
+  } else if(window.VYBORA_GAMES && typeof window.VYBORA_GAMES.mount==='function'){
+   window.VYBORA_GAMES.mount(which,stage);
+  } else {
+   stage.innerHTML='<div class="empty">تعذر تحميل ملف الألعاب games.js. تأكد أنه بجانب index.html ثم أعد النشر.</div>';
+  }
+  stage.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(err){console.error('VYBORA game launch failed:',which,err);stage.innerHTML='<div class="empty">حدث خطأ أثناء تشغيل اللعبة: '+String(err.message||err).replace(/[<>]/g,'')+'</div>';stage.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+window.vyboraStartGame=startGame;
 function recordScore(game,score,seconds){try{let a=JSON.parse(localStorage.getItem('vx_game_scores')||'[]');a.push({game,score,at:Date.now()});localStorage.setItem('vx_game_scores',JSON.stringify(a.slice(-50)))}catch{};if(state.user?.id)api('/rest/v1/game_scores',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:state.user.id,game_key:game,score,duration_seconds:seconds,metadata:{source:'web'}})}).catch(e=>console.warn('Score sync unavailable:',e.message));loadScores()}
 function startTic(stage){let board=Array(9).fill(''),turn='X',done=false,started=Date.now();const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];stage.innerHTML=`<div class="vx-game-head"><h3>${tx('tic')}</h3><span id="vxTicStatus">دور اللاعب X</span></div><div class="vx-tic">${board.map((_,i)=>`<button data-cell="${i}" aria-label="cell ${i}"></button>`).join('')}</div><button class="btn secondary" id="vxTicReset">إعادة اللعب</button>`;const cells=[...stage.querySelectorAll('[data-cell]')];function reset(){board=Array(9).fill('');turn='X';done=false;started=Date.now();cells.forEach(c=>c.textContent='');$('vxTicStatus').textContent='دور اللاعب X'}cells.forEach(c=>c.onclick=()=>{let i=+c.dataset.cell;if(done||board[i])return;board[i]=turn;c.textContent=turn;c.classList.add(turn==='X'?'x':'o');let win=wins.find(w=>w.every(n=>board[n]===turn));if(win){done=true;$('vxTicStatus').textContent=`الفائز: ${turn}`;recordScore('tic',1,Math.round((Date.now()-started)/1000));return}if(board.every(Boolean)){done=true;$('vxTicStatus').textContent='تعادل';recordScore('tic',0,Math.round((Date.now()-started)/1000));return}turn=turn==='X'?'O':'X';$('vxTicStatus').textContent=`دور اللاعب ${turn}`});$('vxTicReset').onclick=reset}
 function startMemory(stage){const symbols=['🍎','🚀','🌙','🐱','⚽','🌸'];let deck=[...symbols,...symbols].sort(()=>Math.random()-.5),open=[],matched=0,moves=0,started=Date.now(),locked=false;stage.innerHTML=`<div class="vx-game-head"><h3>${tx('memory')}</h3><span id="vxMemStatus">الحركات: 0</span></div><div class="vx-memory">${deck.map((x,i)=>`<button class="vx-memory-card" data-card="${i}" data-symbol="${x}">?</button>`).join('')}</div><button class="btn secondary" id="vxMemReset">إعادة اللعب</button>`;const cards=[...stage.querySelectorAll('[data-card]')];function reset(){deck=[...symbols,...symbols].sort(()=>Math.random()-.5);open=[];matched=0;moves=0;locked=false;started=Date.now();cards.forEach((c,i)=>{c.dataset.symbol=deck[i];c.textContent='?';c.classList.remove('matched','revealed')});$('vxMemStatus').textContent='الحركات: 0'}cards.forEach(c=>c.onclick=()=>{if(locked||c.classList.contains('matched')||c.classList.contains('revealed'))return;c.textContent=c.dataset.symbol;c.classList.add('revealed');open.push(c);if(open.length===2){moves++;$('vxMemStatus').textContent=`الحركات: ${moves}`;if(open[0].dataset.symbol===open[1].dataset.symbol){open.forEach(x=>x.classList.add('matched'));matched+=2;open=[];if(matched===12){$('vxMemStatus').textContent=`اكتملت اللعبة في ${moves} حركة`;recordScore('memory',Math.max(1,100-moves),Math.round((Date.now()-started)/1000))}}else{locked=true;setTimeout(()=>{open.forEach(x=>{x.textContent='?';x.classList.remove('revealed')});open=[];locked=false},750)}}});$('vxMemReset').onclick=reset}
@@ -1054,7 +1067,13 @@ async function loadChallenges(){let box=$('vxChallenges');if(!box||!state.user?.
 async function challengeFriend(game='tic'){try{const req=await api(`/rest/v1/friend_requests?select=sender_id,receiver_id&status=eq.accepted&or=(sender_id.eq.${state.user.id},receiver_id.eq.${state.user.id})&limit=100`);const ids=[...new Set(req.map(r=>r.sender_id===state.user.id?r.receiver_id:r.sender_id))];if(!ids.length)return toast('أضف أصدقاء أولاً');const ps=await api(`/rest/v1/profiles?select=id,full_name&id=in.(${ids.join(',')})`);modal(`<h3>${tx('challenge')}</h3><div class="post-menu">${ps.map(p=>`<button class="btn secondary" data-challenge="${p.id}">${safe(p.full_name||'Friend')}</button>`).join('')}</div>`);document.querySelectorAll('[data-challenge]').forEach(b=>b.onclick=async()=>{try{await api('/rest/v1/game_challenges',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({challenger_id:state.user.id,opponent_id:b.dataset.challenge,game_key:game,status:'pending'})});closeModal();toast('تم إرسال التحدي');loadChallenges()}catch(e){toast(e.message)}})}catch(e){toast('نفّذ تحديث قاعدة البيانات أولاً لإتاحة التحديات')}}
 function setupStudio(){const file=$('vxStudioFile'),img=$('vxStudioImage');if(!file||file.dataset.bound)return;file.dataset.bound='1';let source=null,filter='normal';const presets={normal:'none',vivid:'saturate(1.45) contrast(1.08)',warm:'sepia(.22) saturate(1.25)',cool:'hue-rotate(12deg) saturate(1.1)',mono:'grayscale(1)',vintage:'sepia(.48) contrast(.92) saturate(.8)',soft:'brightness(1.08) contrast(.88) saturate(.9)',dramatic:'contrast(1.35) saturate(1.2)'};function apply(){if(!img.src)return;img.style.filter=`${presets[filter]} brightness(${$('vxBright').value}%) contrast(${$('vxContrast').value}%) saturate(${$('vxSaturate').value}%)`.replace('none ','')};file.onchange=()=>{const f=file.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('اختر صورة فقط');source=f;img.src=URL.createObjectURL(f);img.classList.remove('hidden');filter='normal';apply()};document.querySelectorAll('.vx-filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.vx-filter').forEach(x=>x.classList.toggle('active',x===b));apply()});['vxBright','vxContrast','vxSaturate'].forEach(id=>$(id).oninput=apply);$('vxResetFilter').onclick=()=>{filter='normal';['vxBright','vxContrast','vxSaturate'].forEach(id=>$(id).value=100);document.querySelectorAll('.vx-filter').forEach(x=>x.classList.toggle('active',x.dataset.filter==='normal'));apply()};$('vxExport').onclick=()=>{if(!source||!img.naturalWidth)return toast('اختر صورة أولاً');const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d');ctx.filter=`${presets[filter]==='none'?'':presets[filter]+' ' }brightness(${$('vxBright').value}%) contrast(${$('vxContrast').value}%) saturate(${$('vxSaturate').value}%)`;ctx.drawImage(img,0,0);canvas.toBlob(blob=>{if(!blob)return toast('تعذر تجهيز الصورة');const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vybora-edited.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},'image/jpeg',.92)};$('vxUseInPost').onclick=()=>{if(!source||!img.naturalWidth)return toast('اختر صورة أولاً');const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d');ctx.filter=`${presets[filter]==='none'?'':presets[filter]+' ' }brightness(${$('vxBright').value}%) contrast(${$('vxContrast').value}%) saturate(${$('vxSaturate').value}%)`;ctx.drawImage(img,0,0);canvas.toBlob(blob=>{if(!blob)return toast('تعذر تجهيز الصورة');const edited=new File([blob],'vybora-filtered.jpg',{type:'image/jpeg'});vyOpenComposer();setTimeout(()=>{const input=$('vyPostFile');if(input){const dt=new DataTransfer();dt.items.add(edited);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}},50)},'image/jpeg',.92)}}
 let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('vxInstallTile');if(b)b.classList.add('vx-install-ready')});async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;return}if(window.matchMedia('(display-mode: standalone)').matches)return toast('VYBORA مثبت بالفعل');modal(`<h3>${tx('install')}</h3><p>${tx('installHelp')}</p><button class="btn" onclick="closeModal()">${vyT('cancel')}</button>`)}
-function addMascot(){if(document.getElementById('vxAiMascot'))return;const b=document.createElement('button');b.id='vxAiMascot';b.type='button';b.setAttribute('aria-label','Open VYBORA AI');b.innerHTML=`<span class="vx-mascot-glow"></span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="vx-arm" d="M73 43 Q91 25 87 12"/><circle cx="50" cy="50" r="34"/><rect x="27" y="37" width="46" height="34" rx="13"/><circle cx="41" cy="51" r="4"/><circle cx="59" cy="51" r="4"/><path d="M42 61 Q50 67 58 61"/><path d="M50 15V7"/><circle cx="50" cy="5" r="4"/></svg><small>VYBORA AI</small>`;b.onclick=()=>navigate('ai');$('appView').append(b)}
+function addMascot(){if(document.getElementById('vxAiMascot'))return;const b=document.createElement('button');b.id='vxAiMascot';b.type='button';b.setAttribute('aria-label','Open VYBORA AI');b.innerHTML=`<span class="vx-mascot-glow"></span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="vx-arm" d="M73 43 Q91 25 87 12"/><circle cx="50" cy="50" r="34"/><rect x="27" y="37" width="46" height="34" rx="13"/><circle cx="41" cy="51" r="4"/><circle cx="59" cy="51" r="4"/><path d="M42 61 Q50 67 58 61"/><path d="M50 15V7"/><circle cx="50" cy="5" r="4"/></svg><small>VYBORA AI</small>`;b.onclick=()=>{if(b.dataset.dragged==='1'){b.dataset.dragged='0';return}navigate('ai')};$('appView').append(b);
+ b.style.touchAction='none';try{const q=JSON.parse(localStorage.getItem('vybora_ai_mascot_position')||'null');if(q&&Number.isFinite(q.x)&&Number.isFinite(q.y)){b.style.left=q.x+'px';b.style.top=q.y+'px';b.style.right='auto';b.style.bottom='auto'}}catch(e){}
+ let sx=0,sy=0,ox=0,oy=0,moved=false;
+ b.addEventListener('pointerdown',e=>{const r=b.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;moved=false;b.setPointerCapture?.(e.pointerId)});
+ b.addEventListener('pointermove',e=>{if(!b.hasPointerCapture?.(e.pointerId))return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(!moved)return;const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,ox+dx)),y=Math.max(0,Math.min(innerHeight-b.offsetHeight,oy+dy));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto'});
+ b.addEventListener('pointerup',()=>{if(moved){b.dataset.dragged='1';const r=b.getBoundingClientRect();try{localStorage.setItem('vybora_ai_mascot_position',JSON.stringify({x:r.left,y:r.top}))}catch(e){}setTimeout(()=>b.dataset.dragged='0',300)}});
+}
 async function addVerificationButton(){const options=$('profileOptions');if(!options||document.getElementById('vxVerifyProfile'))return;const b=document.createElement('button');b.id='vxVerifyProfile';b.className='btn secondary';b.textContent='✓ '+tx('requestVerification');b.onclick=()=>requestVerification();options.parentElement?.append(b)}
 async function requestVerification(){modal(`<h3>${tx('requestVerification')}</h3><p class="small muted">أرسل طلبك لمراجعته من إدارة VYBORA.</p><div class="field"><label>سبب طلب التوثيق</label><textarea id="vxVerifyReason" maxlength="500" placeholder="اكتب سبب طلب التوثيق وروابط أو معلومات داعمة إن وجدت"></textarea></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${tx('cancel')}</button><button class="btn" id="vxSendVerify">إرسال الطلب</button></div>`);$('vxSendVerify').onclick=async()=>{const reason=$('vxVerifyReason').value.trim();if(reason.length<15)return toast('اكتب تفاصيل أكثر عن طلبك');try{await api('/rest/v1/verification_requests',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:state.user.id,reason,status:'pending'})});closeModal();toast('تم إرسال طلب التوثيق');}catch(e){toast('نفّذ تحديث SQL أولاً: '+e.message)}}}
 async function loadAdmin(){if(!isAdmin())return navigate('home');const [vr,rr,users]=await Promise.allSettled([api('/rest/v1/verification_requests?select=*&status=eq.pending&order=created_at.desc&limit=50'),api('/rest/v1/reports?select=*&status=eq.pending&order=created_at.desc&limit=50'),api('/rest/v1/profiles?select=id,full_name,created_at,is_verified&order=created_at.desc&limit=20')]);const vbox=$('vxAdminVerifications'),rbox=$('vxAdminReports'),ubox=$('vxAdminUsers');const direct=async yes=>{const id=$('vxAdminUserId')?.value.trim();if(!id)return toast('أدخل UUID المستخدم');try{await api('/rest/v1/rpc/vybora_admin_set_user_verification_v2',{method:'POST',body:JSON.stringify({p_user_id:id,p_verified:yes})});toast('تم تحديث حالة التوثيق');loadAdmin()}catch(e){toast(e.message)}};$('vxAdminVerifyUser')?.addEventListener('click',()=>direct(true));$('vxAdminUnverifyUser')?.addEventListener('click',()=>direct(false));if(vbox){const rows=vr.status==='fulfilled'?vr.value:[];vbox.innerHTML=rows.map(r=>`<div class="vx-admin-row"><b>${safe(r.user_id)}</b><p>${safe(r.reason||'')}</p><button class="btn" data-vapprove="${r.id}">${tx('approve')}</button><button class="btn danger" data-vreject="${r.id}">${tx('reject')}</button></div>`).join('')||tx('noRequests');vbox.querySelectorAll('[data-vapprove],[data-vreject]').forEach(b=>b.onclick=async()=>{try{await api('/rest/v1/rpc/vybora_admin_review_verification_v2',{method:'POST',body:JSON.stringify({p_request_id:b.dataset.vapprove||b.dataset.vreject,p_approve:!!b.dataset.vapprove})});loadAdmin()}catch(e){toast(e.message)}})}if(rbox){const rows=rr.status==='fulfilled'?rr.value:[];rbox.innerHTML=rows.map(r=>`<div class="vx-admin-row"><b>${safe(r.target_type)} · ${safe(r.target_id)}</b><p>${safe(r.reason)}</p><button class="btn secondary" data-rdone="${r.id}">تمت المراجعة</button></div>`).join('')||tx('noReports');rbox.querySelectorAll('[data-rdone]').forEach(b=>b.onclick=async()=>{try{await api(`/rest/v1/reports?id=eq.${b.dataset.rdone}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'reviewed',reviewed_by:state.user.id,reviewed_at:new Date().toISOString()})});loadAdmin()}catch(e){toast(e.message)}})}if(ubox){const rows=users.status==='fulfilled'?users.value:[];ubox.innerHTML=rows.map(u=>`<div class="vx-score-row"><span>${safe(u.full_name||u.id)} ${u.is_verified?'✓':''}</span><small>${u.created_at?new Date(u.created_at).toLocaleDateString():''}</small></div>`).join('')||'—'}}
@@ -1084,88 +1103,7 @@ init();
 })();
 </script>
 
-<script>
-/* VYBORA reliability patch: delegated game launching + movable AI mascot */
-(function(){
-  'use strict';
-  function bindGameCards(){
-    if(document.documentElement.dataset.vyGameDelegation==='1') return;
-    document.documentElement.dataset.vyGameDelegation='1';
-    document.addEventListener('click', function(ev){
-      const card=ev.target.closest('[data-game]');
-      if(!card) return;
-      const stage=document.getElementById('vxGameStage');
-      if(!stage) return;
-      const key=card.getAttribute('data-game');
-      if(['memory','reaction','guess'].includes(key) && typeof window.startGame==='function'){
-        window.startGame(key);
-        return;
-      }
-      if(window.VYBORA_GAMES && typeof window.VYBORA_GAMES.mount==='function'){
-        window.VYBORA_GAMES.mount(key,stage);
-      } else {
-        stage.innerHTML='<div class="empty">تعذر تحميل الألعاب. حدّث الصفحة وتأكد من وجود games.js بجانب index.html.</div>';
-      }
-    }, true);
-  }
-  function makeMascotMovable(){
-    const b=document.getElementById('vxAiMascot');
-    if(!b || b.dataset.vyMovable==='1') return;
-    b.dataset.vyMovable='1';
-    try {
-      const saved=JSON.parse(localStorage.getItem('vybora_ai_mascot_position')||'null');
-      if(saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)){
-        b.style.left=Math.max(0,Math.min(innerWidth-80,saved.x))+'px';
-        b.style.top=Math.max(0,Math.min(innerHeight-95,saved.y))+'px';
-        b.style.right='auto'; b.style.bottom='auto';
-      }
-    } catch(e){}
-    let startX=0,startY=0,originX=0,originY=0,moved=false,dragging=false;
-    b.style.touchAction='none';
-    b.addEventListener('pointerdown',function(e){
-      if(e.button!==undefined && e.button!==0) return;
-      const r=b.getBoundingClientRect();
-      startX=e.clientX; startY=e.clientY; originX=r.left; originY=r.top;
-      moved=false; dragging=true; b.setPointerCapture?.(e.pointerId);
-    });
-    b.addEventListener('pointermove',function(e){
-      if(!dragging) return;
-      const dx=e.clientX-startX,dy=e.clientY-startY;
-      if(Math.abs(dx)+Math.abs(dy)>5) moved=true;
-      if(!moved) return;
-      const x=Math.max(0,Math.min(innerWidth-b.offsetWidth,originX+dx));
-      const y=Math.max(0,Math.min(innerHeight-b.offsetHeight,originY+dy));
-      b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto';
-    });
-    function finish(){
-      if(!dragging) return;
-      dragging=false;
-      if(moved){
-        const r=b.getBoundingClientRect();
-        try{localStorage.setItem('vybora_ai_mascot_position',JSON.stringify({x:r.left,y:r.top}));}catch(e){}
-        b.dataset.vyDragged='1';
-        setTimeout(()=>delete b.dataset.vyDragged,250);
-      }
-    }
-    b.addEventListener('pointerup',finish);
-    b.addEventListener('pointercancel',finish);
-    const oldClick=b.onclick;
-    b.onclick=function(e){
-      if(b.dataset.vyDragged==='1'){e.preventDefault();e.stopImmediatePropagation();return;}
-      if(typeof oldClick==='function') oldClick.call(b,e);
-      else if(typeof window.navigate==='function') window.navigate('ai');
-    };
-  }
-  function init(){
-    bindGameCards();
-    makeMascotMovable();
-    const mo=new MutationObserver(()=>makeMascotMovable());
-    mo.observe(document.body,{childList:true,subtree:true});
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
-  else init();
-})();
-</script>
+
 
 </body>
 </html>
