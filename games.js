@@ -10,23 +10,75 @@
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let timers = [];
   function clearTimers(){ timers.forEach(clearInterval); timers.forEach(clearTimeout); timers=[]; }
-  function score(game, n){ try { const a=JSON.parse(localStorage.getItem('vybora_arcade_scores')||'[]'); a.push({game,score:n,date:Date.now()}); localStorage.setItem('vybora_arcade_scores',JSON.stringify(a.slice(-100))); } catch{} }
-  function shell(stage,title,body){ clearTimers(); stage.innerHTML=`<div class="vxg-head"><button class="btn secondary" id="vxgBack">${tr('← الألعاب','← Games')}</button><h3>${title}</h3></div>${body}`; $('vxgBack').onclick=()=>window.VYBORA_GAMES.showHome(); }
-  function showHome(){ const stage=$('vxGameStage'); if(stage) stage.innerHTML=`<div class="empty">${tr('اختر لعبة من القائمة أعلاه','Choose a game above')}</div>`; clearTimers(); }
+  function score(game, n){ sfx('score'); try { const a=JSON.parse(localStorage.getItem('vybora_arcade_scores')||'[]'); a.push({game,score:n,date:Date.now()}); localStorage.setItem('vybora_arcade_scores',JSON.stringify(a.slice(-100))); } catch{} }
+  let gameOverlay=null, soundOn=true, audioCtx=null;
+  function sfx(kind='tap'){
+    if(!soundOn) return;
+    try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended')audioCtx.resume();
+      const o=audioCtx.createOscillator(), gain=audioCtx.createGain(), now=audioCtx.currentTime;
+      const tones={tap:[520,.045],score:[760,.12],bad:[180,.16],start:[620,.10],win:[880,.22]};
+      const t=tones[kind]||tones.tap;o.type=kind==='bad'?'triangle':'sine';o.frequency.setValueAtTime(t[0],now);if(kind==='score'||kind==='win')o.frequency.exponentialRampToValueAtTime(t[0]*1.45,now+t[1]);
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+t[1]);
+      o.connect(gain);gain.connect(audioCtx.destination);o.start(now);o.stop(now+t[1]+.02);
+    }catch(e){}
+  }
+  function installGameStyles(){
+    if(document.getElementById('vxgImmersiveStyles'))return;
+    const st=document.createElement('style');st.id='vxgImmersiveStyles';st.textContent=`
+      #vxgFullscreen{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at top,#263b70 0%,#111827 56%,#080d18 100%);color:#fff;display:flex;flex-direction:column;overflow:hidden;padding:clamp(10px,2vw,24px);padding-top:env(safe-area-inset-top,12px);padding-bottom:env(safe-area-inset-bottom,12px)}
+      #vxgFullscreen .vxg-head{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #ffffff26;padding-bottom:10px;margin-bottom:12px}
+      #vxgFullscreen .vxg-head h3{flex:1;text-align:center;margin:0;font-size:clamp(18px,3vw,26px)}
+      #vxgFullscreen .vxg-head button,#vxgFullscreen .vxg-sound{border:1px solid #ffffff38;background:#ffffff16;color:#fff;border-radius:14px;padding:10px 14px;font-weight:800}
+      #vxgFullscreen .vxg-game-content{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:auto}
+      #vxgFullscreen .vxg-stats{width:min(900px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-radius:16px;background:#ffffff16;color:#fff}
+      #vxgFullscreen .vxg-stats b{font-size:clamp(24px,5vw,38px);color:#ffe082}
+      #vxgFullscreen button{cursor:pointer;touch-action:manipulation}
+      #vxgFullscreen .btn{border:0;border-radius:16px;padding:12px 22px;background:linear-gradient(135deg,#7c5cff,#13b8a6);color:white;font-weight:900;font-size:16px}
+      #vxgFullscreen .btn.secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff38}
+      #vxgFullscreen .vxg-piano{width:min(620px,94vw);height:min(62vh,600px);min-height:260px;background:#dbeafe;border:8px solid #fff;border-radius:20px;position:relative;overflow:hidden;display:flex}
+      #vxgFullscreen .vxg-lane{flex:1;border-inline-end:2px solid #94a3b8;background:#f8fafc}
+      #vxgFullscreen .vxg-tile{position:absolute;width:25%;height:80px;background:linear-gradient(#1e293b,#020617);border:2px solid #64748b;border-radius:0 0 10px 10px;z-index:2}
+      #vxgFullscreen .vxg-fruitfield,#vxgFullscreen .vxg-race{width:min(680px,94vw);height:min(62vh,600px);min-height:260px;position:relative;overflow:hidden;border:2px solid #ffffff45;border-radius:24px;background:linear-gradient(180deg,#0ea5e955,#312e8155),repeating-linear-gradient(0deg,#ffffff0a 0 2px,transparent 2px 44px)}
+      #vxgFullscreen .vxg-fruit{position:absolute;font-size:clamp(30px,6vw,54px);background:transparent;border:0}
+      #vxgFullscreen .vxg-player{position:absolute;bottom:8%;font-size:44px;left:50%;transform:translateX(-50%);z-index:2}
+      #vxgFullscreen .vxg-obstacle{position:absolute;font-size:34px}
+      #vxgFullscreen .vxg-match{width:min(620px,94vw);display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+      #vxgFullscreen .vxg-match button{aspect-ratio:1;border:0;border-radius:12px;background:#ffffff20;font-size:clamp(16px,4vw,30px)}
+      #vxgFullscreen .vxg-bubbles{width:min(620px,94vw);display:grid;grid-template-columns:repeat(9,1fr);gap:5px;padding:12px;border-radius:22px;background:#ffffff14}
+      #vxgFullscreen .vxg-bubbles button{aspect-ratio:1;border:0;border-radius:50%;background:#ffffff15;font-size:clamp(13px,3vw,24px)}
+      #vxgFullscreen .vxg-tictac{display:grid;grid-template-columns:repeat(3,min(24vw,120px));gap:9px}
+      #vxgFullscreen .vxg-tictac button{aspect-ratio:1;border:0;border-radius:18px;background:#ffffff20;color:#fff;font-size:clamp(38px,10vw,72px)}
+      #vxgFullscreen .vxg-c4{display:grid;grid-template-columns:repeat(7,min(12vw,64px));gap:5px;background:#2563eb;padding:12px;border-radius:18px}
+      #vxgFullscreen .vxg-c4 button{aspect-ratio:1;border:0;border-radius:50%;background:#dbeafe}
+      #vxgFullscreen .vxg-c4 .p1{background:#ef4444}.vxg-c4 .p2{background:#facc15}
+      #vxFullscreen .vxg-answers button{padding:14px;border-radius:14px}
+      @media(max-width:600px){#vxgFullscreen{padding:8px}#vxgFullscreen .vxg-match{gap:3px}#vxgFullscreen .vxg-match button{border-radius:7px}#vxgFullscreen .vxg-fruitfield,#vxgFullscreen .vxg-race{height:58vh}}
+    `;document.head.append(st);
+  }
+  function shell(stage,title,body){
+    clearTimers(); stage.innerHTML=`<div class="vxg-head"><button class="btn secondary" id="vxgBack">${tr('← عودة للألعاب','← Back to games')}</button><h3>${title}</h3><button class="vxg-sound" id="vxgSound" aria-label="Sound">${soundOn?'🔊':'🔇'}</button></div><div class="vxg-game-content">${body}</div>`;
+    const back=$('vxgBack');if(back)back.onclick=()=>window.VYBORA_GAMES.showHome();
+    const snd=$('vxgSound');if(snd)snd.onclick=()=>{soundOn=!soundOn;snd.textContent=soundOn?'🔊':'🔇';if(soundOn)sfx('start')};
+    stage.addEventListener('click',e=>{if(e.target.closest('button'))sfx('tap')},{once:true});
+  }
+  function showHome(){
+    clearTimers();if(gameOverlay){gameOverlay.remove();gameOverlay=null;document.body.style.overflow='';}
+    const stage=$('vxGameStage');if(stage)stage.innerHTML=`<div class="empty">${tr('اختر لعبة من القائمة أعلاه','Choose a game above')}</div>`;
+  }
   function piano(stage){
     shell(stage,tr('Piano Tiles','Piano Tiles'),`<div class="vxg-stats"><b id="pgScore">0</b><span id="pgState">${tr('اضغط البلاطات السوداء','Tap the black tiles')}</span></div><div class="vxg-piano" id="pgBoard"><div class="vxg-lane"></div><div class="vxg-lane"></div><div class="vxg-lane"></div><div class="vxg-lane"></div></div><button class="btn secondary" id="pgStart">${tr('ابدأ','Start')}</button>`);
     let points=0,active=false,rows=[],tick=null,speed=650;
     const board=$('pgBoard');
     function add(){const lane=Math.floor(Math.random()*4),tile=document.createElement('button');tile.className='vxg-tile';tile.style.left=`${lane*25}%`;tile.style.top='-74px';tile.dataset.lane=lane;tile.onclick=()=>{if(!active||tile.dataset.hit)return;tile.dataset.hit='1';tile.remove();points++;$('pgScore').textContent=points;if(points%8===0)speed=Math.max(260,speed-35);};board.append(tile);rows.push(tile);}
     function end(msg){active=false;clearInterval(tick);$('pgState').textContent=msg;score('piano',points);$('pgStart').textContent=tr('إعادة اللعب','Play again');}
-    $('pgStart').onclick=()=>{clearInterval(tick);board.querySelectorAll('.vxg-tile').forEach(x=>x.remove());rows=[];points=0;speed=650;active=true;$('pgScore').textContent='0';$('pgState').textContent=tr('لا تفوّت أي بلاطة','Do not miss a tile');$('pgStart').textContent=tr('إعادة','Restart');add();tick=setInterval(()=>{rows=rows.filter(t=>t.isConnected);rows.forEach(t=>t.style.top=(parseFloat(t.style.top)+18)+'px');if(rows.some(t=>parseFloat(t.style.top)>board.clientHeight-20)){end(tr('انتهت اللعبة','Game over'));return;}if(Math.random()<.9)add();},speed);};
+    $('pgStart').onclick=()=>{sfx('start');clearInterval(tick);board.querySelectorAll('.vxg-tile').forEach(x=>x.remove());rows=[];points=0;speed=650;active=true;$('pgScore').textContent='0';$('pgState').textContent=tr('لا تفوّت أي بلاطة','Do not miss a tile');$('pgStart').textContent=tr('إعادة','Restart');add();tick=setInterval(()=>{rows=rows.filter(t=>t.isConnected);rows.forEach(t=>t.style.top=(parseFloat(t.style.top)+18)+'px');if(rows.some(t=>parseFloat(t.style.top)>board.clientHeight-20)){end(tr('انتهت اللعبة','Game over'));return;}if(Math.random()<.9)add();},speed);};
   }
   function fruit(stage){
     shell(stage,tr('تقطيع الفواكه','Fruit Slice'),`<div class="vxg-stats"><b id="frScore">0</b><span id="frLives">❤️❤️❤️</span></div><div class="vxg-fruitfield" id="frField"><span>${tr('اضغط على الفواكه قبل سقوطها','Tap fruits before they fall')}</span></div><button class="btn" id="frStart">${tr('ابدأ','Start')}</button>`);
     let points=0,lives=3,active=false,tick=null,items=[];
     const field=$('frField');
     function end(){active=false;clearInterval(tick);$('frLives').textContent=tr('انتهت اللعبة','Game over');score('fruit',points);$('frStart').textContent=tr('إعادة اللعب','Play again');}
-    $('frStart').onclick=()=>{clearInterval(tick);items.forEach(x=>x.el.remove());items=[];points=0;lives=3;active=true;$('frScore').textContent='0';$('frLives').textContent='❤️❤️❤️';$('frStart').textContent=tr('إعادة','Restart');tick=setInterval(()=>{if(Math.random()<.65){let el=document.createElement('button');el.className='vxg-fruit';el.textContent=['🍉','🍊','🍎','🍓','🍍','🥝'][Math.floor(Math.random()*6)];el.style.left=(5+Math.random()*85)+'%';el.style.top='0%';field.append(el);const item={el,y:0};items.push(item);el.onclick=()=>{if(!active)return;points++;$('frScore').textContent=points;el.remove();items=items.filter(i=>i!==item)};}items.forEach(i=>{i.y+=4.5;i.el.style.top=i.y+'%';if(i.y>90){i.el.remove();items=items.filter(x=>x!==i);lives--;$('frLives').textContent='❤️'.repeat(lives);if(lives<=0)end();}});},100);};
+    $('frStart').onclick=()=>{sfx('start');clearInterval(tick);items.forEach(x=>x.el.remove());items=[];points=0;lives=3;active=true;$('frScore').textContent='0';$('frLives').textContent='❤️❤️❤️';$('frStart').textContent=tr('إعادة','Restart');tick=setInterval(()=>{if(Math.random()<.65){let el=document.createElement('button');el.className='vxg-fruit';el.textContent=['🍉','🍊','🍎','🍓','🍍','🥝'][Math.floor(Math.random()*6)];el.style.left=(5+Math.random()*85)+'%';el.style.top='0%';field.append(el);const item={el,y:0};items.push(item);el.onclick=()=>{if(!active)return;points++;$('frScore').textContent=points;el.remove();items=items.filter(i=>i!==item)};}items.forEach(i=>{i.y+=4.5;i.el.style.top=i.y+'%';if(i.y>90){i.el.remove();items=items.filter(x=>x!==i);lives--;$('frLives').textContent='❤️'.repeat(lives);if(lives<=0)end();}});},100);};
   }
   function racer(stage,runner=false){
     const title=runner?tr('الجري والمغامرات','Runner Adventure'):tr('سباق السيارات','Car Racing');
@@ -36,7 +88,7 @@
     function end(){active=false;clearInterval(tick);$('raMsg').textContent=tr('انتهت اللعبة','Game over');score(runner?'runner':'racing',pts);$('raStart').textContent=tr('إعادة اللعب','Play again');}
     stage.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>move(+b.dataset.l));
     $('raJump').onclick=()=>{p.classList.add('jump');setTimeout(()=>p.classList.remove('jump'),450)};
-    $('raStart').onclick=()=>{clearInterval(tick);obs.forEach(o=>o.remove());obs=[];lane=1;pts=0;active=true;p.style.left='50%';$('raScore').textContent='0';$('raMsg').textContent=tr('انطلق!','Go!');tick=setInterval(()=>{if(Math.random()<.08){let o=document.createElement('div');o.className='vxg-obstacle';o.textContent=runner?'🪨':'🚙';o.style.left=(Math.floor(Math.random()*3)*33+17)+'%';o.style.top='-35px';f.append(o);obs.push(o);}obs.forEach(o=>{let y=parseFloat(o.style.top)+7;o.style.top=y+'px';if(y>f.clientHeight-65&&y<f.clientHeight-5&&Math.abs(parseFloat(o.style.left)-parseFloat(p.style.left))<10&&!p.classList.contains('jump'))end();if(y>f.clientHeight+30){o.remove();obs=obs.filter(x=>x!==o);pts++;$('raScore').textContent=pts;}});},120);};
+    $('raStart').onclick=()=>{sfx('start');clearInterval(tick);obs.forEach(o=>o.remove());obs=[];lane=1;pts=0;active=true;p.style.left='50%';$('raScore').textContent='0';$('raMsg').textContent=tr('انطلق!','Go!');tick=setInterval(()=>{if(Math.random()<.08){let o=document.createElement('div');o.className='vxg-obstacle';o.textContent=runner?'🪨':'🚙';o.style.left=(Math.floor(Math.random()*3)*33+17)+'%';o.style.top='-35px';f.append(o);obs.push(o);}obs.forEach(o=>{let y=parseFloat(o.style.top)+7;o.style.top=y+'px';if(y>f.clientHeight-65&&y<f.clientHeight-5&&Math.abs(parseFloat(o.style.left)-parseFloat(p.style.left))<10&&!p.classList.contains('jump'))end();if(y>f.clientHeight+30){o.remove();obs=obs.filter(x=>x!==o);pts++;$('raScore').textContent=pts;}});},120);};
   }
   function match3(stage){
     shell(stage,tr('المطابقة والألغاز','Match Puzzle'),`<div class="vxg-stats"><b id="m3Score">0</b><span>${tr('بدّل قطعتين لتكوين 3 متشابهة','Swap two tiles to match 3')}</span></div><div class="vxg-match" id="m3Board"></div>`);
@@ -101,6 +153,11 @@
     shell(stage,tr('لودو','Ludo'),`<div class="vxg-stats"><b id="ldStatus">${tr('اضغط النرد','Roll the dice')}</b><span id="ldDice">🎲</span></div><div class="vxg-ludo" id="ldBoard"><div class="ld-home">🔴</div><div class="ld-home">🟢</div><div class="ld-home">🟡</div><div class="ld-home">🔵</div></div><button class="btn" id="ldRoll">${tr('ارمِ النرد','Roll dice')}</button>`);
     let pos=0,turn=0;const colors=['🔴','🟢','🟡','🔵'];$('ldRoll').onclick=()=>{let n=1+Math.floor(Math.random()*6);$('ldDice').textContent='🎲 '+n;pos+=n;$('ldStatus').textContent=pos>=30?tr('فزت في الجولة!','You won the round!'):tr(`تقدمت ${pos} خطوة` ,`Advanced ${pos} steps`);if(pos>=30){score('ludo',pos);pos=0}};
   }
-  function mount(key,stage){switch(key){case'piano':piano(stage);break;case'fruit':fruit(stage);break;case'racing':racer(stage);break;case'runner':racer(stage,true);break;case'match3':match3(stage);break;case'bubble':bubble(stage);break;case'tic':tic(stage,true);break;case'tic2':tic(stage,false);break;case'connect4':connect4(stage,true);break;case'connect4local':connect4(stage,false);break;case'chess':chess(stage);break;case'domino':domino(stage);break;case'quiz':quiz(stage);break;case'draw':drawGuess(stage);break;case'ludo':ludo(stage);break;default:showHome()}}
+  function mount(key,stage){
+    installGameStyles();if(gameOverlay)gameOverlay.remove();
+    gameOverlay=document.createElement('section');gameOverlay.id='vxgFullscreen';gameOverlay.setAttribute('role','dialog');gameOverlay.setAttribute('aria-modal','true');
+    document.body.append(gameOverlay);document.body.style.overflow='hidden';
+    switch(key){case'piano':piano(gameOverlay);break;case'fruit':fruit(gameOverlay);break;case'racing':racer(gameOverlay);break;case'runner':racer(gameOverlay,true);break;case'match3':match3(gameOverlay);break;case'bubble':bubble(gameOverlay);break;case'tic':tic(gameOverlay,true);break;case'tic2':tic(gameOverlay,false);break;case'connect4':connect4(gameOverlay,true);break;case'connect4local':connect4(gameOverlay,false);break;case'chess':chess(gameOverlay);break;case'domino':domino(gameOverlay);break;case'quiz':quiz(gameOverlay);break;case'draw':drawGuess(gameOverlay);break;case'ludo':ludo(gameOverlay);break;default:showHome()}
+  }
   window.VYBORA_GAMES={mount,showHome};
 })();
