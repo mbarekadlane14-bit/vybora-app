@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vybora-shell-v6';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js'];
+const CACHE_NAME = 'vybora-shell-v10';
+const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/wallpapers.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/ai.js', '/chat-calls-handwriting.js', '/camera-filters.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => {}));
   self.skipWaiting();

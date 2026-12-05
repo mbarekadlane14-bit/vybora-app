@@ -1,0 +1,478 @@
+-- ============================================================
+-- VYBORA — FINAL UPDATES
+-- Idempotent Supabase / PostgreSQL migration
+-- ============================================================
+--
+-- Project : VYBORA (Supabase social network app)
+-- Purpose : Apply every schema change required by features added
+--           across Steps 1-4, on top of the existing base schema.
+--
+-- This file is IDEMPOTENT and safe to run repeatedly:
+--   * CREATE TABLE IF NOT EXISTS
+--   * ALTER TABLE ... ADD COLUMN IF NOT EXISTS
+--   * CREATE INDEX IF NOT EXISTS
+--   * DROP POLICY IF EXISTS before every CREATE POLICY
+--   * DO $$ ... $$ guards for constraints / conditional logic
+--
+-- Conventions:
+--   * All user ids are `uuid` referencing `auth.users(id)`.
+--   * `gen_random_uuid()` is assumed available (pgcrypto).
+--   * Every table created here has RLS enabled with sensible,
+--     permissive-but-authorised policies for `authenticated`.
+--   * No secrets are included in this file.
+-- ============================================================
+
+
+-- ============================================================
+-- 1. profiles — extra columns (base `public.profiles` already exists)
+-- ============================================================
+alter table public.profiles add column if not exists hometown text;
+alter table public.profiles add column if not exists work text;
+alter table public.profiles add column if not exists education text;
+alter table public.profiles add column if not exists relationship_status text;
+
+-- The app reads `is_verified` (exact column name used by the client code).
+alter table public.profiles add column if not exists is_verified boolean not null default false;
+-- Spec alias.
+alter table public.profiles add column if not exists verified boolean not null default false;
+
+alter table public.profiles add column if not exists referred_by uuid;
+
+
+-- ============================================================
+-- 2. comments — nested replies (base `public.comments` already exists)
+-- ============================================================
+alter table public.comments add column if not exists parent_id uuid;
+
+-- Self-referencing FK for nested replies. Guarded DO block:
+-- only added when the base table is `public.comments` and the
+-- constraint does not already exist.
+do $$
+begin
+  if exists (
+    select 1
+    from information_schema.tables
+    where table_schema = 'public' and table_name = 'comments'
+  )
+  and not exists (
+    select 1
+    from pg_constraint
+    where conname = 'comments_parent_id_fkey'
+  ) then
+    alter table public.comments
+      add constraint comments_parent_id_fkey
+      foreign key (parent_id) references public.comments (id) on delete cascade;
+  end if;
+end $$;
+
+create index if not exists idx_comments_parent_id
+  on public.comments (parent_id);
+
+
+-- ============================================================
+-- 3. friend_requests
+-- ============================================================
+create table if not exists public.friend_requests (
+  id          uuid primary key default gen_random_uuid(),
+  sender_id   uuid not null references auth.users (id) on delete cascade,
+  receiver_id uuid not null references auth.users (id) on delete cascade,
+  status      text not null default 'pending',
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists idx_friend_requests_sender_id
+  on public.friend_requests (sender_id);
+
+create index if not exists idx_friend_requests_receiver_id
+  on public.friend_requests (receiver_id);
+
+-- Unique constraint on (sender_id, receiver_id), guarded for re-runs.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'friend_requests_sender_receiver_key'
+  ) then
+    alter table public.friend_requests
+      add constraint friend_requests_sender_receiver_key
+      unique (sender_id, receiver_id);
+  end if;
+end $$;
+
+alter table public.friend_requests enable row level security;
+
+drop policy if exists fr_select on public.friend_requests;
+create policy fr_select on public.friend_requests
+  for select to authenticated
+  using (auth.uid() = sender_id or auth.uid() = receiver_id);
+
+drop policy if exists fr_insert on public.friend_requests;
+create policy fr_insert on public.friend_requests
+  for insert to authenticated
+  with check (auth.uid() = sender_id);
+
+drop policy if exists fr_update on public.friend_requests;
+create policy fr_update on public.friend_requests
+  for update to authenticated
+  using (auth.uid() = sender_id or auth.uid() = receiver_id)
+  with check (auth.uid() = sender_id or auth.uid() = receiver_id);
+
+drop policy if exists fr_delete on public.friend_requests;
+create policy fr_delete on public.friend_requests
+  for delete to authenticated
+  using (auth.uid() = sender_id or auth.uid() = receiver_id);
+
+
+-- ============================================================
+-- 4. follows
+-- ============================================================
+create table if not exists public.follows (
+  id           uuid primary key default gen_random_uuid(),
+  follower_id  uuid not null references auth.users (id) on delete cascade,
+  following_id uuid not null references auth.users (id) on delete cascade,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists idx_follows_following_id
+  on public.follows (following_id);
+
+-- Unique constraint on (follower_id, following_id), guarded for re-runs.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'follows_follower_following_key'
+  ) then
+    alter table public.follows
+      add constraint follows_follower_following_key
+      unique (follower_id, following_id);
+  end if;
+end $$;
+
+alter table public.follows enable row level security;
+
+drop policy if exists follows_select on public.follows;
+create policy follows_select on public.follows
+  for select to authenticated
+  using (true);
+
+drop policy if exists follows_insert on public.follows;
+create policy follows_insert on public.follows
+  for insert to authenticated
+  with check (auth.uid() = follower_id);
+
+drop policy if exists follows_delete on public.follows;
+create policy follows_delete on public.follows
+  for delete to authenticated
+  using (auth.uid() = follower_id);
+
+
+-- ============================================================
+-- 5. vy_call_signals — WebRTC voice/video call signaling
+-- ============================================================
+create table if not exists public.vy_call_signals (
+  id              uuid primary key default gen_random_uuid(),
+  conversation_id uuid,
+  caller_id       uuid not null references auth.users (id) on delete cascade,
+  kind            text not null default 'audio',   -- audio | video
+  status          text not null default 'ringing', -- ringing | active | ended
+  offer           text,
+  answer          text,
+  caller_ice      text,
+  callee_ice      text,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+create index if not exists idx_vy_call_signals_conversation_id
+  on public.vy_call_signals (conversation_id);
+
+create index if not exists idx_vy_call_signals_status
+  on public.vy_call_signals (status);
+
+alter table public.vy_call_signals enable row level security;
+
+-- Choice: SELECT and UPDATE are intentionally permissive for `authenticated`.
+-- Incoming-ring detection must read `status = 'ringing'` rows authored by
+-- ANOTHER user (the caller), and the callee — who is not tracked by a column
+-- on this table — must be able to write back `answer` / `callee_ice`.
+-- INSERT is the only strictly restricted action (must be the caller).
+drop policy if exists vy_call_signals_select on public.vy_call_signals;
+create policy vy_call_signals_select on public.vy_call_signals
+  for select to authenticated
+  using (true);
+
+drop policy if exists vy_call_signals_insert on public.vy_call_signals;
+create policy vy_call_signals_insert on public.vy_call_signals
+  for insert to authenticated
+  with check (auth.uid() = caller_id);
+
+-- Restricted to caller OR any authenticated participant (see note above).
+drop policy if exists vy_call_signals_update on public.vy_call_signals;
+create policy vy_call_signals_update on public.vy_call_signals
+  for update to authenticated
+  using (true)
+  with check (true);
+
+
+-- ============================================================
+-- 6. vy_game_rooms — multiplayer game rooms synced via Supabase
+-- ============================================================
+create table if not exists public.vy_game_rooms (
+  id         uuid primary key default gen_random_uuid(),
+  code       text not null unique,
+  game_key   text not null,
+  host_id    uuid not null references auth.users (id) on delete cascade,
+  guest_id   uuid references auth.users (id) on delete set null,
+  status     text not null default 'waiting', -- waiting | playing | finished
+  state      jsonb not null default '{}'::jsonb,
+  turn       text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_vy_game_rooms_code
+  on public.vy_game_rooms (code);
+
+create index if not exists idx_vy_game_rooms_host_id
+  on public.vy_game_rooms (host_id);
+
+-- Unique constraint on `code`, guarded for re-runs on an existing table.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'vy_game_rooms_code_key'
+  ) then
+    alter table public.vy_game_rooms
+      add constraint vy_game_rooms_code_key unique (code);
+  end if;
+end $$;
+
+alter table public.vy_game_rooms enable row level security;
+
+-- Select is open to all authenticated users so a room can be found by code.
+drop policy if exists vy_game_rooms_select on public.vy_game_rooms;
+create policy vy_game_rooms_select on public.vy_game_rooms
+  for select to authenticated
+  using (true);
+
+drop policy if exists vy_game_rooms_insert on public.vy_game_rooms;
+create policy vy_game_rooms_insert on public.vy_game_rooms
+  for insert to authenticated
+  with check (auth.uid() = host_id);
+
+drop policy if exists vy_game_rooms_update on public.vy_game_rooms;
+create policy vy_game_rooms_update on public.vy_game_rooms
+  for update to authenticated
+  using (auth.uid() = host_id or auth.uid() = guest_id)
+  with check (auth.uid() = host_id or auth.uid() = guest_id);
+
+
+-- ============================================================
+-- 7. vy_game_scores
+-- ============================================================
+create table if not exists public.vy_game_scores (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null references auth.users (id) on delete cascade,
+  game_key         text not null,
+  score            integer not null default 0,
+  duration_seconds integer,
+  metadata         jsonb not null default '{}'::jsonb,
+  created_at       timestamptz not null default now()
+);
+
+create index if not exists idx_vy_game_scores_game_score
+  on public.vy_game_scores (game_key, score desc);
+
+alter table public.vy_game_scores enable row level security;
+
+drop policy if exists vy_game_scores_select on public.vy_game_scores;
+create policy vy_game_scores_select on public.vy_game_scores
+  for select to authenticated
+  using (true);
+
+drop policy if exists vy_game_scores_insert on public.vy_game_scores;
+create policy vy_game_scores_insert on public.vy_game_scores
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+
+-- ============================================================
+-- 8. Legacy tables still used by the inline app
+-- ============================================================
+
+-- ---- 8a. game_scores ---------------------------------------
+-- The inline app POSTs {user_id, game_key, score, duration_seconds, metadata}.
+create table if not exists public.game_scores (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null references auth.users (id) on delete cascade,
+  game_key         text not null,
+  score            integer not null default 0,
+  duration_seconds integer,
+  metadata         jsonb not null default '{}'::jsonb,
+  created_at       timestamptz not null default now()
+);
+
+create index if not exists idx_game_scores_game_key
+  on public.game_scores (game_key);
+
+alter table public.game_scores enable row level security;
+
+drop policy if exists game_scores_select on public.game_scores;
+create policy game_scores_select on public.game_scores
+  for select to authenticated
+  using (true);
+
+drop policy if exists game_scores_insert on public.game_scores;
+create policy game_scores_insert on public.game_scores
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+-- ---- 8b. game_challenges -----------------------------------
+create table if not exists public.game_challenges (
+  id            uuid primary key default gen_random_uuid(),
+  challenger_id uuid not null references auth.users (id) on delete cascade,
+  opponent_id   uuid not null references auth.users (id) on delete cascade,
+  game_key      text not null,
+  status        text not null default 'pending',
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists idx_game_challenges_challenger_id
+  on public.game_challenges (challenger_id);
+
+create index if not exists idx_game_challenges_opponent_id
+  on public.game_challenges (opponent_id);
+
+alter table public.game_challenges enable row level security;
+
+drop policy if exists game_challenges_select on public.game_challenges;
+create policy game_challenges_select on public.game_challenges
+  for select to authenticated
+  using (auth.uid() = challenger_id or auth.uid() = opponent_id);
+
+drop policy if exists game_challenges_insert on public.game_challenges;
+create policy game_challenges_insert on public.game_challenges
+  for insert to authenticated
+  with check (auth.uid() = challenger_id);
+
+drop policy if exists game_challenges_update on public.game_challenges;
+create policy game_challenges_update on public.game_challenges
+  for update to authenticated
+  using (auth.uid() = challenger_id or auth.uid() = opponent_id)
+  with check (auth.uid() = challenger_id or auth.uid() = opponent_id);
+
+
+-- ============================================================
+-- 9. profiles / comments — RLS hardening
+-- ============================================================
+alter table public.profiles enable row level security;
+
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles
+  for select to authenticated
+  using (true);
+
+-- Users may only update their own profile row.
+drop policy if exists profiles_update_own on public.profiles;
+create policy profiles_update_own on public.profiles
+  for update to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+alter table public.comments enable row level security;
+
+drop policy if exists comments_select on public.comments;
+create policy comments_select on public.comments
+  for select to authenticated
+  using (true);
+
+drop policy if exists comments_insert on public.comments;
+create policy comments_insert on public.comments
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists comments_update_own on public.comments;
+create policy comments_update_own on public.comments
+  for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists comments_delete_own on public.comments;
+create policy comments_delete_own on public.comments
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+
+-- ============================================================
+-- 9b. REALTIME — publish vy_game_rooms for multiplayer sync
+-- ============================================================
+-- Adds the rooms table to the Supabase Realtime publication so both
+-- players' boards update live (postgres_changes). Guarded so re-runs
+-- and projects without the publication do not error.
+do $$
+begin
+  if exists (
+    select 1 from pg_publication where pubname = 'supabase_realtime'
+  ) and not exists (
+    select 1 from pg_publication_tables
+     where pubname = 'supabase_realtime'
+       and schemaname = 'public'
+       and tablename = 'vy_game_rooms'
+  ) then
+    alter publication supabase_realtime add table public.vy_game_rooms;
+  end if;
+end $$;
+
+
+-- ============================================================
+-- 10. VERIFICATION (optional — run manually to confirm the schema)
+-- ============================================================
+-- Uncomment and run these statements to verify everything applied.
+--
+-- -- profiles has the new columns:
+-- select column_name, data_type, is_nullable, column_default
+--   from information_schema.columns
+--  where table_schema = 'public' and table_name = 'profiles'
+--    and column_name in ('hometown','work','education','relationship_status',
+--                        'is_verified','verified','referred_by');
+--
+-- -- comments.parent_id + its FK exist:
+-- select column_name, data_type
+--   from information_schema.columns
+--  where table_schema = 'public' and table_name = 'comments'
+--    and column_name = 'parent_id';
+-- select conname from pg_constraint where conname = 'comments_parent_id_fkey';
+--
+-- -- new tables exist:
+-- select table_name
+--   from information_schema.tables
+--  where table_schema = 'public'
+--    and table_name in ('friend_requests','follows','vy_call_signals',
+--                       'vy_game_rooms','vy_game_scores',
+--                       'game_scores','game_challenges')
+--  order by table_name;
+--
+-- -- RLS is enabled on every table:
+-- select relname, relrowsecurity
+--   from pg_class
+--  where relnamespace = 'public'::regnamespace
+--    and relname in ('profiles','comments','friend_requests','follows',
+--                    'vy_call_signals','vy_game_rooms','vy_game_scores',
+--                    'game_scores','game_challenges')
+--  order by relname;
+--
+-- -- policies exist as expected:
+-- select tablename, policyname, cmd
+--   from pg_policies
+--  where schemaname = 'public'
+--  order by tablename, policyname;
+--
+-- -- indexes exist:
+-- select indexname from pg_indexes
+--  where schemaname = 'public'
+--    and indexname like 'idx_%'
+--  order by indexname;
+-- ============================================================
+-- END OF VYBORA-FINAL-UPDATES.sql
+-- ============================================================
