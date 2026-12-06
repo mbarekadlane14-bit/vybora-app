@@ -522,16 +522,54 @@
     close3D();
     const ov = document.createElement('div');
     ov.id = 'vx3dHost';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#0b0d16';
-    const frame = document.createElement('iframe');
-    frame.setAttribute('allow', 'gamepad; autoplay; fullscreen');
-    frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
-    frame.src = meta.file;
-    ov.appendChild(frame);
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#0b0d16;display:flex;align-items:center;justify-content:center';
     document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
+
+    const launch = () => {
+      if (!ov.isConnected) return;
+      ov.style.display = 'block';
+      ov.innerHTML = '';
+      const frame = document.createElement('iframe');
+      frame.id = 'vx3dFrame';
+      frame.setAttribute('allow', 'gamepad; autoplay; fullscreen');
+      frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
+      frame.onerror = () => fallback();
+      frame.src = meta.file;
+      ov.appendChild(frame);
+    };
+
+    // Inline launcher shown when the /games/*.html file is still uploading
+    // (or missing), so the hub never dead-ends on a broken iframe.
+    const fallback = () => {
+      if (!ov.isConnected) return;
+      ov.style.display = 'flex';
+      ov.innerHTML = `<div style="max-width:560px;padding:28px;text-align:center;color:#fff">
+        <div style="font-size:54px;line-height:1">🎮</div>
+        <h3 style="margin:14px 0 8px;font-size:22px">${esc(meta.title)}</h3>
+        <p style="margin:0 0 18px;color:#cbd5e1;line-height:1.6">${esc(tr('اللعبة قيد التحميل… أعد المحاولة خلال لحظات.', 'The game file is still uploading… try again in a moment.', 'Le fichier du jeu est en cours de téléversement… réessayez dans un instant.', 'Oyun dosyası yükleniyor… birazdan tekrar deneyin.'))}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button data-3d="retry" style="border:0;border-radius:14px;padding:12px 20px;background:linear-gradient(135deg,#7c5cff,#13b8a6);color:#fff;font-weight:900">${esc(tr('إعادة المحاولة', 'Retry', 'Réessayer', 'Yeniden dene'))}</button>
+          <a href="${esc(meta.file)}" target="_blank" rel="noopener" style="border-radius:14px;padding:12px 20px;background:#ffffff18;color:#fff;font-weight:900;text-decoration:none">${esc(tr('فتح في نافذة', 'Open in tab', 'Ouvrir', 'Sekmede aç'))}</a>
+          <button data-3d="exit" style="border:0;border-radius:14px;padding:12px 20px;background:#ffffff18;color:#fff;font-weight:900">${esc(tr('رجوع', 'Back', 'Retour', 'Geri'))}</button>
+        </div>
+      </div>`;
+      const r = ov.querySelector('[data-3d="retry"]'); if (r) r.onclick = () => probe();
+      const x = ov.querySelector('[data-3d="exit"]'); if (x) x.onclick = () => { close3D(); showHome(); };
+    };
+
+    const probe = () => {
+      ov.style.display = 'flex';
+      ov.innerHTML = `<div style="color:#cbd5e1;font-size:15px">${esc(tr('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Yükleniyor…'))}</div>`;
+      fetch(meta.file, { cache: 'no-store' })
+        .then(r => { if (r && r.ok) launch(); else fallback(); })
+        .catch(() => fallback());
+    };
+
+    probe();
     return ov;
   }
-  function close3D() { const ov = $('vx3dHost'); if (ov) ov.remove(); }
+  function close3D() { const ov = $('vx3dHost'); if (ov) ov.remove(); document.body.style.overflow = ''; }
 
   // Messages from an embedded 3D game page (same-origin iframe).
   window.addEventListener('message', ev => {

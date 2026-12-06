@@ -72,6 +72,8 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 .vy-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.vy-photo-card{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface2);cursor:pointer;display:flex;flex-direction:column}.vy-photo-card img,.vy-photo-card video{width:100%;height:140px;object-fit:cover;display:block}.vy-photo-card small{padding:7px 9px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vy-keyword-list{display:flex;gap:8px;flex-wrap:wrap}.vy-keyword-chip{padding:8px 14px;border-radius:999px;background:rgba(var(--accent-rgb),.11);color:var(--accent);font-weight:700;font-size:13px;border:1px solid rgba(var(--accent-rgb),.22)}
 .vy-lang-card{text-align:center}.vy-lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.vy-lang-btn{display:grid;gap:4px;padding:16px 12px;border-radius:16px;border:2px solid var(--line);background:var(--surface2);color:var(--text);text-align:center;transition:.2s}.vy-lang-btn:hover{border-color:rgba(var(--accent-rgb),.5)}.vy-lang-btn.active{border-color:var(--accent);background:rgba(var(--accent-rgb),.12);color:var(--accent)}.vy-lang-native{font-size:17px;font-weight:800}.vy-lang-btn small{font-size:11px;color:var(--muted)}
+#langSelectView{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;align-items:start;justify-items:center;max-height:100vh}
+#langSelectView .vy-lang-card{margin:auto 0;width:min(560px,100%)}
 .vy-su-email-row{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 #vyOfficialSignup input,#vyOfficialSignup select,#vyOtpBox input{max-width:100%;min-width:0}
 </style>
@@ -986,7 +988,15 @@ $('forgotBtn').onclick=async()=>{let email=$('loginEmail').value.trim();if(!emai
 document.querySelectorAll('[data-toggle]').forEach(b=>{let eyeOpen='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',eyeClosed='<svg viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-4 4.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 3-.5"/></svg>';b.innerHTML=eyeOpen;b.onclick=()=>{let i=$(b.dataset.toggle);i.type=i.type==='password'?'text':'password';b.innerHTML=i.type==='password'?eyeOpen:eyeClosed}});
 $('languageSelect').onchange=e=>{localStorage.setItem('vybora_lang_manual','1');setLanguage(e.target.value)};
 $('openLangSelectorBtn')?.addEventListener('click',()=>showLangSelect());
-document.querySelectorAll('#langGrid .vy-lang-btn').forEach(b=>b.onclick=()=>setLanguage(b.dataset.lang));
+document.querySelectorAll('#langGrid .vy-lang-btn').forEach(b=>b.onclick=()=>{
+  const l=b.dataset.lang;
+  localStorage.setItem('vybora_lang_manual','1');
+  localStorage.setItem('vybora_lang',l);
+  setLanguage(l);
+  $('langSelectView')?.classList.add('hidden');
+  window.scrollTo(0,0);
+  if(state.user&&state.session?.access_token)showApp(); else showAuth('login');
+});
 $('langContinueBtn')?.addEventListener('click',()=>{localStorage.setItem('vybora_lang_manual','1');localStorage.setItem('vybora_lang',state.lang);showAuth('login')});
 $('settingsLanguage').onchange=e=>{localStorage.setItem('vybora_lang_manual','1');setLanguage(e.target.value)};$('themeMode').onchange=e=>themeApply(e.target.value);$('customColor').oninput=e=>colorApply(e.target.value);$('quickTheme').onclick=()=>themeApply(document.body.classList.contains('dark')?'light':'dark');$('rightTheme').onclick=()=>navigate('settings');$('messagesBtn').onclick=()=>navigate('messages');$('notifBtn').onclick=()=>navigate('notifications');$('topAvatar').onclick=()=>navigate('profile');$('logoutBtn').onclick=()=>{if(!confirm(vyS('confirmLogout')))return;state.session=null;state.user=null;localStorage.removeItem('vybora_session');showAuth();toast(tr('loggedOut'))};$('refreshPeople').onclick=loadPeople;$('refreshChats').onclick=loadChats;$('refreshNotifs').onclick=loadNotifications;$('editProfile').onclick=()=>{let p=state.profile||{};modal(`<h3>${safe(tr('editProfile'))}</h3><div class="field"><label>Bio</label><textarea id="editBio">${safe(p.bio||'')}</textarea></div><div class="field"><label>${safe(vyT('editAvatar'))}</label><input id="editAvatarFile" type="file" accept="image/*"></div><div class="modal-actions"><button class="btn secondary" onclick="window.closeModal()">${safe(tr('cancel'))}</button><button class="btn" id="saveProfile">${safe(tr('save'))}</button></div>`);$('saveProfile').onclick=async()=>{let payload={id:state.user.id,bio:$('editBio').value};try{let f=$('editAvatarFile').files[0];if(f)payload.avatar_url=await uploadMedia(f,'avatars');await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(payload)});state.profile={...state.profile,...payload};renderIdentity();closeModal();toast(tr('profileUpdated'))}catch(e){toast(e.message)}}};
 function modal(content){$('modalRoot').innerHTML=`<div class="modal-back" id="modalBack"><div class="modal">${content}</div></div>`;$('modalBack').onclick=e=>{if(e.target.id==='modalBack')closeModal()}}function closeModal(){$('modalRoot').innerHTML=''}window.closeModal=closeModal;
@@ -1020,8 +1030,14 @@ async function init(){
         localStorage.removeItem('vybora_session');
       }
     }
-    if(localStorage.getItem('vybora_lang_manual')!=='1')showLangSelect();
-    else showAuth('login');
+    // Never force/block the user on the language chooser. The language was
+    // already auto-detected from the device (navigator.language) in
+    // `state.lang` / setLanguage() above, falling back to 'en' if unsupported.
+    // Go straight to the login screen (the feed is shown earlier when a
+    // session exists). Users can still change it later via the 🌐 button on
+    // the login screen or Settings → Language.
+    $('langSelectView')?.classList.add('hidden');
+    showAuth('login');
   },650);
 }
 
@@ -1689,6 +1705,18 @@ window.vyEnsureBack=vyEnsureBack;
 // Pull-to-refresh — refreshes only the active page.
 let vyPullStart=null,vyPullActive=false,vyPullDist=0;
 const vyPullInd=()=>$('vy-pull-ind');
+// True when an overlay that owns its own scrolling/gestures is on screen
+// (language chooser, any modal, or the official signup / OTP sheets). While
+// true the pull-to-refresh listener must never call preventDefault().
+function vyOverlayOpen(){
+  const lv=$('langSelectView');
+  if(lv&&!lv.classList.contains('hidden'))return true;
+  const mr=$('modalRoot');
+  if(mr&&mr.children.length)return true;
+  const sheet=$('vyOfficialSignup')||$('vyOtpBox');
+  if(sheet&&sheet.offsetParent!==null)return true;
+  return false;
+}
 function vyPullReset(){vyPullStart=null;vyPullActive=false;vyPullDist=0;const el=vyPullInd();if(el)el.classList.remove('show','ready','spin')}
 function vyPageRefresh(){
   const page=state.page;
@@ -1701,10 +1729,11 @@ function vyPageRefresh(){
 document.addEventListener('touchstart',e=>{
   if(e.touches.length!==1)return;
   if(window.scrollY>0.5)return;
-  if($('modalRoot')&&$('modalRoot').children.length)return;
+  if(vyOverlayOpen())return;
   vyPullStart=e.touches[0].clientY;vyPullActive=false;vyPullDist=0;
 },{passive:true});
 document.addEventListener('touchmove',e=>{
+  if(vyOverlayOpen()){vyPullReset();return}
   if(vyPullStart==null)return;
   if(window.scrollY>0.5||e.touches.length!==1){vyPullReset();return}
   const dy=e.touches[0].clientY-vyPullStart;

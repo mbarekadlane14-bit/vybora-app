@@ -1,7 +1,16 @@
-const CACHE_NAME = 'vybora-shell-v15';
+const CACHE_NAME = 'vybora-shell-v12';
 const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/games/vy3d.js', '/wallpapers.js', '/vybora-auth-recovery.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/ai.js', '/chat-calls-handwriting.js', '/camera-filters.js', '/vybora-sounds.js', '/vybora-crystal-theme.js'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => {}));
+  // Cache each shell asset independently with Promise.allSettled so a single
+  // missing/404 file can never abort the whole service worker installation.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(APP_SHELL.map(url =>
+      fetch(url, { cache: 'reload' })
+        .then(res => (res && res.ok) ? cache.put(url, res.clone()) : null)
+        .catch(() => null)
+    ));
+  })());
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
