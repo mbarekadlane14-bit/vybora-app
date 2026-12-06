@@ -194,6 +194,67 @@
   html.${CLASS} .logo{animation:vyCrystalFloat 7s ease-in-out infinite}
   /* keep clear readable text everywhere */
   html.${CLASS} .muted{color:var(--muted)}
+
+  /* ============ Hexagonal DIAMOND-CUT shapes ============
+     Buttons, icon buttons, badges, reaction chips and avatars are clipped into
+     hexagonal gem cuts with glassy facets + specular borders so the whole app
+     reads as faceted crystal in Crystal / Diamond Mode. */
+  html.${CLASS}{
+    --vy-hex:polygon(25% 5%,75% 5%,98% 50%,75% 95%,25% 95%,2% 50%);
+    --vy-gem:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);
+  }
+  html.${CLASS} .btn,
+  html.${CLASS} .iconbtn,
+  html.${CLASS} .react,
+  html.${CLASS} .action,
+  html.${CLASS} .vy-main-react,
+  html.${CLASS} .vx-filter,
+  html.${CLASS} .vy-react-pop button,
+  html.${CLASS} .swatch{
+    -webkit-clip-path:var(--vy-hex);
+    clip-path:var(--vy-hex);
+    border:1px solid rgba(255,255,255,.78);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -12px 22px rgba(120,150,255,.22);
+    position:relative;
+    filter:drop-shadow(0 6px 14px rgba(88,116,214,.30));
+  }
+  html.${CLASS} body.dark .btn,
+  html.${CLASS} body.dark .iconbtn,
+  html.${CLASS} body.dark .react,
+  html.${CLASS} body.dark .action,
+  html.${CLASS} body.dark .vy-main-react,
+  html.${CLASS} body.dark .vx-filter,
+  html.${CLASS} body.dark .vy-react-pop button,
+  html.${CLASS} body.dark .swatch{
+    border:1px solid rgba(180,205,255,.38);
+    box-shadow:inset 0 1px 0 rgba(200,220,255,.28), inset 0 -12px 22px rgba(40,70,160,.35);
+  }
+  html.${CLASS} .btn::after,
+  html.${CLASS} .iconbtn::after,
+  html.${CLASS} .react::after,
+  html.${CLASS} .action::after,
+  html.${CLASS} .vy-react-pop button::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(120deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 56%,rgba(255,255,255,.22) 100%);
+    mix-blend-mode:screen;
+  }
+  /* Gem-cut avatars & badges (octagonal diamond cut) */
+  html.${CLASS} .avatar,
+  html.${CLASS} .badge,
+  html.${CLASS} .vy-head-badge,
+  html.${CLASS} .vy-badge,
+  html.${CLASS} .vy-settings-icon{
+    -webkit-clip-path:var(--vy-gem);
+    clip-path:var(--vy-gem);
+  }
+  html.${CLASS} .avatar{
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.72);
+    filter:drop-shadow(0 6px 14px rgba(88,116,214,.32));
+  }
+  html.${CLASS} body.dark .avatar{box-shadow:inset 0 0 0 2px rgba(190,215,255,.35)}
+  /* Specular crystal ring on the profile avatar + logo */
+  html.${CLASS} #profileAvatar,
+  html.${CLASS} .profile-mini .avatar{filter:drop-shadow(0 0 0 2px rgba(255,255,255,.6)) drop-shadow(0 8px 18px rgba(88,116,214,.35))}
   `;
 
   function injectStyle() {

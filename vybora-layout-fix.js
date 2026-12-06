@@ -87,6 +87,46 @@
         .top-actions .iconbtn { width: 34px !important; height: 34px !important; }
         .top-actions .avatar { width: 34px !important; height: 34px !important; }
       }
+      /* Mobile chat input bar: keep the text box, mic (🎙), handwriting, media
+         and Send (إرسال) buttons inside 100% viewport width without overflow. */
+      #chatView .chat-compose,
+      #aiPage .chat-compose {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+      }
+      #chatView .chat-compose .vy-chat-extra {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        flex: 0 0 auto !important;
+      }
+      #chatView .chat-compose #chatInput,
+      #aiPage .chat-compose #aiInput {
+        flex: 1 1 130px !important;
+        min-width: 0 !important;
+        width: auto !important;
+      }
+      #chatView .chat-compose #sendMessage,
+      #chatView .chat-compose .iconbtn,
+      #chatView .chat-compose .vy-chat-extra .iconbtn {
+        flex: 0 0 auto !important;
+      }
+      @media (max-width: 560px) {
+        #chatView .chat-compose { gap: 5px !important; padding-inline: 6px !important; }
+        #chatView .chat-compose .iconbtn { width: 36px !important; height: 36px !important; border-radius: 11px !important; }
+        #chatView .chat-compose .vy-chat-extra { order: 2 !important; flex: 1 1 100% !important; gap: 4px !important; }
+        #chatView .chat-compose .vy-chat-extra .iconbtn { width: 32px !important; height: 32px !important; font-size: 15px !important; }
+        #chatView .chat-compose #chatInput { order: 3 !important; flex: 1 1 110px !important; }
+        #chatView .chat-compose #recordVoice { order: 3 !important; }
+        #chatView .chat-compose #sendMessage { order: 4 !important; }
+      }
     `;
     document.head.appendChild(style);
   }

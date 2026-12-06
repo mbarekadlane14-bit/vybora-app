@@ -562,7 +562,15 @@
       ov.style.display = 'flex';
       ov.innerHTML = `<div style="color:#cbd5e1;font-size:15px">${esc(tr('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Yükleniyor…'))}</div>`;
       fetch(meta.file, { cache: 'no-store' })
-        .then(r => { if (r && r.ok) launch(); else fallback(); })
+        .then(async r => {
+          if (!r || !r.ok) return fallback();
+          // Guard against hosts that answer a missing file with a HTTP 200
+          // "soft 404" page: every VYBORA game page carries this marker.
+          let html = '';
+          try { html = await r.clone().text(); } catch (_) { html = ''; }
+          if (html && !/VYBORA/i.test(html)) return fallback();
+          launch();
+        })
         .catch(() => fallback());
     };
 

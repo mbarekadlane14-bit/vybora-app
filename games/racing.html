@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d16">
+<title>VYBORA 3D Racing</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0d16;color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+  #c{position:fixed;inset:0;display:block}
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:60;background:radial-gradient(circle at 50% 30%,#1b2140,#0b0d16);text-align:center;padding:22px}
+  #intro h1{margin:0;font-size:26px;letter-spacing:.5px}
+  #intro p{margin:0;opacity:.7;font-size:14px;max-width:340px}
+  .trk{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .trk button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
+  .trk button.active{background:linear-gradient(145deg,#7257e8,#a18dff);border-color:transparent}
+  #play{border:0;border-radius:16px;padding:15px 40px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(145deg,#22c55e,#16a34a);cursor:pointer;box-shadow:0 12px 30px rgba(34,197,94,.35)}
+  #msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:55;font-size:30px;font-weight:900;text-align:center;white-space:pre-line;text-shadow:0 3px 16px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .3s}
+  #msg.show{opacity:1}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="intro">
+  <h1>🏎️ VYBORA 3D Racing</h1>
+  <p id="introSub"></p>
+  <div class="trk" id="tracks"></div>
+  <button id="play">▶</button>
+  <p id="ctrl" style="font-size:12px"></p>
+</div>
+<script src="vy3d.js"></script>
+<script>
+(function () {
+  'use strict';
+  const V = window.VY3D;
+  const GAME = 'racing3d', LAPS = 2;
+  let THREE = null, scene, camera, renderer, clock;
+  let car, bot;
+  let samples = [], S = 0, half = 7, curve, trackMesh = null, wallMesh = null, botCar = null, botIdx = 0;
+  let track = 0, level = 1;
+  const TRACKS = [
+    { name: 'الصحراء / Desert', road: 0x3a3550, grass: 0xc9a25f, sky: 0x8fc3ff, pts: oval(28, 18) },
+    { name: 'الغابة / Forest', road: 0x2f3b34, grass: 0x25532f, sky: 0x9fe0c0, pts: wave() },
+    { name: 'الليل / Neon Night', road: 0x241b3a, grass: 0x14103a, sky: 0x241b4f, pts: ring() }
+  ];
+  function oval(a, b) { const p = []; for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; p.push([Math.cos(t) * a, Math.sin(t) * b]); } return p; }
+  function wave() { const p = []; for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2; const r = 24 + Math.sin(t * 3) * 6; p.push([Math.cos(t) * r, Math.sin(t) * r]); } return p; }
+  function ring() { const p = []; for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2; const r = 22 + Math.abs(Math.cos(t * 2)) * 8; p.push([Math.cos(t) * r, Math.sin(t) * r]); } return p; }
+
+  const phys = { x: 0, z: 0, heading: 0, speed: 0, idx: 0, progress: 0, rampOffset: 0, airborne: 0, ready: false };
+  const MAX = 58, ACC = 30, BRAKE = 62, FRIC = 11, STEER = 1.9;
+
+  let laps = 0, score = 0, best = 0, running = false, finished = false, progLen = 1;
+  let hud, eng, controls;
+  let botLap = 0, botU = 0;
+
+  V.loadThree(function (T) {
+    if (!T) { document.getElementById('intro').innerHTML = '<h1>⚠️</h1><p>' + V.t('engineFail') + '</p>'; return; }
+    THREE = T; boot();
+  });
+
+  function boot() {
+    best = V.best(GAME);
+    renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.resize = () => renderer.setSize(innerWidth, innerHeight);
+    renderer.resize(); addEventListener('resize', renderer.resize);
+    camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 600);
+    clock = new THREE.Clock();
+
+    controls = V.controls();
+    hud = V.hud({ title: '🏎️ VYBORA 3D Racing' });
+    document.getElementById('vy3dBack').onclick = () => V.confirmExit(() => { saveNow(); V.quit(); });
+    updateHud();
+
+    document.getElementById('introSub').textContent = V.t('resumeQ');
+    document.getElementById('ctrl').textContent = '◀ ▶ ' + V.t('left') + '/' + V.t('right') + ' · ▲ ' + V.t('accel') + ' · ⏹ ' + V.t('brake');
+
+    const tl = document.getElementById('tracks');
+    TRACKS.forEach((t, i) => {
+      const b = document.createElement('button'); b.textContent = (i + 1) + ' · ' + t.name;
+      b.onclick = () => { track = i; [...tl.children].forEach(x => x.classList.remove('active')); b.classList.add('active'); };
+      tl.appendChild(b);
+    });
+    tl.children[0].classList.add('active');
+
+    document.getElementById('play').onclick = () => { V.sfx('select'); document.getElementById('intro').classList.add('hidden'); startGame(false); };
+
+    const saved = V.load(GAME);
+    if (saved && saved.score) {
+      document.getElementById('intro').classList.add('hidden');
+      V.resumePrompt({
+        score: saved.score,
+        onResume: () => { track = saved.track || 0; laps = saved.laps || 0; score = saved.score || 0; level = saved.level || 1; startGame(true); },
+        onNew: () => { V.clear(GAME); startGame(false); }
+      });
+    }
+    loop();
+  }
+
+  function buildTrack() {
+    const spec = TRACKS[track];
+    if (trackMesh) { scene.remove(trackMesh); trackMesh.geometry.dispose(); trackMesh = null; }
+    if (wallMesh) { scene.remove(wallMesh); wallMesh.geometry.dispose(); wallMesh = null; }
+    curve = new THREE.CatmullRomCurve3(spec.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'catmullrom', .5);
+    S = 460;
+    samples = [];
+    for (let i = 0; i < S; i++) samples.push(curve.getPointAt(i / S));
+    progLen = 1;
+
+    // Road ribbon
+    const pos = [], col = [];
+    const cRoad = new THREE.Color(spec.road), cEdge = new THREE.Color(0xf2f2f2);
+    for (let i = 0; i < S; i++) {
+      const a = samples[i], b = samples[(i + 1) % S];
+      const ta = tangent(i), na = new THREE.Vector3(-ta.z, 0, ta.x).normalize();
+      const nb = new THREE.Vector3(-tangent((i + 1) % S).z, 0, tangent((i + 1) % S).x).normalize();
+      const L1 = a.clone().add(na.clone().multiplyScalar(half)), R1 = a.clone().add(na.clone().multiplyScalar(-half));
+      const L2 = b.clone().add(nb.clone().multiplyScalar(half)), R2 = b.clone().add(nb.clone().multiplyScalar(-half));
+      pushQuad(pos, L1, R1, R2, L2);
+      for (let k = 0; k < 6; k++) { const edge = (k === 0 || k === 3 || k === 5); col.push(...(edge ? cEdge : cRoad).toArray()); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    trackMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }));
+    trackMesh.position.y = .02; scene.add(trackMesh);
+
+    // Side walls (visual)
+    const wpos = [];
+    for (let i = 0; i < S; i++) {
+      const a = samples[i], b = samples[(i + 1) % S];
+      [1, -1].forEach(sgn => {
+        const na = new THREE.Vector3(-tangent(i).z, 0, tangent(i).x).normalize().multiplyScalar(half * sgn);
+        const nb = new THREE.Vector3(-tangent((i + 1) % S).z, 0, tangent((i + 1) % S).x).normalize().multiplyScalar(half * sgn);
+        const L1 = a.clone().add(na); L1.y = 0; const T1 = L1.clone(); T1.y = .9;
+        const L2 = b.clone().add(nb); L2.y = 0; const T2 = L2.clone(); T2.y = .9;
+        pushQuad(wpos, L1, L2, T2, T1);
+      });
+    }
+    const wg = new THREE.BufferGeometry();
+    wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.computeVertexNormals();
+    wallMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0xdadde6, roughness: .8, side: THREE.DoubleSide }));
+    scene.add(wallMesh);
+  }
+  function tangent(i) { const a = samples[(i - 1 + S) % S], b = samples[(i + 1) % S]; return new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(); }
+  function pushQuad(arr, p1, p2, p3, p4) { arr.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, p1.x, p1.y, p1.z, p3.x, p3.y, p3.z, p4.x, p4.y, p4.z); }
+
+  function startGame(resume) {
+    const spec = TRACKS[track];
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(spec.sky);
+    scene.fog = new THREE.Fog(spec.sky, 60, 220);
+    scene.add(new THREE.HemisphereLight(0xffffff, spec.grass, .9));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.1); dir.position.set(30, 60, 20); scene.add(dir);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: spec.grass, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -.02; scene.add(ground);
+
+    buildTrack();
+
+    // Player car
+    car = V.buildCar(THREE, 0xff3b5c, { headlight: true }); scene.add(car);
+    // Bot car
+    botCar = V.buildCar(THREE, 0x2b8fff); scene.add(botCar);
+
+    // Reset physics to start line
+    const p0 = samples[0], t0 = tangent(0);
+    phys.x = p0.x; phys.z = p0.z; phys.heading = Math.atan2(t0.x, t0.z); phys.speed = 0; phys.idx = 0; phys.progress = 0; phys.ready = true;
+    if (!resume) { laps = 0; score = 0; botLap = 0; }
+    botU = 0; botIdx = 0;
+    finished = false; running = true;
+    eng = V.engine();
+    showMsg(V.t('ready') + ' 3·2·1', 1400);
+    updateHud();
+  }
+
+  function showMsg(txt, ms) {
+    const m = document.getElementById('msg'); m.textContent = txt; m.classList.add('show');
+    clearTimeout(showMsg._t); showMsg._t = setTimeout(() => m.classList.remove('show'), ms || 1200);
+  }
+
+  function nearestIndex(x, z) {
+    let bi = phys.idx, bd = Infinity;
+    const start = phys.idx;
+    for (let k = -30; k <= 30; k++) {
+      const i = (start + k + S) % S; const s = samples[i];
+      const d = (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi;
+  }
+
+  function step(dt) {
+    controls.pollPad();
+    // Steering
+    let steer = 0;
+    if (controls.left) steer += 1; if (controls.right) steer -= 1; // rtl-friendly: left turns left
+    phys.heading += steer * STEER * dt * (0.35 + Math.min(phys.speed / MAX, 1));
+    // Throttle
+    if (controls.up) phys.speed += ACC * dt;
+    else if (controls.brake) phys.speed -= BRAKE * dt;
+    else phys.speed -= FRIC * dt;
+    phys.speed = V.clamp(phys.speed, -12, MAX);
+    // Off-road check (lateral distance)
+    const idx = nearestIndex(phys.x, phys.z);
+    const s = samples[idx], tg = tangent(idx), nrm = new THREE.Vector3(-tg.z, 0, tg.x).normalize();
+    const vx = phys.x - s.x, vz = phys.z - s.z;
+    const lat = vx * nrm.x + vz * nrm.z;
+    if (Math.abs(lat) > half - .6) {
+      const over = Math.abs(lat) - (half - .6);
+      // push back toward centerline & lose speed (wall bump)
+      const sgn = lat > 0 ? 1 : -1;
+      phys.x -= nrm.x * over * sgn; phys.z -= nrm.z * over * sgn;
+      phys.speed *= .55;
+      if (!step._bumped || performance.now() - step._bumped > 350) { V.sfx('crash'); step._bumped = performance.now(); }
+    }
+    // Integrate position
+    phys.x += Math.sin(phys.heading) * phys.speed * dt;
+    phys.z += Math.cos(phys.heading) * phys.speed * dt;
+
+    // Progress / laps
+    let d = idx - phys.idx;
+    if (d > S / 2) d -= S; if (d < -S / 2) d += S;
+    phys.progress += d; phys.idx = idx;
+    score += Math.max(0, d) * Math.max(1, Math.round(phys.speed / 8));
+    while (phys.progress >= S) { phys.progress -= S; laps++; V.sfx('whistle'); score += 250; showMsg('🏁 ' + V.t('lap') + ' ' + laps + '/' + LAPS, 1000); if (laps >= LAPS) finish(true); }
+    while (phys.progress < 0) phys.progress += S;
+
+    // Engine pitch
+    if (eng) eng.set(phys.speed / MAX);
+
+    // Car transform
+    car.position.set(phys.x, Math.abs(lat) > half ? .05 : 0, phys.z);
+    car.rotation.y = phys.heading;
+    car.children.forEach(() => { });
+  }
+
+  function stepBot(dt) {
+    if (!botCar) return;
+    const botSpeed = 16 + level * 3 + (laps > 0 ? 2 : 0); // u per second-ish
+    botU += dt * (botSpeed / S) * 3; // advance along track
+    botU = botU % 1;
+    const p = curve.getPointAt(botU);
+    const t = curve.getTangentAt(botU);
+    botCar.position.set(p.x, 0, p.z);
+    botCar.rotation.y = Math.atan2(t.x, t.z);
+    // bot lap tracking
+    if (botU < 0.02 && botCar._prev != null && botCar._prev > 0.9) { botLap++; if (botLap >= LAPS && !finished) finish(false); }
+    botCar._prev = botU;
+  }
+
+  function finish(win) {
+    if (finished) return; finished = true; running = false;
+    if (eng) eng.stop();
+    V.sfx(win ? 'win' : 'lose');
+    best = Math.max(best, score);
+    V.reportScore(GAME, Math.round(score));
+    V.clear(GAME);
+    showMsg((win ? V.t('youWin') : V.t('lose')) + '\n' + V.t('score') + ': ' + Math.round(score), 4000);
+    // Level progression
+    if (win) { level++; }
+    setTimeout(() => { if (win) { teleportToNext(); } else { restartSame(); } }, 2600);
+  }
+  function teleportToNext() {
+    if (level % 3 === 0) track = (track + 1) % TRACKS.length;
+    running = false; finished = false; laps = 0; score = 0; botLap = 0; botU = 0;
+    startGame(false);
+    showMsg(V.t('level') + ' ' + level, 1500);
+  }
+  function restartSame() { laps = 0; score = 0; botLap = 0; startGame(false); }
+
+  function updateHud() {
+    if (!hud) return;
+    hud.set('<span>🏁 ' + laps + '/' + LAPS + '</span><span>⭐ ' + Math.round(score) + '</span><span>🏆 ' + Math.round(best) + '</span><span>' + V.t('level') + ' ' + level + '</span>');
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), .05);
+    try {
+      if (running) { step(dt); stepBot(dt); }
+      if (camera && car) {
+        const fwd = new THREE.Vector3(Math.sin(phys.heading), 0, Math.cos(phys.heading));
+        const camPos = new THREE.Vector3(phys.x, 0, phys.z).add(fwd.clone().multiplyScalar(-11)); camPos.y = 6.5;
+        camera.position.lerp(camPos, running ? .12 : 0);
+        camera.lookAt(phys.x + fwd.x * 6, 1.4, phys.z + fwd.z * 6);
+      }
+      if (renderer && scene) { updateHud(); renderer.render(scene, camera); }
+    } catch (e) { console.warn(e); }
+  }
+
+  // Save on exit / page hide
+  function saveNow() { V.save(GAME, { track: track, laps: laps, score: Math.round(score), level: level, ts: Date.now() }); if (score > 0) V.reportScore(GAME, Math.round(score)); }
+  V.confirmSave = saveNow;
+  window.addEventListener('beforeunload', saveNow);
+  addEventListener('message', e => { try { if (e.data && e.data.type === 'vy3d-request-exit') { saveNow(); V.quit(); } } catch (err) { } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+})();
+</script>
+</body>
+</html>

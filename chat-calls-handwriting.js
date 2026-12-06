@@ -274,7 +274,21 @@
     const st = document.createElement('style');
     st.id = 'vyChatStyles';
     st.textContent = `
-    .vy-chat-extra{display:flex;align-items:center;gap:6px}
+    .vy-chat-extra{display:flex;align-items:center;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+    /* Mobile-safe compose bar: everything stays inside 100% width (wraps instead of overflowing) */
+    #chatView .chat-compose{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;max-width:100%;box-sizing:border-box;overflow-x:hidden}
+    #chatView .chat-compose #chatInput{flex:1 1 130px;min-width:0;width:auto}
+    #chatView .chat-compose #sendMessage{flex:0 0 auto}
+    #chatView .chat-compose .iconbtn,#chatView .chat-compose .vy-chat-extra .iconbtn{flex:0 0 auto}
+    @media (max-width:560px){
+      #chatView .chat-compose{gap:5px;padding-inline:6px}
+      #chatView .chat-compose .iconbtn{width:36px;height:36px;border-radius:11px}
+      #chatView .chat-compose .vy-chat-extra{gap:4px;order:2;flex:1 1 100%}
+      #chatView .chat-compose .vy-chat-extra .iconbtn{width:32px;height:32px;font-size:15px}
+      #chatView .chat-compose #chatInput{order:3;flex:1 1 120px}
+      #chatView .chat-compose #sendMessage{order:4}
+      #chatView .chat-compose #recordVoice{order:3}
+    }
     .vy-emoji-pop{position:absolute;bottom:64px;inset-inline-start:0;z-index:40;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-width:280px}
     .vy-emoji-pop button{font-size:20px;background:transparent;padding:3px;border-radius:8px}
     .vy-emoji-pop button:hover{background:var(--surface2)}
@@ -661,15 +675,16 @@
     attachCallControls(pc, stream, kind);
 
     const iceBuf = [];
-    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate); signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
-
     let sigId = null;
+    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate); if (sigId) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       const rows = await signalInsert({ conversation_id: conv, caller_id: me().id, kind, status: 'ringing', offer: JSON.stringify(offer) });
       sigId = rows && rows[0] && rows[0].id;
       if (!sigId) throw new Error('no-signal-id');
+      if (iceBuf.length) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { });
     } catch (e) {
       BR.toast(T('callUnavailable'));
       try { pc.close(); } catch { } stream.getTracks().forEach(t => t.stop());

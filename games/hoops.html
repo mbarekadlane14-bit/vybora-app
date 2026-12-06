@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10131f">
+<title>VYBORA 3D Hoops</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#10131f;color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+  #c{position:fixed;inset:0;display:block}
+  #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:60;background:radial-gradient(circle at 50% 30%,#25305a,#10131f);text-align:center;padding:22px}
+  #intro h1{margin:0;font-size:26px}
+  #intro p{margin:0;opacity:.72;font-size:14px;max-width:340px}
+  #play{border:0;border-radius:16px;padding:15px 40px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(145deg,#f97316,#ea580c);cursor:pointer;box-shadow:0 12px 30px rgba(249,115,22,.35)}
+  #msg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:55;font-size:28px;font-weight:900;text-align:center;white-space:pre-line;text-shadow:0 3px 16px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .3s}
+  #msg.show{opacity:1}
+  #tapHint{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:44;font-size:14px;font-weight:700;opacity:.85;pointer-events:none;text-align:center;background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="tapHint"></div>
+<div id="intro">
+  <h1>🏀 VYBORA 3D Hoops</h1>
+  <p id="introSub"></p>
+  <button id="play">▶</button>
+  <p style="font-size:12px">🖱️ / 👆 / Space — </p>
+</div>
+<script src="vy3d.js"></script>
+<script>
+(function () {
+  'use strict';
+  const V = window.VY3D;
+  const GAME = 'hoops3d';
+  let THREE = null, scene, camera, renderer, clock;
+  let ball, rim, net, aimLine;
+  let hud, controls;
+  const RIM = { x: 0, y: 3.05, z: 6.5, r: .45 };
+  const ball3 = { x: 0, y: 1.5, z: 0, vx: 0, vy: 0, vz: 0, live: false, prevY: 0, scored: false };
+  let phase = 'aim'; // aim | power | fly | idle
+  let elev = 0, elevT = 0, power = 0, powerT = 0, elevDir = 1, powerDir = 1;
+  let score = 0, best = 0, timeLeft = 60, running = false, botScore = 0, botTarget = 0, mode = 'bot';
+
+  V.loadThree(function (T) { if (!T) { document.getElementById('intro').innerHTML = '<h1>⚠️</h1><p>' + V.t('engineFail') + '</p>'; return; } THREE = T; boot(); });
+
+  function boot() {
+    best = V.best(GAME);
+    renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const resize = () => renderer.setSize(innerWidth, innerHeight); resize(); addEventListener('resize', resize);
+    camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 400);
+    camera.position.set(0, 3.4, -6.5); camera.lookAt(0, 2.4, 6);
+    clock = new THREE.Clock();
+
+    controls = V.controls({ touch: false });
+    hud = V.hud({ title: '🏀 VYBORA 3D Hoops' });
+    document.getElementById('vy3dBack').onclick = () => V.confirmExit(() => { saveNow(); V.quit(); });
+
+    document.getElementById('introSub').textContent = V.t('resumeQ');
+    document.getElementById('play').onclick = () => { V.sfx('select'); document.getElementById('intro').classList.add('hidden'); start(false); };
+
+    initScene();
+    document.getElementById('c').addEventListener('pointerdown', tap);
+    addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); tap(); } });
+
+    const saved = V.load(GAME);
+    if (saved && (saved.score || saved.timeLeft)) {
+      document.getElementById('intro').classList.add('hidden');
+      V.resumePrompt({
+        score: saved.score || 0,
+        onResume: () => { score = saved.score || 0; timeLeft = saved.timeLeft || 60; best = saved.best || best; start(true); },
+        onNew: () => { V.clear(GAME); start(false); }
+      });
+    }
+    loop();
+  }
+
+  function initScene() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2444);
+    scene.fog = new THREE.Fog(0x1b2444, 22, 60);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a3a, .95));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.1); dir.position.set(6, 14, -4); scene.add(dir);
+
+    // Court floor
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xb8762e, roughness: .9 }));
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    // Court lines
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf3e9d2 });
+    const keyLine = new THREE.Mesh(new THREE.RingGeometry(1.8, 1.9, 40), lineMat); keyLine.rotation.x = -Math.PI / 2; keyLine.position.y = .01; scene.add(keyLine);
+
+    // Hoop pole + backboard + rim
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 4.2, 12), new THREE.MeshStandardMaterial({ color: 0x7a808f, metalness: .6, roughness: .4 }));
+    pole.position.set(0, 2.1, RIM.z + 1.1); scene.add(pole);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.05, .08), new THREE.MeshStandardMaterial({ color: 0xf4f4f8, transparent: true, opacity: .85, roughness: .3 }));
+    board.position.set(0, 3.35, RIM.z + .55); scene.add(board);
+    rim = new THREE.Mesh(new THREE.TorusGeometry(RIM.r, .05, 12, 32), new THREE.MeshStandardMaterial({ color: 0xff5a2b, metalness: .5, roughness: .4 }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(RIM.x, RIM.y, RIM.z); scene.add(rim);
+    net = new THREE.Mesh(new THREE.CylinderGeometry(RIM.r * .95, RIM.r * .55, .7, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .6 }));
+    net.position.set(RIM.x, RIM.y - .36, RIM.z); scene.add(net);
+
+    // Aim indicator line
+    aimLine = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 4, 8), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    scene.add(aimLine);
+
+    ball = V.blob(THREE, .24, 0xf07f1a); ball.position.set(ball3.x, ball3.y, ball3.z); scene.add(ball);
+  }
+
+  function start(resume) {
+    if (!resume) { score = 0; best = best; timeLeft = 60; }
+    botScore = 0; botTarget = 8 + Math.floor(Math.random() * 6);
+    resetBall(); phase = 'aim'; running = true; elevT = 0; powerT = 0;
+    document.getElementById('tapHint').textContent = '👆 ' + V.t('ready');
+    updateHud();
+  }
+
+  function resetBall() { ball3.x = 0; ball3.y = 1.5; ball3.z = 0; ball3.vx = ball3.vy = ball3.vz = 0; ball3.live = false; ball3.scored = false; ball.position.set(0, 1.5, 0); ball.visible = true; }
+
+  function tap() {
+    if (!running) return;
+    if (phase === 'aim') { phase = 'power'; powerT = 0; V.sfx('tap'); document.getElementById('tapHint').textContent = '👆 ' + V.t('shoot'); return; }
+    if (phase === 'power') { shoot(elev, power); return; }
+  }
+
+  function shoot(e, p) {
+    phase = 'fly';
+    const speed = 13 + p * 7; // 13..20
+    const rad = e * Math.PI / 180;
+    ball3.vz = speed * Math.cos(rad);
+    ball3.vy = speed * Math.sin(rad);
+    ball3.vx = 0; ball3.live = true; ball3.prevY = ball3.y;
+    V.sfx('bounce');
+    document.getElementById('tapHint').textContent = '';
+  }
+
+  function step(dt) {
+    if (phase === 'aim') {
+      elevT += dt * 1.1 * elevDir;
+      if (elevT > 1) { elevT = 1; elevDir = -1; } if (elevT < 0) { elevT = 0; elevDir = 1; }
+      elev = 40 + elevT * 22; // 40..62
+    } else if (phase === 'power') {
+      powerT += dt * 1.6 * powerDir;
+      if (powerT > 1) { powerT = 1; powerDir = -1; } if (powerT < 0) { powerT = 0; powerDir = 1; }
+      power = powerT;
+    } else if (phase === 'fly') {
+      ball3.vy -= 30 * dt;
+      ball3.x += ball3.vx * dt; ball3.y += ball3.vy * dt; ball3.z += ball3.vz * dt;
+      // Score detection: crossing rim plane downward inside radius
+      if (!ball3.scored && ball3.prevY > RIM.y && ball3.y <= RIM.y && ball3.vy < 0) {
+        const dx = ball3.x - RIM.x, dz = ball3.z - RIM.z;
+        if (Math.sqrt(dx * dx + dz * dz) < RIM.r * .95) { ball3.scored = true; onScore(); }
+      }
+      ball3.prevY = ball3.y;
+      // Rim bounce (simple)
+      const dxr = ball3.x - RIM.x, dzr = ball3.z - RIM.z, dr = Math.sqrt(dxr * dxr + dzr * dzr);
+      if (Math.abs(ball3.y - RIM.y) < .12 && dr < RIM.r + .25 && dr > RIM.r - .25 && !ball3.scored) {
+        if (ball3.vy < 0) { ball3.vy = Math.abs(ball3.vy) * .4; } V.sfx('tap');
+      }
+      if (ball3.y <= .12 || ball3.z > 12 || ball3.z < -2) { phase = 'aim'; resetBall(); document.getElementById('tapHint').textContent = '👆 ' + V.t('ready'); }
+    }
+    // Bot
+    if (running) {
+      botTimer -= dt;
+      if (botTimer <= 0) { botTimer = V.rand(1.6, 3.2); botScore++; if (botScore >= botTarget) { botTimer = 999; } }
+    }
+  }
+
+  function onScore() {
+    score++; V.sfx('point');
+    showMsg('🏀 +1  (' + score + ')', 700);
+    if (score > best) best = score;
+    setTimeout(() => { if (phase !== 'fly') return; phase = 'aim'; resetBall(); document.getElementById('tapHint').textContent = '👆 ' + V.t('ready'); }, 500);
+  }
+  let botTimer = 2;
+
+  function showMsg(txt, ms) { const m = document.getElementById('msg'); m.textContent = txt; m.classList.add('show'); clearTimeout(showMsg._t); showMsg._t = setTimeout(() => m.classList.remove('show'), ms || 1200); }
+
+  function updateHud() {
+    if (!hud) return;
+    hud.set('<span>🏀 ' + score + '</span><span>🤖 ' + V.t('bot') + ' ' + botScore + '</span><span>⏱️ ' + Math.ceil(timeLeft) + 's</span><span>🏆 ' + best + '</span>');
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), .05);
+    try {
+      if (running) {
+        timeLeft -= dt;
+        if (timeLeft <= 0) { timeLeft = 0; endGame(); }
+        step(dt);
+      }
+      // Update ball mesh
+      if (ball) ball.position.set(ball3.x, ball3.y, ball3.z);
+      // Aim line
+      if (aimLine) {
+        if (phase === 'aim' || phase === 'power') {
+          aimLine.visible = true;
+          const rad = elev * Math.PI / 180;
+          const len = 2 + (phase === 'power' ? power * 3 : 0);
+          const y2 = ball3.y + Math.sin(rad) * len, z2 = ball3.z + Math.cos(rad) * len;
+          aimLine.position.set(0, (ball3.y + y2) / 2, (ball3.z + z2) / 2);
+          const dy = y2 - ball3.y, dz = z2 - ball3.z;
+          aimLine.rotation.set(Math.atan2(dz, dy), 0, 0);
+          aimLine.scale.set(1, len / 4, 1);
+          aimLine.material.color.setHex(phase === 'power' ? (power > .75 ? 0x22c55e : 0xffe066) : 0xffe066);
+        } else aimLine.visible = false;
+      }
+      if (rim) rim.rotation.z += dt * .6;
+      if (net) net.rotation.y += dt * .4;
+      if (renderer && scene) { updateHud(); renderer.render(scene, camera); }
+    } catch (e) { console.warn(e); }
+  }
+
+  function endGame() {
+    running = false;
+    const win = score > botScore;
+    V.sfx(win ? 'win' : 'lose');
+    if (score > best) best = score;
+    V.reportScore(GAME, score);
+    V.clear(GAME);
+    showMsg((win ? V.t('youWin') : V.t('lose')) + '\n' + score + ' : ' + botScore, 4000);
+    setTimeout(() => start(false), 2800);
+  }
+
+  function saveNow() { V.save(GAME, { score: score, timeLeft: Math.ceil(timeLeft), best: best, ts: Date.now() }); if (score > 0) V.reportScore(GAME, score); }
+  window.addEventListener('beforeunload', saveNow);
+  addEventListener('message', e => { try { if (e.data && e.data.type === 'vy3d-request-exit') { saveNow(); V.quit(); } } catch (err) { } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) saveNow(); });
+})();
+</script>
+</body>
+</html>
