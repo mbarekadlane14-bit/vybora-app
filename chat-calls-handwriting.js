@@ -38,7 +38,12 @@
       end: 'End call', mute: 'Mute', unmute: 'Unmute', camOff: 'Stop camera', camOn: 'Start camera',
       callUnavailable: 'Calls need the Supabase signaling table (vy_call_signals). Setup required.',
       callFailed: 'Call failed', connected: 'Connected', ringing: 'Ringing…', callEnded: 'Call ended',
-      you: 'You', cancel: 'Cancel'
+      you: 'You', cancel: 'Cancel',
+      video: 'Send video', videoOnly: 'Please choose a video.', videoSent: 'Video sent',
+      themeTitle: 'Chat Theme', themeHint: 'Give each conversation its own atmosphere.', bubble: 'Bubble color',
+      chatBg: 'Chat background', apply: 'Apply', reset: 'Reset', preset: 'Presets',
+      classic: 'Classic', love: 'Love', night: 'Calm Night', ocean: 'Ocean Breeze', sunset: 'Sunset', crystal: 'Crystal',
+      themeApplied: 'Theme applied ✓', themeReset: 'Theme reset'
     },
     ar: {
       emoji: 'رموز', image: 'إرسال صورة', hand: 'اكتب بيدك', callAudio: 'مكالمة صوتية', callVideo: 'مكالمة فيديو',
@@ -57,7 +62,12 @@
       end: 'إنهاء المكالمة', mute: 'كتم', unmute: 'إلغاء الكتم', camOff: 'إيقاف الكاميرا', camOn: 'تشغيل الكاميرا',
       callUnavailable: 'تتطلب المكالمات جدول الإشارات في Supabase (vy_call_signals).',
       callFailed: 'فشلت المكالمة', connected: 'متصل', ringing: 'يرن…', callEnded: 'انتهت المكالمة',
-      you: 'أنت', cancel: 'إلغاء'
+      you: 'أنت', cancel: 'إلغاء',
+      video: 'إرسال فيديو', videoOnly: 'يرجى اختيار مقطع فيديو.', videoSent: 'تم إرسال الفيديو',
+      themeTitle: 'سمة الدردشة', themeHint: 'امنح كل محادثة أجواءها الخاصة.', bubble: 'لون الفقاعة',
+      chatBg: 'خلفية الدردشة', apply: 'تطبيق', reset: 'إعادة تعيين', preset: 'أنماط جاهزة',
+      classic: 'كلاسيكي', love: 'حب', night: 'ليلي هادئ', ocean: 'نسيم المحيط', sunset: 'الغروب', crystal: 'كريستال',
+      themeApplied: 'تم تطبيق السمة ✓', themeReset: 'تمت إعادة تعيين السمة'
     },
     fr: {
       emoji: 'Émoji', image: 'Envoyer une photo', hand: 'Écrire à la main', callAudio: 'Appel vocal', callVideo: 'Appel vidéo',
@@ -76,7 +86,12 @@
       end: 'Terminer', mute: 'Muet', unmute: 'Activer le micro', camOff: 'Couper la caméra', camOn: 'Activer la caméra',
       callUnavailable: 'Les appels nécessitent la table de signalisation Supabase (vy_call_signals).',
       callFailed: 'Échec de l’appel', connected: 'Connecté', ringing: 'Sonnerie…', callEnded: 'Appel terminé',
-      you: 'Vous', cancel: 'Annuler'
+      you: 'Vous', cancel: 'Annuler',
+      video: 'Envoyer une vidéo', videoOnly: 'Veuillez choisir une vidéo.', videoSent: 'Vidéo envoyée',
+      themeTitle: 'Thème de discussion', themeHint: 'Donnez à chaque conversation sa propre ambiance.', bubble: 'Couleur des bulles',
+      chatBg: 'Fond de discussion', apply: 'Appliquer', reset: 'Réinitialiser', preset: 'Préréglages',
+      classic: 'Classique', love: 'Amour', night: 'Nuit calme', ocean: 'Brise marine', sunset: 'Coucher de soleil', crystal: 'Cristal',
+      themeApplied: 'Thème appliqué ✓', themeReset: 'Thème réinitialisé'
     },
     tr: {
       emoji: 'Emoji', image: 'Fotoğraf gönder', hand: 'Elle yaz', callAudio: 'Sesli arama', callVideo: 'Görüntülü arama',
@@ -95,7 +110,12 @@
       end: 'Aramayı bitir', mute: 'Sessiz', unmute: 'Sesi aç', camOff: 'Kamerayı kapat', camOn: 'Kamerayı aç',
       callUnavailable: 'Aramalar Supabase sinyal tablosu gerektirir (vy_call_signals).',
       callFailed: 'Arama başarısız', connected: 'Bağlandı', ringing: 'Çalıyor…', callEnded: 'Arama sona erdi',
-      you: 'Sen', cancel: 'İptal'
+      you: 'Sen', cancel: 'İptal',
+      video: 'Video gönder', videoOnly: 'Lütfen bir video seçin.', videoSent: 'Video gönderildi',
+      themeTitle: 'Sohbet Teması', themeHint: 'Her sohbete kendi atmosferini verin.', bubble: 'Balon rengi',
+      chatBg: 'Sohbet arka planı', apply: 'Uygula', reset: 'Sıfırla', preset: 'Hazır ayarlar',
+      classic: 'Klasik', love: 'Aşk', night: 'Sakin Gece', ocean: 'Okyanus Esintisi', sunset: 'Gün batımı', crystal: 'Kristal',
+      themeApplied: 'Tema uygulandı ✓', themeReset: 'Tema sıfırlandı'
     }
   };
   const T = k => (TR[lang()] && TR[lang()][k]) || TR.en[k] || k;
@@ -144,6 +164,109 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Per-chat themes (Messenger-style, saved separately per chat)       */
+  /* ------------------------------------------------------------------ */
+  const themeKeyOf = conv => 'vybora_chat_theme_' + conv;
+  const THEMES = {
+    classic: { emoji: '💬', name: { en: 'Classic', ar: 'كلاسيكي', fr: 'Classique', tr: 'Klasik' }, in: 'var(--surface2)', inTxt: 'var(--text)', out: 'var(--accent)', outTxt: '#ffffff', bg: '' },
+    love: { emoji: '❤️', name: { en: 'Love', ar: 'حب', fr: 'Amour', tr: 'Aşk' }, in: '#ffffff', inTxt: '#8a1e46', out: '#ff4d8d', outTxt: '#ffffff', bg: 'linear-gradient(160deg,#ffe3ef,#ffd0e4 55%,#ffc0da)' },
+    night: { emoji: '🌙', name: { en: 'Calm Night', ar: 'ليلي هادئ', fr: 'Nuit calme', tr: 'Sakin Gece' }, in: '#1d2547', inTxt: '#e7ecff', out: '#3b5bdb', outTxt: '#ffffff', bg: 'linear-gradient(160deg,#0b1030,#0a1a3a 60%,#050716)' },
+    ocean: { emoji: '🌊', name: { en: 'Ocean Breeze', ar: 'نسيم المحيط', fr: 'Brise marine', tr: 'Okyanus Esintisi' }, in: '#e8f7ff', inTxt: '#08415c', out: '#1e6fa8', outTxt: '#ffffff', bg: 'linear-gradient(160deg,#0a3d62,#1e6fa8 55%,#7fe0ff)' },
+    sunset: { emoji: '🌅', name: { en: 'Sunset', ar: 'الغروب', fr: 'Coucher de soleil', tr: 'Gün batımı' }, in: '#fff3e0', inTxt: '#7a2e0e', out: '#ff5e62', outTxt: '#ffffff', bg: 'linear-gradient(160deg,#ff9966,#ff5e62 60%,#c04848)' },
+    crystal: { emoji: '💎', name: { en: 'Crystal', ar: 'كريستال', fr: 'Cristal', tr: 'Kristal' }, in: 'rgba(255,255,255,.86)', inTxt: '#243b6b', out: 'linear-gradient(135deg,#7f9cff,#c07dff)', outTxt: '#ffffff', bg: 'linear-gradient(160deg,#e8f4ff,#cfe9ff 50%,#e7d9ff)' }
+  };
+  const THEME_ORDER = ['classic', 'love', 'night', 'ocean', 'sunset', 'crystal'];
+  const themeName = k => { const t = THEMES[k]; return (t && (t.name[lang()] || t.name.en)) || k; };
+  const hex = s => (typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test(s)) ? s : '';
+
+  function themeGet(conv) {
+    if (!conv) return null;
+    try { return JSON.parse(localStorage.getItem(themeKeyOf(conv)) || 'null'); } catch { return null; }
+  }
+  function themeSave(conv, val) {
+    if (!conv) return;
+    try {
+      const isDefault = !val || ((val.preset || 'classic') === 'classic' && !val.out && !val.bg);
+      if (isDefault) localStorage.removeItem(themeKeyOf(conv));
+      else localStorage.setItem(themeKeyOf(conv), JSON.stringify(val));
+    } catch { }
+  }
+  // Resolve a saved theme into concrete CSS values. Classic with no overrides = default look.
+  function themeResolve(saved) {
+    if (!saved) return null;
+    const key = saved.preset || 'classic';
+    const p = THEMES[key] || THEMES.classic;
+    if (key === 'classic' && !saved.out && !saved.bg) return null;
+    return { in: p.in, inTxt: p.inTxt, out: saved.out || p.out, outTxt: p.outTxt, bg: saved.bg || p.bg };
+  }
+  function applyChatTheme() {
+    const box = $('chatMessages'); if (!box) return;
+    const r = themeResolve(themeGet(BR.state.activeChat));
+    if (!r) {
+      box.removeAttribute('data-vy-theme');
+      ['--vy-bub-in', '--vy-bub-in-txt', '--vy-bub-out', '--vy-bub-out-txt', '--vy-chat-bg'].forEach(v => box.style.removeProperty(v));
+      return;
+    }
+    box.setAttribute('data-vy-theme', '1');
+    box.style.setProperty('--vy-bub-in', r.in || 'var(--surface2)');
+    box.style.setProperty('--vy-bub-in-txt', r.inTxt || 'var(--text)');
+    box.style.setProperty('--vy-bub-out', r.out || 'var(--accent)');
+    box.style.setProperty('--vy-bub-out-txt', r.outTxt || '#ffffff');
+    if (r.bg) box.style.setProperty('--vy-chat-bg', r.bg); else box.style.removeProperty('--vy-chat-bg');
+  }
+
+  function openThemePicker() {
+    const conv = BR.state.activeChat;
+    if (!conv) { BR.toast(T('needChat')); return; }
+    let work = Object.assign({}, themeGet(conv) || {});
+    BR.modal(`<div class="modal-head"><h3>🎨 ${esc(T('themeTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+      <p class="small muted" style="margin-top:-6px">${esc(T('themeHint'))}</p>
+      <div class="small muted" style="margin-top:8px">${esc(T('preset'))}</div>
+      <div class="vy-theme-grid" id="vyThemeGrid"></div>
+      <div class="vy-theme-custom">
+        <div class="field" style="flex:1;margin:0"><label>${esc(T('bubble'))}</label><input type="color" id="vyThemeOut"></div>
+        <div class="field" style="flex:1;margin:0"><label>${esc(T('chatBg'))}</label><input type="color" id="vyThemeBg"></div>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn ghost" id="vyThemeReset">${esc(T('reset'))}</button><button type="button" class="btn" id="vyThemeApply">${esc(T('apply'))}</button></div>`);
+
+    const grid = $('vyThemeGrid');
+    const outInput = $('vyThemeOut'), bgInput = $('vyThemeBg');
+    const seedColors = () => {
+      const t = THEMES[work.preset || 'classic'];
+      outInput.value = hex(work.out) || hex(t && t.out) || '#7257e8';
+      bgInput.value = hex(work.bg) || hex(t && t.bg) || '#ffffff';
+    };
+    const render = () => {
+      grid.innerHTML = THEME_ORDER.map(k => {
+        const t = THEMES[k];
+        const on = (work.preset || 'classic') === k;
+        const cOut = hex(t.out) || 'var(--accent)';
+        const cBg = hex(t.bg) || 'var(--surface2)';
+        return `<button type="button" class="vy-theme-card${on ? ' active' : ''}" data-k="${k}">
+          <span class="vy-theme-emoji">${t.emoji}</span>
+          <span class="vy-theme-name">${esc(themeName(k))}</span>
+          <span class="vy-theme-mini"><i style="background:${cOut}"></i><i style="background:${cBg}"></i></span>
+        </button>`;
+      }).join('');
+      grid.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+        work.preset = b.dataset.k;
+        work.out = ''; work.bg = '';
+        seedColors();
+        themeSave(conv, work);
+        applyChatTheme();
+        render();
+      });
+    };
+    const commit = () => { themeSave(conv, work); applyChatTheme(); };
+    outInput.oninput = () => { work.out = outInput.value; commit(); };
+    bgInput.oninput = () => { work.bg = bgInput.value; commit(); };
+    $('vyThemeReset').onclick = () => { work = {}; themeSave(conv, null); applyChatTheme(); seedColors(); render(); BR.toast(T('themeReset')); };
+    $('vyThemeApply').onclick = () => { themeSave(conv, work); applyChatTheme(); BR.closeModal(); BR.toast(T('themeApplied')); };
+    seedColors();
+    render();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Styles                                                             */
   /* ------------------------------------------------------------------ */
   function injectStyles() {
@@ -179,6 +302,20 @@
     .vy-call-status{text-align:center;font-weight:800;color:var(--muted)}
     .vy-chat-settings .vy-chat-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
     .vy-chat-settings .vy-chat-row .btn{font-size:12px;padding:8px 12px}
+    .bubble .vy-msg-video{max-width:190px;max-height:190px;border-radius:12px;display:block;margin-top:4px;background:#000}
+    /* per-chat theme picker */
+    .vy-theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+    .vy-theme-card{display:grid;gap:4px;justify-items:center;padding:10px 6px;border-radius:14px;border:2px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer}
+    .vy-theme-card.active{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+    .vy-theme-emoji{font-size:22px;line-height:1}
+    .vy-theme-name{font-size:11px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .vy-theme-mini{display:flex;gap:4px}
+    .vy-theme-mini i{width:15px;height:15px;border-radius:50%;display:block;border:1px solid var(--line)}
+    .vy-theme-custom{display:flex;gap:10px;margin-top:12px}
+    .vy-theme-custom input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;background:transparent;padding:2px}
+    #chatMessages[data-vy-theme="1"]{background:var(--vy-chat-bg,transparent)}
+    #chatMessages[data-vy-theme="1"] .bubble{background:var(--vy-bub-in,var(--surface2));color:var(--vy-bub-in-txt,var(--text));transition:background .3s ease,color .3s ease}
+    #chatMessages[data-vy-theme="1"] .bubble.mine{background:var(--vy-bub-out,var(--accent));color:var(--vy-bub-out-txt,#fff)}
     `;
     document.head.append(st);
   }
@@ -206,8 +343,10 @@
     const type = m.message_type || 'text';
     const text = m.content || m.body || '';
     let inner = '';
-    if (type === 'image' || (m.media_url && /\.(png|jpe?g|webp|gif)/i.test(m.media_url))) {
+    if (type === 'image' || (!type && m.media_url && /\.(png|jpe?g|webp|gif)/i.test(m.media_url))) {
       inner = `<img class="vy-msg-img" src="${esc(m.media_url)}" alt="" loading="lazy">${text ? '<div>' + esc(text) + '</div>' : ''}`;
+    } else if (type === 'video' || (type !== 'audio' && m.media_url && /\.(mp4|m4v|mov|webm|ogv)/i.test(m.media_url))) {
+      inner = `<video class="vy-msg-video" src="${esc(m.media_url)}" controls playsinline preload="metadata"></video>${text ? '<div>' + esc(text) + '</div>' : ''}`;
     } else if (type === 'audio' || (m.media_url && /\.(webm|ogg|mp3|m4a|wav)/i.test(m.media_url))) {
       inner = `<audio controls src="${esc(m.media_url)}"></audio>`;
     } else if (type === 'stroke' || (m.body && /"strokes"/.test(String(m.body)))) {
@@ -227,6 +366,7 @@
     try {
       const rows = await api(`/rest/v1/messages?conversation_id=eq.${encodeURIComponent(conv)}&select=*&order=created_at.asc&limit=100`);
       box.innerHTML = rows.map(bubbleHTML).join('') || `<div class="small muted">${esc(T('headTitle'))}</div>`;
+      applyChatTheme();
       box.scrollTop = box.scrollHeight;
     } catch (e) {
       box.innerHTML = `<div class="small muted">${esc(e.message)}</div>`;
@@ -271,6 +411,16 @@
       const url = await up(file, 'chat');
       await postMessage({ message_type: 'image', body: '', media_url: url });
       BR.toast(T('sent'));
+    } catch (e) { BR.toast(e.message); }
+  }
+  async function sendVideo(file) {
+    if (!file) return;
+    if (!file.type.startsWith('video/')) { BR.toast(T('videoOnly')); return; }
+    try {
+      BR.toast(T('uploading'));
+      const url = await up(file, 'chat');
+      await postMessage({ message_type: 'video', body: '', media_url: url });
+      BR.toast(T('videoSent'));
     } catch (e) { BR.toast(e.message); }
   }
 
@@ -394,18 +544,24 @@
 
     const file = document.createElement('input');
     file.type = 'file'; file.accept = 'image/*'; file.id = 'vyChatImageInput'; file.className = 'hidden';
+    const vfile = document.createElement('input');
+    vfile.type = 'file'; vfile.accept = 'video/*'; vfile.id = 'vyChatVideoInput'; vfile.className = 'hidden';
     const extra = document.createElement('div');
     extra.className = 'vy-chat-extra';
     extra.innerHTML = `<button type="button" class="iconbtn" id="vyEmojiBtn" title="${esc(T('emoji'))}">😊</button>
       <button type="button" class="iconbtn" id="vyChatImgBtn" title="${esc(T('image'))}">📷</button>
+      <button type="button" class="iconbtn" id="vyChatVideoBtn" title="${esc(T('video'))}">🎬</button>
       <button type="button" class="iconbtn" id="vyChatHandBtn" title="${esc(T('hand'))}">✍️</button>`;
     compose.insertBefore(file, compose.firstChild);
+    compose.insertBefore(vfile, compose.firstChild);
     compose.insertBefore(extra, compose.firstChild);
 
     $('vyEmojiBtn').onclick = emojiPop;
     $('vyChatImgBtn').onclick = () => file.click();
+    $('vyChatVideoBtn').onclick = () => vfile.click();
     $('vyChatHandBtn').onclick = openHandwriting;
     file.onchange = () => { const f = file.files && file.files[0]; file.value = ''; if (f) sendImage(f); };
+    vfile.onchange = () => { const f = vfile.files && vfile.files[0]; vfile.value = ''; if (f) sendVideo(f); };
 
     // Rebind the send button so media messages render correctly.
     const sendBtn = $('sendMessage');
@@ -413,18 +569,21 @@
     const input = $('chatInput');
     if (input) input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); } };
 
-    // Call buttons in the chat header.
+    // Call + chat-theme buttons in the chat header.
     const head = view.querySelector('.panel');
     if (head && !head.querySelector('.vy-call-btns')) {
       const wrap = document.createElement('div');
       wrap.className = 'vy-call-btns';
-      wrap.innerHTML = `<button type="button" class="iconbtn" id="vyCallAudio" title="${esc(T('callAudio'))}">📞</button>
+      wrap.innerHTML = `<button type="button" class="iconbtn" id="vyChatThemeBtn" title="${esc(T('themeTitle'))}">🎨</button>
+        <button type="button" class="iconbtn" id="vyCallAudio" title="${esc(T('callAudio'))}">📞</button>
         <button type="button" class="iconbtn" id="vyCallVideo" title="${esc(T('callVideo'))}">🎥</button>`;
       head.append(wrap);
+      $('vyChatThemeBtn').onclick = openThemePicker;
       $('vyCallAudio').onclick = () => startCall('audio');
       $('vyCallVideo').onclick = () => startCall('video');
     }
     watchMessages();
+    applyChatTheme();
   }
 
   /* ------------------------------------------------------------------ */
@@ -692,7 +851,7 @@
     bridge.navigate = function (...args) {
       base.apply(null, args);
       const page = bridge.state.page;
-      if (page === 'messages') { setTimeout(() => { enhanceCompose(); renderMessages(); }, 120); }
+      if (page === 'messages') { setTimeout(() => { enhanceCompose(); renderMessages(); applyChatTheme(); }, 120); }
       if (page === 'settings') settingsCard();
     };
 
@@ -701,7 +860,7 @@
     setInterval(checkIncoming, 5000);
   }
 
-  window.VYBORA_CHAT = { install, prefs, setPrefs, playVySound };
+  window.VYBORA_CHAT = { install, prefs, setPrefs, playVySound, openThemePicker, applyChatTheme };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

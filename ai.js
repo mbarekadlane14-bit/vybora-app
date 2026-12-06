@@ -34,7 +34,12 @@
       cam: 'Attach an image', mic: 'Speak', listening: 'Listening… tap to stop',
       speechUnsupported: 'Voice-to-text is not supported in this browser.', micDenied: 'Microphone permission denied or unavailable.',
       imageOnly: 'Please choose an image.', reading: 'Reading image…', describe: 'Describe this image',
-      aiError: 'Unable to get an AI reply', attach: 'Attached image'
+      aiError: 'Unable to get an AI reply', attach: 'Attached image',
+      attachFile: 'Attach a file', docAttached: 'Attached file', remove: 'Remove', readingDoc: 'Reading file…',
+      docUnsupportedShort: 'Unsupported file type', postTitle: 'Suggested post', read: 'Read', edit: 'Edit',
+      copy: 'Copy', publish: 'Publish directly', back: 'Back', copied: 'Copied', published: 'Published ✓',
+      publishFail: 'Publish failed', noLogin: 'Please sign in first', quickPost: 'Draft a post',
+      topic: 'What is the post about?', generating: 'Writing…', publishTo: 'Publishing…'
     },
     ar: {
       ai: 'مساعد VYBORA', openAi: 'افتح مساعد VYBORA', menuTitle: 'خيارات المساعد الذكي', close: 'إغلاق',
@@ -47,7 +52,12 @@
       cam: 'إرفاق صورة', mic: 'تحدّث', listening: 'جارٍ الاستماع… اضغط للإيقاف',
       speechUnsupported: 'تحويل الصوت إلى نص غير مدعوم في هذا المتصفح.', micDenied: 'تم رفض إذن الميكروفون أو غير متاح.',
       imageOnly: 'يرجى اختيار صورة.', reading: 'جارٍ قراءة الصورة…', describe: 'صِف هذه الصورة',
-      aiError: 'تعذر الحصول على رد من الذكاء الاصطناعي', attach: 'صورة مرفقة'
+      aiError: 'تعذر الحصول على رد من الذكاء الاصطناعي', attach: 'صورة مرفقة',
+      attachFile: 'إرفاق ملف', docAttached: 'ملف مُرفق', remove: 'إزالة', readingDoc: 'جارٍ قراءة الملف…',
+      docUnsupportedShort: 'نوع ملف غير مدعوم', postTitle: 'منشور مقترح', read: 'قراءة', edit: 'تعديل',
+      copy: 'نسخ', publish: 'نشر مباشر', back: 'رجوع', copied: 'تم النسخ', published: 'تم النشر ✓',
+      publishFail: 'فشل النشر', noLogin: 'يرجى تسجيل الدخول أولاً', quickPost: 'صياغة منشور',
+      topic: 'عن ماذا يتحدث المنشور؟', generating: 'جارٍ الكتابة…', publishTo: 'جارٍ النشر…'
     },
     fr: {
       ai: 'VYBORA AI', openAi: 'Ouvrir VYBORA AI', menuTitle: 'Options de l’assistant', close: 'Fermer',
@@ -60,7 +70,12 @@
       cam: 'Joindre une image', mic: 'Parler', listening: 'Écoute… toucher pour arrêter',
       speechUnsupported: 'La dictée vocale n’est pas prise en charge par ce navigateur.', micDenied: 'Accès au microphone refusé ou indisponible.',
       imageOnly: 'Veuillez choisir une image.', reading: 'Lecture de l’image…', describe: 'Décris cette image',
-      aiError: 'Impossible d’obtenir une réponse IA', attach: 'Image jointe'
+      aiError: 'Impossible d’obtenir une réponse IA', attach: 'Image jointe',
+      attachFile: 'Joindre un fichier', docAttached: 'Fichier joint', remove: 'Retirer', readingDoc: 'Lecture du fichier…',
+      docUnsupportedShort: 'Type de fichier non pris en charge', postTitle: 'Publication suggérée', read: 'Lire', edit: 'Modifier',
+      copy: 'Copier', publish: 'Publier directement', back: 'Retour', copied: 'Copié', published: 'Publié ✓',
+      publishFail: 'Échec de la publication', noLogin: 'Veuillez vous connecter', quickPost: 'Rédiger une publication',
+      topic: 'De quoi parle la publication ?', generating: 'Rédaction…', publishTo: 'Publication…'
     },
     tr: {
       ai: 'VYBORA AI', openAi: 'VYBORA AI’ı aç', menuTitle: 'Asistan seçenekleri', close: 'Kapat',
@@ -73,7 +88,12 @@
       cam: 'Resim ekle', mic: 'Konuş', listening: 'Dinliyor… durdurmak için dokun',
       speechUnsupported: 'Sesli yazma bu tarayıcıda desteklenmiyor.', micDenied: 'Mikrofon izni reddedildi veya kullanılamıyor.',
       imageOnly: 'Lütfen bir resim seçin.', reading: 'Resim okunuyor…', describe: 'Bu resmi açıkla',
-      aiError: 'Yapay zekâ yanıtı alınamadı', attach: 'Ekli resim'
+      aiError: 'Yapay zekâ yanıtı alınamadı', attach: 'Ekli resim',
+      attachFile: 'Dosya ekle', docAttached: 'Ekli dosya', remove: 'Kaldır', readingDoc: 'Dosya okunuyor…',
+      docUnsupportedShort: 'Desteklenmeyen dosya türü', postTitle: 'Önerilen gönderi', read: 'Oku', edit: 'Düzenle',
+      copy: 'Kopyala', publish: 'Doğrudan paylaş', back: 'Geri', copied: 'Kopyalandı', published: 'Paylaşıldı ✓',
+      publishFail: 'Paylaşım başarısız', noLogin: 'Lütfen önce giriş yapın', quickPost: 'Gönderi yaz',
+      topic: 'Gönderi ne hakkında?', generating: 'Yazılıyor…', publishTo: 'Paylaşılıyor…'
     }
   };
   const T = k => (UI[lang()] && UI[lang()][k]) || UI.en[k] || k;
@@ -122,6 +142,28 @@
     .bubble img.vy-ai-attach{max-width:180px;max-height:180px;border-radius:12px;display:block;margin-top:6px}
     .vy-ai-settings .vy-ai-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
     .vy-ai-settings .vy-ai-row .btn{font-size:12px;padding:8px 12px}
+    /* composer layout (mobile-safe send button) */
+    #aiPage .chat-compose{flex-wrap:nowrap;align-items:center;gap:6px}
+    #aiPage .chat-compose input{flex:1 1 auto;min-width:0}
+    #aiPage .chat-compose>.btn{flex:0 0 auto}
+    #aiPage .vy-ai-compose-extra{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+    #aiPage .chat-compose .iconbtn{width:38px;height:38px;flex:0 0 auto}
+    @media(max-width:560px){#aiPage .chat-compose{gap:4px;padding:8px}#aiPage .chat-compose .iconbtn{width:33px;height:33px}#aiPage .vy-ai-compose-extra{gap:4px}#aiPage .chat-compose>.btn{padding:11px 12px}}
+    /* attachment previews */
+    .vy-ai-preview.file .vy-ai-docico{width:54px;height:54px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-size:24px;background:var(--surface2)}
+    .vy-ai-preview .vy-ai-pvname{font-weight:800;font-size:12px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    /* quick post chip */
+    .vy-ai-quick{display:flex;gap:8px;padding:2px 2px 0}
+    .vy-ai-quick button{background:transparent;border:1px dashed rgba(var(--accent-rgb),.5);color:var(--accent);font-weight:800;font-size:12px;padding:7px 12px;border-radius:999px}
+    /* standalone AI post page */
+    #vyPostPage{position:fixed;inset:0;z-index:160;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+    #vyPostPage .vy-pp-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+    #vyPostPage .vy-pp-head h3{margin:0;flex:1;font-size:16px}
+    #vyPostPage .vy-pp-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:auto;max-width:760px;width:100%;margin:0 auto}
+    #vyPostPage textarea{flex:1;min-height:220px;width:100%;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);padding:16px;font-size:16px;line-height:1.7;outline:0;resize:vertical;unicode-bidi:plaintext}
+    #vyPostPage .vy-pp-actions{display:flex;gap:8px;flex-wrap:wrap}
+    #vyPostPage .vy-pp-actions .btn{flex:1 1 auto;min-width:110px}
+    #vyPostPage .vy-pp-actions .btn.reading{background:var(--danger)}
     @media(max-width:900px){#vxAiMascot{right:10px;bottom:85px;width:72px}#vxAiMascot .vx-mascot-stage{width:72px;height:72px}#vxAiMascot svg{width:62px;height:62px}#vxAiMascot .vx-ai-bubble{bottom:74px}}
     `;
     document.head.append(st);
@@ -394,7 +436,41 @@
   /* AI chat: image (vision) + voice-to-text                            */
   /* ------------------------------------------------------------------ */
   let pendingImage = ''; // data URL
+  let pendingDoc = null;  // { name, mime, data }
   let recognition = null, listening = false;
+
+  const DOC_ACCEPT = 'application/pdf,.doc,.docx,.txt,.md,.csv,.json,.xml,.log,.html,.js,.ts,.css,.yml,.yaml,application/json,text/*';
+
+  function readFileAsDataURL(f) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ''));
+      r.onerror = () => rej(new Error('read'));
+      r.readAsDataURL(f);
+    });
+  }
+
+  function renderAiPreview() {
+    const pv = $('vyAiImagePreview');
+    if (!pv) return;
+    if (!pendingImage && !pendingDoc) { pv.className = 'vy-ai-preview hidden'; pv.innerHTML = ''; return; }
+    pv.classList.remove('hidden');
+    if (pendingImage) {
+      pv.className = 'vy-ai-preview';
+      pv.innerHTML = `<img src="${esc(pendingImage)}" alt=""><span class="small muted">${esc(T('attach'))}</span><button type="button" id="vyAiImgClear" aria-label="${esc(T('remove'))}">✕</button>`;
+    } else {
+      pv.className = 'vy-ai-preview file';
+      pv.innerHTML = `<span class="vy-ai-docico">📄</span><span class="vy-ai-pvname" dir="auto">${esc(pendingDoc.name)}</span><button type="button" id="vyAiImgClear" aria-label="${esc(T('remove'))}">✕</button>`;
+    }
+    $('vyAiImgClear').onclick = clearAiAttachment;
+  }
+
+  function clearAiAttachment() {
+    pendingImage = ''; pendingDoc = null;
+    const f = $('vyAiImageInput'); if (f) f.value = '';
+    const d = $('vyAiDocInput'); if (d) d.value = '';
+    renderAiPreview();
+  }
 
   function enhanceAiChat() {
     const page = $('aiPage');
@@ -404,35 +480,46 @@
 
     const file = document.createElement('input');
     file.type = 'file'; file.id = 'vyAiImageInput'; file.accept = 'image/*'; file.className = 'hidden';
+    const doc = document.createElement('input');
+    doc.type = 'file'; doc.id = 'vyAiDocInput'; doc.accept = DOC_ACCEPT; doc.className = 'hidden';
     const cam = document.createElement('button');
     cam.type = 'button'; cam.id = 'vyAiCam'; cam.className = 'iconbtn'; cam.title = T('cam'); cam.textContent = '📷';
+    const docBtn = document.createElement('button');
+    docBtn.type = 'button'; docBtn.id = 'vyAiDoc'; docBtn.className = 'iconbtn'; docBtn.title = T('attachFile'); docBtn.textContent = '📎';
     const mic = document.createElement('button');
     mic.type = 'button'; mic.id = 'vyAiMic'; mic.className = 'iconbtn'; mic.title = T('mic'); mic.textContent = '🎙️';
     const wrap = document.createElement('div');
     wrap.className = 'vy-ai-compose-extra';
-    wrap.append(cam, mic);
+    wrap.append(cam, docBtn, mic);
 
     const preview = document.createElement('div');
     preview.id = 'vyAiImagePreview'; preview.className = 'vy-ai-preview hidden';
 
     const ask = $('askAI');
     compose.insertBefore(file, ask || null);
+    compose.insertBefore(doc, ask || null);
     compose.insertBefore(wrap, ask || null);
     compose.parentElement.insertBefore(preview, compose);
 
     cam.onclick = () => file.click();
+    docBtn.onclick = () => doc.click();
+
     file.onchange = () => {
       const f = file.files && file.files[0];
       if (!f) return;
       if (!f.type.startsWith('image/')) { toast(T('imageOnly')); return; }
-      const r = new FileReader();
-      r.onload = () => {
-        pendingImage = String(r.result || '');
-        preview.innerHTML = `<img src="${esc(pendingImage)}" alt=""><span class="small muted">${esc(T('attach'))}</span><button type="button" id="vyAiImgClear" aria-label="remove">✕</button>`;
-        preview.classList.remove('hidden');
-        $('vyAiImgClear').onclick = () => { pendingImage = ''; file.value = ''; preview.classList.add('hidden'); preview.innerHTML = ''; };
-      };
-      r.readAsDataURL(f);
+      readFileAsDataURL(f)
+        .then(url => { pendingDoc = null; pendingImage = url; renderAiPreview(); })
+        .catch(() => toast(T('aiError')));
+    };
+    doc.onchange = async () => {
+      const f = doc.files && doc.files[0];
+      if (!f) return;
+      try {
+        const data = await readFileAsDataURL(f);
+        pendingImage = ''; pendingDoc = { name: f.name || 'document', mime: f.type || '', data };
+        renderAiPreview();
+      } catch { toast(T('aiError')); }
     };
 
     mic.onclick = toggleSpeech;
@@ -440,6 +527,16 @@
     const input = $('aiInput');
     if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAi(); } });
     if (ask) ask.onclick = sendAi;
+
+    // Quick "draft a post" entry point on the AI page.
+    const head = page.querySelector('.page-head');
+    if (head && !$('vyAiQuick')) {
+      const row = document.createElement('div');
+      row.className = 'vy-ai-quick'; row.id = 'vyAiQuick';
+      row.innerHTML = `<button type="button" id="vyAiQuickPost">✍️ ${esc(T('quickPost'))}</button>`;
+      head.after(row);
+      $('vyAiQuickPost').onclick = quickPost;
+    }
   }
 
   function speechLang() {
@@ -472,36 +569,175 @@
     } catch { toast(T('speechUnsupported')); }
   }
 
+  function isPostRequest(text) {
+    const t = String(text || '');
+    if (!t) return false;
+    if (/(منشور|بوست|انش[رR]|اكتب .*(منشور|بوست))/.test(t)) return true;
+    if (/(paylaş|gönderi)/i.test(t)) return true;
+    if (/(rédig|écri|propos)[^.\n]*\b(post|publication|légende|statut)\b/i.test(t)) return true;
+    if (/\b(write|draft|compose|create|suggest|generate|make)\b[^.\n]{0,40}\b(post|status|caption|update|publication)\b/i.test(t)) return true;
+    return false;
+  }
+
+  function stripFiller(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return s;
+    if (/^["“«'].*["”»']$/.test(s) && s.length > 2) s = s.slice(1, -1).trim();
+    const filler = /^(here('|’| i)?s?|sure|of course|certainly|absolutely|i'?d be happy|i can help|this is|voici|bien s[ûu]r|hasta|claro|por supuesto|elbette|tabii|işte|إليك|تفضل|بالتأكيد|بالطبع|هذا|هذه)/i;
+    const lines = s.split('\n');
+    while (lines.length && filler.test(lines[0].trim())) lines.shift();
+    if (lines.length) lines[0] = lines[0].replace(/^\s*(post|publication|caption|منشور|بوست|gönderi)\s*[:：\-–]\s*/i, '');
+    return lines.join('\n').trim();
+  }
+
   async function sendAi() {
     const input = $('aiInput'), box = $('aiMessages'), btn = $('askAI');
     if (!input || !box) return;
     const text = input.value.trim();
-    if (!text && !pendingImage) return;
+    if (!text && !pendingImage && !pendingDoc) return;
     const image = pendingImage;
+    const docFile = pendingDoc;
+    const wantPost = !image && !docFile && isPostRequest(text);
     const shownText = text || T('describe');
-    box.insertAdjacentHTML('beforeend', `<div class="bubble mine" dir="auto">${esc(shownText)}${image ? `<img class="vy-ai-attach" src="${esc(image)}" alt="">` : ''}</div>`);
+    box.insertAdjacentHTML('beforeend', `<div class="bubble mine" dir="auto">${esc(shownText)}${image ? `<img class="vy-ai-attach" src="${esc(image)}" alt="">` : ''}${docFile ? `<div class="small">📄 ${esc(docFile.name)}</div>` : ''}</div>`);
     input.value = '';
-    pendingImage = '';
-    const pv = $('vyAiImagePreview'); if (pv) { pv.classList.add('hidden'); pv.innerHTML = ''; }
-    const f = $('vyAiImageInput'); if (f) f.value = '';
+    clearAiAttachment();
     if (btn) btn.disabled = true;
     box.scrollTop = box.scrollHeight;
     try {
+      const payload = {
+        message: text || (docFile ? 'Analyze this document.' : 'Describe this image.'),
+        language: (BR.state && BR.state.lang) || lang()
+      };
+      if (image) payload.image = image;
+      if (docFile) payload.file = { name: docFile.name, mime: docFile.mime, data: docFile.data };
+      if (wantPost) payload.mode = 'post';
       const r = await fetch('/api/ai', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text || 'Describe this image.', language: (BR.state && BR.state.lang) || lang(), image: image || undefined })
+        body: JSON.stringify(payload)
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || d.message || ('AI HTTP ' + r.status));
       const ans = d.reply || d.output || d.message;
       if (!ans) throw new Error(T('aiError'));
-      box.insertAdjacentHTML('beforeend', `<div class="bubble" dir="auto" style="unicode-bidi:plaintext;text-align:start">${esc(ans)}</div>`);
+      if (wantPost) openPostPage(stripFiller(ans));
+      else box.insertAdjacentHTML('beforeend', `<div class="bubble" dir="auto" style="unicode-bidi:plaintext;text-align:start">${esc(ans)}</div>`);
     } catch (e) {
       box.insertAdjacentHTML('beforeend', `<div class="bubble" dir="auto">${esc(T('aiError'))}: ${esc(e.message)}</div>`);
     } finally {
       if (btn) btn.disabled = false;
       box.scrollTop = box.scrollHeight;
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Standalone AI post suggestion page (raw post text only)            */
+  /* ------------------------------------------------------------------ */
+  function openPostPage(rawText) {
+    if ($('vyPostPage')) $('vyPostPage').remove();
+    speakStop();
+    const overlay = document.createElement('div');
+    overlay.id = 'vyPostPage';
+    overlay.innerHTML = `<div class="vy-pp-head"><button type="button" class="iconbtn" id="vyPpBack" aria-label="${esc(T('back'))}">←</button><h3>✍️ ${esc(T('postTitle'))}</h3></div>
+      <div class="vy-pp-body">
+        <textarea id="vyPostText" dir="auto" spellcheck="false"></textarea>
+        <div class="vy-pp-actions">
+          <button type="button" class="btn secondary" id="vyPpRead">🔊 ${esc(T('read'))}</button>
+          <button type="button" class="btn secondary" id="vyPpEdit">✎ ${esc(T('edit'))}</button>
+          <button type="button" class="btn secondary" id="vyPpCopy">⧉ ${esc(T('copy'))}</button>
+          <button type="button" class="btn" id="vyPpPublish">📤 ${esc(T('publish'))}</button>
+          <button type="button" class="btn ghost" id="vyPpBack2">${esc(T('back'))}</button>
+        </div>
+      </div>`;
+    document.body.append(overlay);
+    const ta = $('vyPostText');
+    ta.value = rawText || '';
+
+    const close = () => { speakStop(); overlay.remove(); };
+    $('vyPpBack').onclick = close;
+    $('vyPpBack2').onclick = close;
+
+    $('vyPpRead').onclick = () => {
+      const readBtn = $('vyPpRead');
+      if (speaking) { speakStop(); readBtn.classList.remove('reading'); readBtn.innerHTML = '🔊 ' + esc(T('read')); return; }
+      speakText(ta.value);
+      readBtn.classList.add('reading'); readBtn.innerHTML = '⏹';
+    };
+    $('vyPpEdit').onclick = () => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); };
+    $('vyPpCopy').onclick = async () => {
+      const val = ta.value;
+      try { await navigator.clipboard.writeText(val); toast(T('copied')); }
+      catch { try { ta.select(); document.execCommand('copy'); toast(T('copied')); } catch { toast(T('publishFail')); } }
+    };
+    $('vyPpPublish').onclick = () => publishPost(ta.value, overlay);
+  }
+
+  function publishPost(content, overlay) {
+    const text = String(content || '').trim();
+    const user = BR.state && BR.state.user;
+    if (!user) { toast(T('noLogin')); return; }
+    if (!text) return;
+    const btn = $('vyPpPublish');
+    if (btn) { btn.disabled = true; btn.innerHTML = '📤 ' + esc(T('publishTo')); }
+    BR.api('/rest/v1/posts', {
+      method: 'POST', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ user_id: user.id, content: text, privacy: 'public' })
+    }).then(() => {
+      toast(T('published'));
+      try { overlay.remove(); } catch { }
+      try { BR.navigate('home'); } catch { }
+    }).catch(e => {
+      if (btn) { btn.disabled = false; btn.innerHTML = '📤 ' + esc(T('publish')); }
+      toast(T('publishFail') + ': ' + (e && e.message ? e.message : ''));
+    });
+  }
+
+  function quickPost() {
+    BR.modal(`<div class="modal-head"><h3>✍️ ${esc(T('quickPost'))}</h3><button type="button" class="iconbtn" onclick="closeModal()">×</button></div>
+      <div class="field"><label>${esc(T('topic'))}</label><textarea id="vyAiTopic" dir="auto"></textarea></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" onclick="closeModal()">${esc(T('close'))}</button><button type="button" class="btn" id="vyAiTopicGo">${esc(T('quickPost'))}</button></div>`);
+    $('vyAiTopicGo').onclick = async () => {
+      const topic = ($('vyAiTopic').value || '').trim();
+      if (!topic) return;
+      const go = $('vyAiTopicGo');
+      go.disabled = true; go.textContent = T('generating');
+      try {
+        const r = await fetch('/api/ai', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Write a social post about: ' + topic, language: (BR.state && BR.state.lang) || lang(), mode: 'post' })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || d.message || ('AI HTTP ' + r.status));
+        const ans = d.reply || d.output || d.message;
+        if (!ans) throw new Error(T('aiError'));
+        BR.closeModal();
+        openPostPage(stripFiller(ans));
+      } catch (e) {
+        toast(T('aiError') + ': ' + e.message);
+      } finally {
+        go.disabled = false; go.textContent = T('quickPost');
+      }
+    };
+    setTimeout(() => { const t = $('vyAiTopic'); if (t) t.focus(); }, 50);
+  }
+
+  let speaking = false;
+  function speakText(text) {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth || !text) return;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = speechLang();
+      u.onend = () => { speaking = false; };
+      u.onerror = () => { speaking = false; };
+      speaking = true;
+      synth.speak(u);
+    } catch { speaking = false; }
+  }
+  function speakStop() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch { }
+    speaking = false;
   }
 
   /* ------------------------------------------------------------------ */
@@ -526,6 +762,10 @@
       const s = $('vxAiMascot'); if (s) { const lbl = s.querySelector('.vx-mascot-label'); if (lbl) lbl.textContent = T('ai'); s.setAttribute('aria-label', T('openAi')); }
       const cam = $('vyAiCam'); if (cam) cam.title = T('cam');
       const mic = $('vyAiMic'); if (mic) mic.title = T('mic');
+      const dbtn = $('vyAiDoc'); if (dbtn) dbtn.title = T('attachFile');
+      const q = $('vyAiQuickPost'); if (q) q.textContent = '✍️ ' + T('quickPost');
+      const pp = $('vyPostPage');
+      if (pp && !pp.classList.contains('hidden')) { const r = $('vyPpRead'); if (r) r.title = T('read'); }
       applyMascotVisibility();
     };
     document.addEventListener('click', e => { if (e.target.closest('.vy-lang-btn,#settingsLanguage,[data-lang]')) setTimeout(markLang, 60); });

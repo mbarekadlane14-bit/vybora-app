@@ -136,6 +136,66 @@
       requestNote: 'İlginizi bekleyen bir şikayet veya yeni kayıt var.'
     }
   };
+  /* Extra strings used by the dedicated settings sub-pages (BATCH 2). */
+  const EXTRA_TEXT = {
+    en: {
+      back: 'Back', settingsHome: 'Settings', appearance: 'Appearance', sound: 'Sound',
+      mode: 'App display mode', normalMode: 'Normal mode', crystalMode: 'Crystal / Diamond mode',
+      modeNote: 'Crystal mode turns the whole app into translucent frosted crystal glass.',
+      crystalOnNote: 'Crystal / Diamond mode is active.', crystalOffNote: 'Normal mode is active.',
+      soundSettings: 'Sound settings', masterSound: 'Enable VYBORA sounds', soundNote: 'Pleasant original cues for messages, reactions, comments and more.',
+      crystalPack: 'Crystal sound pack', crystalPackNote: 'Bright chimes activate automatically in Crystal mode.',
+      volume: 'Volume', presets: 'Preview sounds', testSound: 'Test',
+      soundPresetMsgRecv: 'Message received', soundPresetMsgSent: 'Message sent', soundPresetReaction: 'Reaction',
+      soundPresetComment: 'Comment', soundPresetPublish: 'Post published', soundPresetFriend: 'Friend request',
+      soundPresetNotif: 'Notification', soundPresetSuccess: 'Success',
+      notifMaster: 'Push notifications', commentNotifs: 'Comment notifications', languageNote: 'Choose your interface language. Arabic and Urdu switch to right-to-left automatically.',
+      appearanceNote: 'Theme, accent color and the Crystal / Diamond mode.'
+    },
+    ar: {
+      back: 'رجوع', settingsHome: 'الإعدادات', appearance: 'المظهر', sound: 'الصوت',
+      mode: 'وضع عرض التطبيق', normalMode: 'الوضع العادي', crystalMode: 'وضع الكريستال / الألماس',
+      modeNote: 'وضع الكريستال يحوّل التطبيق كاملاً إلى زجاج كريستالي شفاف.',
+      crystalOnNote: 'وضع الكريستال / الألماس مُفعّل.', crystalOffNote: 'الوضع العادي مُفعّل.',
+      soundSettings: 'إعدادات الصوت', masterSound: 'تفعيل أصوات VYBORA', soundNote: 'أصوات أصلية لطيفة للرسائل والتفاعلات والتعليقات وغيرها.',
+      crystalPack: 'حزمة صوت الكريستال', crystalPackNote: 'تُفعّل الرنّات اللامعة تلقائياً في وضع الكريستال.',
+      volume: 'مستوى الصوت', presets: 'معاينة الأصوات', testSound: 'تجربة',
+      soundPresetMsgRecv: 'استلام رسالة', soundPresetMsgSent: 'إرسال رسالة', soundPresetReaction: 'تفاعل',
+      soundPresetComment: 'تعليق', soundPresetPublish: 'نشر منشور', soundPresetFriend: 'طلب صداقة',
+      soundPresetNotif: 'إشعار', soundPresetSuccess: 'نجاح',
+      notifMaster: 'الإشعارات الفورية', commentNotifs: 'إشعارات التعليقات', languageNote: 'اختر لغة الواجهة. العربية والأردية تتحولان تلقائياً إلى الاتجاه من اليمين لليسار.',
+      appearanceNote: 'المظهر واللون الرئيسي ووضع الكريستال / الألماس.'
+    },
+    fr: {
+      back: 'Retour', settingsHome: 'Paramètres', appearance: 'Apparence', sound: 'Son',
+      mode: "Mode d'affichage", normalMode: 'Mode normal', crystalMode: 'Mode Cristal / Diamant',
+      modeNote: "Le mode Cristal transforme toute l'application en verre dépoli translucide.",
+      crystalOnNote: 'Le mode Cristal / Diamant est actif.', crystalOffNote: 'Le mode normal est actif.',
+      soundSettings: 'Réglages du son', masterSound: 'Activer les sons VYBORA', soundNote: 'Sons originaux agréables pour messages, réactions, commentaires, etc.',
+      crystalPack: 'Pack sonore Cristal', crystalPackNote: "Des carillons lumineux s'activent automatiquement en mode Cristal.",
+      volume: 'Volume', presets: 'Aperçu des sons', testSound: 'Tester',
+      soundPresetMsgRecv: 'Message reçu', soundPresetMsgSent: 'Message envoyé', soundPresetReaction: 'Réaction',
+      soundPresetComment: 'Commentaire', soundPresetPublish: 'Publication publiée', soundPresetFriend: "Demande d'ami",
+      soundPresetNotif: 'Notification', soundPresetSuccess: 'Succès',
+      notifMaster: 'Notifications push', commentNotifs: 'Notifications de commentaires', languageNote: "Choisissez la langue de l'interface. L'arabe et l'ourdou passent automatiquement en droite à gauche.",
+      appearanceNote: 'Thème, couleur principale et mode Cristal / Diamant.'
+    },
+    tr: {
+      back: 'Geri', settingsHome: 'Ayarlar', appearance: 'Görünüm', sound: 'Ses',
+      mode: 'Uygulama görünüm modu', normalMode: 'Normal mod', crystalMode: 'Kristal / Elmas modu',
+      modeNote: 'Kristal modu tüm uygulamayı yarı saydam buzlu cam görünümüne çevirir.',
+      crystalOnNote: 'Kristal / Elmas modu etkin.', crystalOffNote: 'Normal mod etkin.',
+      soundSettings: 'Ses ayarları', masterSound: 'VYBORA seslerini etkinleştir', soundNote: 'Mesajlar, tepkiler, yorumlar ve daha fazlası için hoş özgün sesler.',
+      crystalPack: 'Kristal ses paketi', crystalPackNote: 'Parlak çan sesleri Kristal modda otomatik etkinleşir.',
+      volume: 'Ses düzeyi', presets: 'Sesleri önizle', testSound: 'Dene',
+      soundPresetMsgRecv: 'Mesaj alındı', soundPresetMsgSent: 'Mesaj gönderildi', soundPresetReaction: 'Tepki',
+      soundPresetComment: 'Yorum', soundPresetPublish: 'Gönderi paylaşıldı', soundPresetFriend: 'Arkadaşlık isteği',
+      soundPresetNotif: 'Bildirim', soundPresetSuccess: 'Başarılı',
+      notifMaster: 'Anlık bildirimler', commentNotifs: 'Yorum bildirimleri', languageNote: 'Arayüz dilinizi seçin. Arapça ve Urduca otomatik olarak sağdan sola geçer.',
+      appearanceNote: 'Tema, vurgu rengi ve Kristal / Elmas modu.'
+    }
+  };
+  Object.keys(EXTRA_TEXT).forEach(l => { TEXT[l] = { ...(TEXT[l] || {}), ...EXTRA_TEXT[l] }; });
   function S(key) {
     const lang = (BR && BR.state && BR.state.lang) || 'en';
     return (TEXT[lang] && TEXT[lang][key]) || TEXT.en[key] || key;
@@ -225,6 +285,20 @@
       .vy-admin-row{padding:10px;border-bottom:1px solid var(--line)}
       .vy-admin-row .vy-social-actions{margin-top:8px}
       .vy-verified-flag{color:#1b9e6b;font-weight:800}
+
+      /* --- Appearance mode cards & sound settings (BATCH 2) --- */
+      .vy-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+      .vy-mode-card{display:grid;place-items:center;gap:6px;padding:16px 10px;border-radius:14px;background:var(--surface2);border:2px solid transparent;color:var(--text);font-weight:700;transition:.2s}
+      .vy-mode-card span{font-size:26px;line-height:1}
+      .vy-mode-card.active{border-color:var(--accent);background:rgba(var(--accent-rgb),.12);color:var(--accent);box-shadow:0 4px 14px rgba(var(--accent-rgb),.18)}
+      .vy-sound-pack{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:10px 0;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}
+      .vy-sound-pack b{font-size:14px}
+      .vy-sound-pack span{flex:1;font-size:12px;color:var(--muted)}
+      .vy-sound-pack i{font-style:normal;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--surface);color:var(--muted)}
+      .vy-sound-pack.on{border-color:var(--accent);background:linear-gradient(135deg,rgba(var(--accent-rgb),.16),rgba(var(--accent-rgb),.05))}
+      .vy-sound-pack.on i{background:var(--accent);color:#fff}
+      .vy-sound-presets{display:flex;flex-wrap:wrap;gap:8px}
+      .vy-sound-presets .btn{font-size:12px;padding:8px 12px}
       @media(max-width:700px){.vy-social-stats{gap:12px}.vy-social-stat{min-width:56px}}
     `;
     document.head.appendChild(style);
@@ -297,7 +371,7 @@
   /* Friends & Following                                                 */
   /* ------------------------------------------------------------------ */
   const ME = () => (BR && BR.state && BR.state.user ? BR.state.user.id : '');
-  const F = 'full_name,avatar_url,bio,location,username';
+  const F = 'full_name,avatar_url,bio,location,username,is_verified';
 
   async function profilesByIds(ids) {
     const clean = [...new Set((ids || []).filter(Boolean))];
@@ -319,23 +393,50 @@
       : BR.api(`/rest/v1/follows?follower_id=eq.${encodeURIComponent(me)}&select=following_id,id&limit=500`);
   }
 
+  async function relationBetween(uid) {
+    const me = ME();
+    return BR.api(`/rest/v1/friend_requests?or=(and(sender_id.eq.${encodeURIComponent(me)},receiver_id.eq.${encodeURIComponent(uid)}),and(sender_id.eq.${encodeURIComponent(uid)},receiver_id.eq.${encodeURIComponent(me)}))&select=id,sender_id,receiver_id,status&limit=5`).catch(() => []);
+  }
+
   async function sendFriendRequest(uid) {
-    try {
-      await BR.api('/rest/v1/friend_requests', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ sender_id: ME(), receiver_id: uid, status: 'pending' }) });
-      BR.api('/rest/v1/notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recipient_id: uid, notification_type: 'friend_request', message: 'New friend request' }) }).catch(() => {});
-    } catch (e) { toast(e.message); throw e; }
+    const me = ME();
+    if (!uid || uid === me) return false;
+    // Prevent duplicates and never downgrade an already-accepted friendship.
+    const existing = await relationBetween(uid);
+    if (Array.isArray(existing) && existing.length) return false;
+    await BR.api('/rest/v1/friend_requests', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ sender_id: me, receiver_id: uid, status: 'pending' }) });
+    // Notify the recipient (best-effort — the notifications table is optional).
+    BR.api('/rest/v1/notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recipient_id: uid, notification_type: 'friend_request', message: 'New friend request' }) }).catch(() => {});
+    return true;
   }
   async function acceptFriend(id) {
-    try { await BR.api(`/rest/v1/friend_requests?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'accepted' }) }); } catch (e) { toast(e.message); }
+    await BR.api(`/rest/v1/friend_requests?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'accepted' }) });
   }
   async function removeFriendRequest(id) {
-    try { await BR.api(`/rest/v1/friend_requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch (e) { toast(e.message); }
+    await BR.api(`/rest/v1/friend_requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   }
   async function followUser(uid) {
-    try { await BR.api('/rest/v1/follows', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ follower_id: ME(), following_id: uid }) }); } catch (e) { toast(e.message); }
+    const me = ME();
+    if (!uid || uid === me) return;
+    await BR.api('/rest/v1/follows', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ follower_id: me, following_id: uid }) });
   }
   async function unfollowUser(uid) {
-    try { await BR.api(`/rest/v1/follows?follower_id=eq.${encodeURIComponent(ME())}&following_id=eq.${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch (e) { toast(e.message); }
+    await BR.api(`/rest/v1/follows?follower_id=eq.${encodeURIComponent(ME())}&following_id=eq.${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  }
+
+  // Refresh the friends/followers/following counters wherever they are rendered.
+  async function refreshCounts() {
+    const me = ME();
+    if (!me) return;
+    const [fr, fol, fing] = await Promise.all([
+      friendRows().catch(() => []),
+      followRows('followers').catch(() => []),
+      followRows('following').catch(() => [])
+    ]);
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    set('vyStatFriends', fr.filter(r => r.status === 'accepted').length);
+    set('vyStatFollowers', fol.length);
+    set('vyStatFollowing', fing.length);
   }
 
   function actionBtn(attrs, label, extra = '') {
@@ -344,8 +445,9 @@
   }
 
   function personRow(p, actionsHtml) {
+    const badge = BR.vyBadgeIf ? BR.vyBadgeIf(p) : '';
     return `<div class="vy-social-row">${BR.vyAvatar(p.avatar_url, p.full_name, p.id)}
-      <div class="meta">${BR.vyProfileLink(p.id, `<b>${esc(p.full_name || p.username || 'VYBORA User')}</b>`)}<small class="muted">${esc(p.bio ? p.bio.slice(0, 60) : (p.location || ''))}</small></div>
+      <div class="meta">${BR.vyProfileLink(p.id, `<b>${esc(p.full_name || p.username || 'VYBORA User')}</b>`)}${badge}<small class="muted">${esc(p.bio ? p.bio.slice(0, 60) : (p.location || ''))}</small></div>
       <div class="vy-social-actions">${actionsHtml}</div></div>`;
   }
 
@@ -430,18 +532,23 @@
     window.__vySocialActionsBound = true;
     document.addEventListener('click', async (e) => {
       const t = e.target.closest('[data-vx-add],[data-vx-accept],[data-vx-remove-req],[data-vx-unfriend],[data-vx-msg],[data-vx-unfollow],[data-vx-stranger-follow],[data-vx-stranger-unfollow]');
-      if (!t) return;
+      if (!t || t.disabled) return;
       e.preventDefault();
       const d = t.dataset;
       try {
-        if (d.vxAdd) { await sendFriendRequest(d.vxAdd); t.outerHTML = `<span class="muted small">${esc(S('requestSent'))}</span>`; }
-        else if (d.vxAccept) { await acceptFriend(d.vxAccept); loadPeople(); }
-        else if (d.vxRemoveReq) { await removeFriendRequest(d.vxRemoveReq); loadPeople(); }
-        else if (d.vxUnfriend) { await removeFriendRequest(d.vxUnfriend); loadPeople(); }
-        else if (d.vxUnfollow) { await unfollowUser(d.vxUnfollow); loadPeople(); }
-        else if (d.vxStrangerFollow) { await followUser(d.vxStrangerFollow); renderProfileActions(BR.state.viewingProfile); }
-        else if (d.vxStrangerUnfollow) { await unfollowUser(d.vxStrangerUnfollow); renderProfileActions(BR.state.viewingProfile); }
-        else if (d.vxMsg) { await openDM(d.vxMsg, t.closest('.vy-social-row')?.querySelector('b')?.textContent || S('message')); }
+        if (d.vxAdd) {
+          const created = await sendFriendRequest(d.vxAdd);
+          t.outerHTML = `<span class="muted small">${esc(S('requestSent'))}</span>`;
+          if (created) toast(S('requestSent'));
+          await refreshCounts();
+        }
+        else if (d.vxAccept) { await acceptFriend(d.vxAccept); await loadPeople(); await refreshCounts(); }
+        else if (d.vxRemoveReq) { await removeFriendRequest(d.vxRemoveReq); await loadPeople(); await refreshCounts(); }
+        else if (d.vxUnfriend) { await removeFriendRequest(d.vxUnfriend); await loadPeople(); await refreshCounts(); }
+        else if (d.vxUnfollow) { await unfollowUser(d.vxUnfollow); await loadPeople(); await refreshCounts(); }
+        else if (d.vxStrangerFollow) { await followUser(d.vxStrangerFollow); await renderProfileActions(BR.state.viewingProfile); await refreshCounts(); }
+        else if (d.vxStrangerUnfollow) { await unfollowUser(d.vxStrangerUnfollow); await renderProfileActions(BR.state.viewingProfile); await refreshCounts(); }
+        else if (d.vxMsg) { await openDM(d.vxMsg, d.name || t.closest('.vy-social-row')?.querySelector('b')?.textContent || S('message')); }
       } catch (err) { toast(err.message); }
     });
   }
@@ -464,7 +571,7 @@
       const conv = Array.isArray(created) ? created[0] : created;
       const cid = conv && conv.id;
       if (!cid) throw new Error('Could not start conversation');
-      await BR.api('/rest/v1/conversation_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ conversation_id: cid, user_id: ME() }, { conversation_id: cid, user_id: uid }]) });
+      await BR.api('/rest/v1/conversation_members', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([{ conversation_id: cid, user_id: ME() }, { conversation_id: cid, user_id: uid }]) });
       BR.navigate('messages');
       openChatCompat(cid, name);
     } catch (e) { toast(e.message); }
@@ -585,104 +692,180 @@
       <div class="vy-acc-body" id="vyAccBody_${id}"></div></div>`;
   }
 
+  /* ---------------- Dedicated settings sub-pages (BATCH 2) ---------------- */
+  const LANG_LIST = [
+    ['ar', 'العربية'], ['en', 'English'], ['fr', 'Français'], ['tr', 'Türkçe'], ['es', 'Español'],
+    ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['ru', 'Русский'], ['id', 'Bahasa Indonesia'],
+    ['hi', 'हिन्दी'], ['ur', 'اردو'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어']
+  ];
+  const SOUND_PRESETS = [
+    ['message_received', 'soundPresetMsgRecv'], ['message_sent', 'soundPresetMsgSent'],
+    ['reaction', 'soundPresetReaction'], ['comment', 'soundPresetComment'], ['publish', 'soundPresetPublish'],
+    ['friend_request', 'soundPresetFriend'], ['notification', 'soundPresetNotif'], ['success', 'soundPresetSuccess']
+  ];
+  const SUB_TITLES = { language: 'language', appearance: 'appearance', notifications: 'notifications', sound: 'soundSettings', privacy: 'privacy', personal: 'personal', password: 'password', account: 'account', verification: 'verification', admin: 'admin', logout: 'logoutSection', help: 'help' };
+
+  const crystalOn = () => !!(window.VYBORA_CRYSTAL && window.VYBORA_CRYSTAL.isOn && window.VYBORA_CRYSTAL.isOn());
+  const playSnd = (name) => { try { if (window.VYBORA_SOUNDS) window.VYBORA_SOUNDS.play(name); } catch (e) {} };
+
+  function subHead(title) {
+    return `<div class="page-head"><button class="iconbtn" id="vySetBack" aria-label="${esc(S('back'))}" type="button">←</button><h2>${esc(title)}</h2></div>`;
+  }
+  function tileBtn(id, icon, label, desc = '') {
+    return `<button type="button" class="vy-settings-tile" data-vx-sub="${id}"><span class="vy-settings-icon">${icon}</span><span class="vy-settings-tile-text"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</span><span class="vy-settings-arrow">‹</span></button>`;
+  }
+  function bindPrefs(scope, after) {
+    scope.querySelectorAll('[data-vx-pref]').forEach(x => x.onchange = () => {
+      localStorage.setItem('vy_' + x.dataset.vxPref, x.checked ? '1' : '0');
+      if (after) after(x);
+      syncPrefs();
+    });
+  }
+  function rerender(sub) { const page = $('settingsPage'); if (page) page.dataset.subpage = sub; vySettingsUI(); }
+
+  function renderSub(sub, body) {
+    if (!body) return;
+    if (sub === 'language') {
+      body.innerHTML = `<p class="small muted">${esc(S('languageNote'))}</p>
+        <div class="vy-lang-grid">${LANG_LIST.map(([c, n]) => `<button type="button" class="vy-lang-btn ${c === BR.state.lang ? 'active' : ''}" data-lang="${c}"><span class="vy-lang-native">${esc(n)}</span><small>${esc(c.toUpperCase())}</small></button>`).join('')}</div>`;
+      body.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+        localStorage.setItem('vybora_lang_manual', '1');
+        if (BR.setLanguage) BR.setLanguage(b.dataset.lang);
+        rerender('language');
+      });
+      return;
+    }
+    if (sub === 'appearance') {
+      const on = crystalOn();
+      body.innerHTML = `<p class="small muted">${esc(S('appearanceNote'))}</p>
+        <h4>${esc(S('mode'))}</h4>
+        <div class="vy-mode-grid">
+          <button type="button" class="vy-mode-card ${!on ? 'active' : ''}" data-mode="normal"><span>🪟</span><b>${esc(S('normalMode'))}</b></button>
+          <button type="button" class="vy-mode-card ${on ? 'active' : ''}" data-mode="crystal"><span>💎</span><b>${esc(S('crystalMode'))}</b></button>
+        </div>
+        <p class="small muted" id="vyModeNote">${esc(on ? S('crystalOnNote') : S('crystalOffNote'))}</p>
+        <h4>${esc(S('theme'))}</h4>
+        <div class="field"><select id="vySetTheme"><option value="light">${esc(S('light'))}</option><option value="dark">${esc(S('dark'))}</option><option value="system">${esc(S('auto'))}</option></select></div>
+        <h4>${esc(S('accent'))}</h4>
+        <div class="swatches" id="vySetSwatches"></div>
+        <input type="color" id="vySetColor" class="color-input" value="${esc(BR.state.accent)}">`;
+      body.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+        const want = b.dataset.mode === 'crystal';
+        if (window.VYBORA_CRYSTAL) window.VYBORA_CRYSTAL.toggle(want);
+        else playSnd(want ? 'crystal_on' : 'toggle_off');
+        rerender('appearance');
+      });
+      $('vySetTheme').value = BR.state.theme;
+      $('vySetTheme').onchange = e => BR.themeApply(e.target.value);
+      const colors = ['#7257e8', '#1877f2', '#07966f', '#ed7b35', '#e64d91', '#13a7bd', '#bd4b39', '#273449'];
+      $('vySetSwatches').innerHTML = colors.map(c => `<button type="button" class="swatch ${c === BR.state.accent ? 'active' : ''}" data-color="${c}" style="background:${c}"></button>`).join('');
+      $('vySetSwatches').querySelectorAll('button').forEach(b => b.onclick = () => { BR.colorApply(b.dataset.color); $('vySetColor').value = b.dataset.color; $('vySetSwatches').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); });
+      $('vySetColor').oninput = e => BR.colorApply(e.target.value);
+      return;
+    }
+    if (sub === 'notifications') {
+      body.innerHTML = `${toggle('notifications_enabled', S('notifMaster'), localStorage.getItem('vy_notifications_enabled') !== '0')}
+        ${toggle('comment_notifications_enabled', S('commentNotifs'), localStorage.getItem('vy_comment_notifications_enabled') !== '0')}
+        ${toggle('notification_sounds_enabled', S('soundTone'), localStorage.getItem('vy_notification_sounds_enabled') !== '0')}`;
+      bindPrefs(body);
+      return;
+    }
+    if (sub === 'sound') {
+      const pack = crystalOn();
+      const vols = window.VYBORA_SOUNDS ? Math.round(window.VYBORA_SOUNDS.volume() * 100) : 60;
+      body.innerHTML = `<p class="small muted">${esc(S('soundNote'))}</p>
+        ${toggle('sounds_enabled', S('masterSound'), localStorage.getItem('vy_sounds_enabled') !== '0')}
+        <div class="field"><label>${esc(S('volume'))}</label><input type="range" id="vySoundVol" min="0" max="100" value="${vols}" style="width:100%"></div>
+        <div class="vy-sound-pack ${pack ? 'on' : ''}"><b>💎 ${esc(S('crystalPack'))}</b><span>${esc(S('crystalPackNote'))}</span><i>${pack ? 'ON' : 'AUTO'}</i></div>
+        <h4>${esc(S('presets'))}</h4>
+        <div class="vy-sound-presets">${SOUND_PRESETS.map(([k, label]) => `<button type="button" class="btn secondary" data-snd="${k}">▶ ${esc(S(label))}</button>`).join('')}</div>`;
+      bindPrefs(body, x => { if (x.dataset.vxPref === 'sounds_enabled') playSnd(x.checked ? 'toggle_on' : 'toggle_off'); });
+      if ($('vySoundVol')) $('vySoundVol').oninput = e => { if (window.VYBORA_SOUNDS) window.VYBORA_SOUNDS.setVolume(Number(e.target.value) / 100); };
+      body.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => playSnd(b.dataset.snd));
+      return;
+    }
+    if (sub === 'privacy') {
+      body.innerHTML = `${toggle('account_locked', S('lockProfile'), localStorage.getItem('vy_account_locked') === '1')}
+        ${toggle('show_activity', S('showActivity'), localStorage.getItem('vy_show_activity') !== '0')}
+        <h4>${esc(S('blocked'))}</h4><div id="vyPrivBlocked" class="small muted">${esc(S('loading'))}</div>`;
+      bindPrefs(body);
+      renderBlocked();
+      return;
+    }
+    if (sub === 'personal') {
+      body.innerHTML = `<div class="field"><label>${esc(S('nameLocked'))}</label><input id="vyPrivName" value="${esc(BR.state.profile?.full_name || '')}"></div>
+        <div class="field"><label>${esc(S('email'))}</label><input id="vyPrivEmail" type="email" value="${esc(BR.state.user?.email || '')}"></div>
+        <div class="field"><label>${esc(S('phone'))}</label><input id="vyPrivPhone" value="${esc(BR.state.user?.phone || '')}"></div>
+        <button type="button" class="btn" id="vyPrivSave">${esc(S('save'))}</button>`;
+      $('vyPrivSave').onclick = savePersonal;
+      return;
+    }
+    if (sub === 'password') {
+      body.innerHTML = `<div class="field"><input id="vyPrivCur" type="password" value="" autocomplete="new-password" placeholder="${esc(S('currentPassword'))}" readonly onfocus="this.removeAttribute('readonly')"></div>
+        <div class="field"><input id="vyPrivNew" type="password" value="" autocomplete="new-password" placeholder="${esc(S('newPassword'))}"></div>
+        <div class="field"><input id="vyPrivConfirm" type="password" value="" autocomplete="new-password" placeholder="${esc(S('confirmPassword'))}"></div>
+        <button type="button" class="btn" id="vyPrivPass">${esc(S('changePassword'))}</button>`;
+      $('vyPrivPass').onclick = changePassword;
+      return;
+    }
+    if (sub === 'account') {
+      body.innerHTML = `<div class="field"><select id="vyPrivReason"><option value="">—</option><option>${esc('Privacy')}</option><option>${esc('Notifications')}</option><option>${esc('Taking a break')}</option><option>${esc('Other')}</option></select></div>
+        <div class="field"><input id="vyPrivAccPass" type="password" value="" autocomplete="new-password" placeholder="${esc(S('manualPassword'))}" readonly onfocus="this.removeAttribute('readonly')"></div>
+        <button type="button" class="btn secondary" id="vyPrivDeactivate">${esc(S('deactivate'))}</button>
+        <button type="button" class="btn danger" id="vyPrivDelete">${esc(S('delete'))}</button>`;
+      $('vyPrivDeactivate').onclick = () => secureAccountAction('deactivate');
+      $('vyPrivDelete').onclick = () => secureAccountAction('delete');
+      return;
+    }
+    if (sub === 'verification') { renderVerificationSection(body); return; }
+    if (sub === 'admin') { renderAdminSection(body); return; }
+    if (sub === 'logout') {
+      const quickSaved = localStorage.getItem('vy_quick_login_consent') === 'yes';
+      body.innerHTML = `<button type="button" class="btn danger" id="vyLogoutBtn" style="width:100%">${esc(S('logout'))}</button>
+        <div class="vy-toggle-row" style="margin-top:10px"><span>${esc(S('saveOneTap'))}</span><input type="checkbox" id="vyOneTap" ${quickSaved ? 'checked disabled' : ''}><i></i></div>
+        <p class="small muted">${quickSaved ? esc(S('oneTapSaved')) : ''}</p>`;
+      $('vyLogoutBtn').onclick = () => { if (BR.vyLogout) BR.vyLogout(); else toast(S('logout')); };
+      if (!quickSaved && $('vyOneTap')) $('vyOneTap').onchange = e => {
+        if (e.target.checked) { localStorage.setItem('vy_quick_login_consent', 'yes'); localStorage.setItem('vybora_quick_login', JSON.stringify({ refresh_token: BR.state.session?.refresh_token, email: BR.state.user?.email })); toast(S('saveOneTap')); }
+        else { localStorage.removeItem('vy_quick_login_consent'); localStorage.removeItem('vybora_quick_login'); }
+      };
+      return;
+    }
+    if (sub === 'help') {
+      body.innerHTML = `<details><summary>${esc('VYBORA user guide')}</summary><p class="small muted">${esc('Friends, Following, Posts, Comments and Settings are all available from the navigation.')}</p></details>
+        <button type="button" class="btn secondary" id="vySupportBtn">${esc(S('support'))}</button>`;
+      $('vySupportBtn').onclick = () => toast(S('support'));
+      return;
+    }
+  }
+
   function vySettingsUI() {
     const page = $('settingsPage');
     if (!page || !BR.state.user) return;
-    const me = ME();
-    page.dataset.subpage = 'root';
-    page.innerHTML = `
-      <div class="page-head"><button class="iconbtn" id="vySettingsBack">←</button><h2>${esc(S('settings'))}</h2></div>
-      ${section('general', '⚙️', S('general'), true)}
-      ${section('private', '🔐', S('private'), false)}
-      ${section('verification', '✓', S('verification'), false)}
-      ${isAdmin() ? section('admin', '🛡️', S('admin'), false) : ''}
-      ${section('logout', '🚪', S('logoutSection'), false)}`;
-
-    $('vySettingsBack').onclick = () => BR.navigate('home');
-    page.querySelectorAll('.vy-acc-head').forEach(h => h.onclick = () => h.closest('.vy-acc').classList.toggle('open'));
-
-    /* General */
-    const g = $('vyAccBody_general');
-    g.innerHTML = `
-      <h4>${esc(S('theme'))}</h4>
-      <div class="field"><select id="vySetTheme"><option value="light">${esc(S('light'))}</option><option value="dark">${esc(S('dark'))}</option><option value="system">${esc(S('auto'))}</option></select></div>
-      <h4>${esc(S('accent'))}</h4>
-      <div class="swatches" id="vySetSwatches"></div>
-      <input type="color" id="vySetColor" class="color-input" value="${esc(BR.state.accent)}">
-      <h4>${esc(S('language'))}</h4>
-      <div class="field"><select id="vySetLang">${Object.entries(BR.state.lang ? { ar: 'العربية', en: 'English', fr: 'Français', tr: 'Türkçe' } : {}).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-      <h4>${esc(S('notifSounds'))}</h4>
-      ${toggle('notifications_enabled', S('notifSounds'), localStorage.getItem('vy_notifications_enabled') !== '0')}
-      ${toggle('notification_sounds_enabled', S('soundTone'), localStorage.getItem('vy_notification_sounds_enabled') !== '0')}
-      <div class="field"><select id="vySetTone"><option value="soft">🔔 Soft</option><option value="bright">🔔 Bright</option><option value="chime">🔔 Chime</option></select> <button type="button" class="btn secondary" id="vyTonePreview">${esc(S('preview'))}</button></div>
-      <h4>${esc(S('help'))}</h4>
-      <details><summary>${esc('VYBORA user guide')}</summary><p class="small muted">${esc('Friends, Following, Posts, Comments and Settings are all available from the navigation.')}</p></details>
-      <button type="button" class="btn secondary" id="vySupportBtn">${esc(S('support'))}</button>`;
-
-    $('vySetTheme').value = BR.state.theme;
-    $('vySetTheme').onchange = e => BR.themeApply(e.target.value);
-    const colors = ['#7257e8', '#1877f2', '#07966f', '#ed7b35', '#e64d91', '#13a7bd', '#bd4b39', '#273449'];
-    $('vySetSwatches').innerHTML = colors.map(c => `<button type="button" class="swatch ${c === BR.state.accent ? 'active' : ''}" data-color="${c}" style="background:${c}"></button>`).join('');
-    $('vySetSwatches').querySelectorAll('button').forEach(b => b.onclick = () => { BR.colorApply(b.dataset.color); $('vySetColor').value = b.dataset.color; $('vySetSwatches').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); });
-    $('vySetColor').oninput = e => BR.colorApply(e.target.value);
-    $('vySetLang').value = BR.state.lang;
-    $('vySetLang').onchange = e => { localStorage.setItem('vybora_lang_manual', '1'); BR.setLanguage(e.target.value); };
-    $('vyTonePreview').onclick = () => BR.playNotice && BR.playNotice();
-    $('vySupportBtn').onclick = () => toast(S('support'));
-    g.querySelectorAll('[data-vx-pref]').forEach(x => x.onchange = () => { localStorage.setItem('vy_' + x.dataset.vxPref, x.checked ? '1' : '0'); syncPrefs(); });
-
-    /* Private & security */
-    const p = $('vyAccBody_private');
-    p.innerHTML = `
-      <h4>${esc(S('personal'))}</h4>
-      <div class="field"><label>${esc(S('nameLocked'))}</label><input id="vyPrivName" value="${esc(BR.state.profile?.full_name || '')}"></div>
-      <div class="field"><label>${esc(S('email'))}</label><input id="vyPrivEmail" type="email" value="${esc(BR.state.user?.email || '')}"></div>
-      <div class="field"><label>${esc(S('phone'))}</label><input id="vyPrivPhone" value="${esc(BR.state.user?.phone || '')}"></div>
-      <button type="button" class="btn" id="vyPrivSave">${esc(S('save'))}</button>
-      <h4>${esc(S('password'))}</h4>
-      <div class="field"><input id="vyPrivCur" type="password" value="" autocomplete="new-password" placeholder="${esc(S('currentPassword'))}" readonly onfocus="this.removeAttribute('readonly')"></div>
-      <div class="field"><input id="vyPrivNew" type="password" value="" autocomplete="new-password" placeholder="${esc(S('newPassword'))}"></div>
-      <div class="field"><input id="vyPrivConfirm" type="password" value="" autocomplete="new-password" placeholder="${esc(S('confirmPassword'))}"></div>
-      <button type="button" class="btn" id="vyPrivPass">${esc(S('changePassword'))}</button>
-      <h4>${esc(S('privacy'))}</h4>
-      ${toggle('account_locked', S('lockProfile'), localStorage.getItem('vy_account_locked') === '1')}
-      ${toggle('show_activity', S('showActivity'), localStorage.getItem('vy_show_activity') !== '0')}
-      <h4>${esc(S('blocked'))}</h4>
-      <div id="vyPrivBlocked" class="small muted">${esc(S('loading'))}</div>
-      <h4>${esc(S('accountActions'))}</h4>
-      <div class="field"><select id="vyPrivReason"><option value="">—</option><option>${esc('Privacy')}</option><option>${esc('Notifications')}</option><option>${esc('Taking a break')}</option><option>${esc('Other')}</option></select></div>
-      <div class="field"><input id="vyPrivAccPass" type="password" value="" autocomplete="new-password" placeholder="${esc(S('manualPassword'))}" readonly onfocus="this.removeAttribute('readonly')"></div>
-      <button type="button" class="btn secondary" id="vyPrivDeactivate">${esc(S('deactivate'))}</button>
-      <button type="button" class="btn danger" id="vyPrivDelete">${esc(S('delete'))}</button>`;
-
-    $('vyPrivSave').onclick = savePersonal;
-    $('vyPrivPass').onclick = changePassword;
-    p.querySelectorAll('[data-vx-pref]').forEach(x => x.onchange = async () => { localStorage.setItem('vy_' + x.dataset.vxPref, x.checked ? '1' : '0'); syncPrefs(); });
-    $('vyPrivDeactivate').onclick = () => secureAccountAction('deactivate');
-    $('vyPrivDelete').onclick = () => secureAccountAction('delete');
-    renderBlocked();
-
-    /* Verification */
-    const vBody = $('vyAccBody_verification');
-    if (vBody) renderVerificationSection(vBody);
-
-    /* Admin */
-    const aBody = $('vyAccBody_admin');
-    if (aBody) renderAdminSection(aBody);
-
-    /* Logout & one-tap login */
-    const l = $('vyAccBody_logout');
-    const quickSaved = localStorage.getItem('vy_quick_login_consent') === 'yes';
-    l.innerHTML = `
-      <button type="button" class="btn danger" id="vyLogoutBtn" style="width:100%">${esc(S('logout'))}</button>
-      <div class="vy-toggle-row" style="margin-top:10px"><span>${esc(S('saveOneTap'))}</span>
-        <input type="checkbox" id="vyOneTap" ${quickSaved ? 'checked disabled' : ''}><i></i></div>
-      <p class="small muted">${quickSaved ? esc(S('oneTapSaved')) : ''}</p>`;
-    $('vyLogoutBtn').onclick = () => { if (BR.vyLogout) BR.vyLogout(); else toast(S('logout')); };
-    if (!quickSaved && $('vyOneTap')) $('vyOneTap').onchange = e => {
-      if (e.target.checked) { localStorage.setItem('vy_quick_login_consent', 'yes'); localStorage.setItem('vybora_quick_login', JSON.stringify({ refresh_token: BR.state.session?.refresh_token, email: BR.state.user?.email })); toast(S('saveOneTap')); }
-      else { localStorage.removeItem('vy_quick_login_consent'); localStorage.removeItem('vybora_quick_login'); }
-    };
+    const sub = page.dataset.subpage || 'root';
+    if (sub === 'root') {
+      page.innerHTML = subHead(S('settings')) + `<div class="card right-card">
+        <h3>${esc(S('general'))}</h3>
+        ${tileBtn('appearance', '🎨', S('appearance'))}
+        ${tileBtn('language', '🌐', S('language'))}
+        ${tileBtn('notifications', '🔔', S('notifications'))}
+        ${tileBtn('sound', '🔊', S('soundSettings'))}
+        <hr><h3>${esc(S('private'))}</h3>
+        ${tileBtn('personal', '👤', S('personal'))}
+        ${tileBtn('password', '🔐', S('password'))}
+        ${tileBtn('privacy', '🛡️', S('privacy'))}
+        ${tileBtn('verification', '✓', S('verification'))}
+        ${tileBtn('account', '⚠️', S('account'))}
+        ${isAdmin() ? tileBtn('admin', '🛡️', S('admin')) : ''}
+        <hr><button type="button" class="btn danger" id="vyLogoutStart" style="width:100%">${esc(S('logout'))}</button></div>`;
+      $('vySetBack').onclick = () => BR.navigate('home');
+      page.querySelectorAll('[data-vx-sub]').forEach(b => b.onclick = () => rerender(b.dataset.vxSub));
+      $('vyLogoutStart').onclick = () => { if (BR.vyLogout) BR.vyLogout(); else toast(S('logout')); };
+      return;
+    }
+    page.innerHTML = subHead(S(SUB_TITLES[sub] || 'settings')) + `<div class="card right-card" id="vySubBody"></div>`;
+    $('vySetBack').onclick = () => rerender('root');
+    renderSub(sub, $('vySubBody'));
   }
 
   async function syncPrefs() {

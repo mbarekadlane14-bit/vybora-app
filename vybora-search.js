@@ -42,7 +42,15 @@
     bridge._searchInstalled = true;
 
     const $ = id => document.getElementById(id);
-    const { state, safe, tr, modal, vyAvatar, vyProfileLink, vyLoadProfileMap } = bridge;
+    const { state, safe, tr, modal, vyAvatar, vyProfileLink, vyLoadProfileMap, vyBadgeIf } = bridge;
+
+    // Social action labels for search-result rows (Follow / Add friend / Message).
+    const SOC = {
+      ar: { follow: 'متابعة', addFriend: 'إضافة صديق', message: 'مراسلة' },
+      en: { follow: 'Follow', addFriend: 'Add friend', message: 'Message' },
+      fr: { follow: 'Suivre', addFriend: 'Ajouter', message: 'Message' },
+      tr: { follow: 'Takip et', addFriend: 'Arkadaş ekle', message: 'Mesaj' }
+    }[String(document.documentElement.lang || 'en').slice(0, 2)] || { follow: 'Follow', addFriend: 'Add friend', message: 'Message' };
 
     async function querySupabase(path) {
       if (typeof bridge.api === 'function') return bridge.api(path);
@@ -69,7 +77,7 @@
       ];
 
       const usersHtml = `<section><h3>👥 ${safe(tr('searchUsers'))} (${people.length})</h3>${
-        people.map(p => `<div class="person">${vyAvatar(p.avatar_url, p.full_name, p.id)}<div class="meta">${vyProfileLink(p.id, `<b>${safe(p.full_name || p.username || 'VYBORA User')}</b>`)}<small class="muted">${safe(p.username ? '@' + p.username : '')}${p.location ? ' · ' + safe(p.location) : ''}${p.bio ? ' · ' + safe(p.bio.slice(0, 60)) : ''}</small></div><button class="btn secondary" data-profile-id="${safe(p.id)}">${safe(tr('view'))}</button></div>`).join('')
+        people.map(p => `<div class="person">${vyAvatar(p.avatar_url, p.full_name, p.id)}<div class="meta">${vyProfileLink(p.id, `<b>${safe(p.full_name || p.username || 'VYBORA User')}</b>`)}${vyBadgeIf ? vyBadgeIf(p) : ''}<small class="muted">${safe(p.username ? '@' + p.username : '')}${p.location ? ' · ' + safe(p.location) : ''}${p.bio ? ' · ' + safe(p.bio.slice(0, 60)) : ''}</small></div><button class="btn secondary" data-profile-id="${safe(p.id)}">${safe(tr('view'))}</button><div class="vy-social-actions"><button type="button" class="btn" data-vx-stranger-follow="${safe(p.id)}">${safe(SOC.follow)}</button><button type="button" class="btn secondary" data-vx-add="${safe(p.id)}">${safe(SOC.addFriend)}</button><button type="button" class="btn secondary" data-vx-msg="${safe(p.id)}" data-name="${safe(p.full_name || p.username || '')}">${safe(SOC.message)}</button></div></div>`).join('')
         || `<p class="muted">${safe(tr('noUsersFound'))}</p>`
       }</section>`;
 
@@ -79,7 +87,7 @@
           const author = pr.full_name || 'VYBORA member';
           const img = p.image_url || (p.media_type !== 'video' ? p.media_url : '');
           const vid = p.video_url || (p.media_type === 'video' ? p.media_url : '');
-          return `<article class="card vy-search-post"><div class="post-head">${vyAvatar(pr.avatar_url, author, p.user_id)}<div class="meta">${vyProfileLink(p.user_id, `<b>${safe(author)}</b>`)}<div class="small muted">${p.created_at ? new Date(p.created_at).toLocaleString() : ''}${p.location ? ' · ' + safe(p.location) : ''}</div></div></div>${p.content ? `<p dir="auto">${safe(p.content)}</p>` : ''}${img ? `<img src="${safe(img)}" loading="lazy" alt="">` : ''}${vid ? `<video src="${safe(vid)}" controls playsinline loading="lazy"></video>` : ''}</article>`;
+          return `<article class="card vy-search-post"><div class="post-head">${vyAvatar(pr.avatar_url, author, p.user_id)}<div class="meta">${vyProfileLink(p.user_id, `<b>${safe(author)}</b>`)}${vyBadgeIf ? vyBadgeIf(pr) : ''}<div class="small muted">${p.created_at ? new Date(p.created_at).toLocaleString() : ''}${p.location ? ' · ' + safe(p.location) : ''}</div></div></div>${p.content ? `<p dir="auto">${safe(p.content)}</p>` : ''}${img ? `<img src="${safe(img)}" loading="lazy" alt="">` : ''}${vid ? `<video src="${safe(vid)}" controls playsinline loading="lazy"></video>` : ''}</article>`;
         }).join('')
         || `<p class="muted">${safe(tr('noPostsFound'))}</p>`
       }</section>`;
@@ -158,7 +166,7 @@
         const enc = encodeURIComponent(clean);
         const mediaKeywords = /^(photo|photos|pic|pics|image|images|video|videos|media|صورة|صور|فيديو|مقطع|وسائط|foto|resim|vidéo)$/i.test(clean);
 
-        const peopleReq = querySupabase(`/rest/v1/profiles?or=(full_name.ilike.*${enc}*,username.ilike.*${enc}*,bio.ilike.*${enc}*,location.ilike.*${enc}*)&select=id,full_name,username,avatar_url,bio,location&limit=25`)
+        const peopleReq = querySupabase(`/rest/v1/profiles?or=(full_name.ilike.*${enc}*,username.ilike.*${enc}*,bio.ilike.*${enc}*,location.ilike.*${enc}*)&select=id,full_name,username,avatar_url,bio,location,is_verified&limit=25`)
           .catch(() => querySupabase(`/rest/v1/profiles?full_name=ilike.*${enc}*&select=id,full_name,avatar_url,bio&limit=25`))
           .catch(() => []);
 

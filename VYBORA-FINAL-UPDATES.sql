@@ -38,11 +38,55 @@ alter table public.profiles add column if not exists verified boolean not null d
 
 alter table public.profiles add column if not exists referred_by uuid;
 
+-- BATCH 4 — multi-account per email (max 3).
+-- `base_email` stores the CLEAN base address (without the +acc2 / +acc3
+-- alias). The auth layer still receives the aliased address so Supabase
+-- Auth can register a distinct user, while the UI always shows the clean
+-- base email. Enables the "max 3 accounts per email" rule + profile cards.
+alter table public.profiles add column if not exists base_email text;
+
+create index if not exists idx_profiles_base_email
+  on public.profiles (lower(base_email));
+
+-- Backfill: existing rows default to their own (already clean) email when a
+-- matching auth user is present. Guarded so it is a no-op on re-runs.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'base_email'
+  ) then
+    update public.profiles p
+       set base_email = lower(u.email)
+      from auth.users u
+     where p.id = u.id
+       and (p.base_email is null or p.base_email = '');
+  end if;
+end $$;
+
 
 -- ============================================================
 -- 2. comments — nested replies (base `public.comments` already exists)
 -- ============================================================
-alter table public.comments add column if not exists parent_id uuid;
+-- NOTE: the base `comments.id` column is `bigint`, so `parent_id` MUST also
+-- be `bigint`. A `uuid` parent_id would make the self-referencing FK below
+-- fail with: ERROR 42804 ... key columns are of incompatible types.
+alter table public.comments add column if not exists parent_id bigint;
+
+-- If an earlier run created `parent_id` as `uuid`, drop and re-add it as
+-- `bigint`. uuid values cannot be cast to bigint, but the column is new and
+-- carries no meaningful data, so dropping it is safe. Guarded + idempotent.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'comments'
+      and column_name = 'parent_id' and data_type = 'uuid'
+  ) then
+    alter table public.comments drop column parent_id;
+    alter table public.comments add column parent_id bigint;
+  end if;
+end $$;
 
 -- Self-referencing FK for nested replies. Guarded DO block:
 -- only added when the base table is `public.comments` and the
@@ -426,6 +470,244 @@ end $$;
 
 
 -- ============================================================
+-- 9c. comment_reactions — per-comment reactions (BATCH 2)
+-- ============================================================
+-- One reaction per user per comment (UNIQUE) so the client can toggle
+-- reactions off and never insert duplicates.
+-- NOTE: the base `comments.id` column is `bigint`, so `comment_id` MUST also
+-- be `bigint`. A `uuid` comment_id would make the FK below fail with:
+--   ERROR 42804: foreign key constraint "comment_reactions_comment_id_fk"
+--   cannot be implemented. DETAIL: Key columns "comment_id" and "id" are of
+--   incompatible types: uuid and bigint.
+create table if not exists public.comment_reactions (
+  id uuid primary key default gen_random_uuid(),
+  comment_id bigint not null references public.comments (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  reaction_type text not null default 'like',
+  created_at timestamptz not null default now(),
+  unique (comment_id, user_id)
+);
+
+-- If an earlier run created `comment_reactions.comment_id` as `uuid`, drop and
+-- re-add it as `bigint` so the FK to `public.comments (id)` can be created.
+-- The column is new and carries no meaningful data, so dropping it is safe.
+-- Guarded + idempotent.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'comment_reactions'
+      and column_name = 'comment_id' and data_type = 'uuid'
+  ) then
+    alter table public.comment_reactions drop constraint if exists comment_reactions_comment_id_fk;
+    alter table public.comment_reactions drop column comment_id;
+    alter table public.comment_reactions
+      add column comment_id bigint not null references public.comments (id) on delete cascade;
+  end if;
+end $$;
+
+create index if not exists idx_comment_reactions_comment_id
+  on public.comment_reactions (comment_id);
+
+alter table public.comment_reactions enable row level security;
+
+drop policy if exists comment_reactions_select on public.comment_reactions;
+create policy comment_reactions_select on public.comment_reactions
+  for select to authenticated
+  using (true);
+
+drop policy if exists comment_reactions_insert on public.comment_reactions;
+create policy comment_reactions_insert on public.comment_reactions
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists comment_reactions_delete_own on public.comment_reactions;
+create policy comment_reactions_delete_own on public.comment_reactions
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+
+-- ============================================================
+-- 9d. Core social tables — posts / conversations / members / messages
+-- ============================================================
+-- These tables back post publishing, the feed and direct messaging. They
+-- are usually part of the base schema; every statement below is idempotent
+-- (CREATE ... IF NOT EXISTS / ADD COLUMN IF NOT EXISTS / DROP POLICY IF
+-- EXISTS) so this section is safe whether or not the tables already exist.
+
+-- ---- 9d-1. posts -------------------------------------------
+create table if not exists public.posts (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  content     text,
+  image_url   text,
+  video_url   text,
+  media_url   text,
+  media_type  text,
+  location    text,
+  feeling     text,
+  privacy     text not null default 'public',   -- public | friends | only_me
+  is_archived boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+-- Columns that older deployments may be missing.
+alter table public.posts add column if not exists image_url   text;
+alter table public.posts add column if not exists video_url   text;
+alter table public.posts add column if not exists media_url   text;
+alter table public.posts add column if not exists media_type  text;
+alter table public.posts add column if not exists location    text;
+alter table public.posts add column if not exists feeling     text;
+alter table public.posts add column if not exists privacy     text not null default 'public';
+alter table public.posts add column if not exists is_archived boolean not null default false;
+
+create index if not exists idx_posts_user_id    on public.posts (user_id);
+create index if not exists idx_posts_created_at on public.posts (created_at desc);
+
+alter table public.posts enable row level security;
+
+drop policy if exists posts_select on public.posts;
+create policy posts_select on public.posts
+  for select to authenticated
+  using (true);   -- per-post privacy (public/friends/only_me) is enforced client-side
+
+drop policy if exists posts_insert on public.posts;
+create policy posts_insert on public.posts
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists posts_update_own on public.posts;
+create policy posts_update_own on public.posts
+  for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists posts_delete_own on public.posts;
+create policy posts_delete_own on public.posts
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- ---- 9d-2. conversations -----------------------------------
+create table if not exists public.conversations (
+  id         uuid primary key default gen_random_uuid(),
+  title      text,
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.conversations add column if not exists title      text;
+alter table public.conversations add column if not exists created_by uuid;
+
+alter table public.conversations enable row level security;
+
+drop policy if exists conversations_select on public.conversations;
+create policy conversations_select on public.conversations
+  for select to authenticated
+  using (true);
+
+drop policy if exists conversations_insert on public.conversations;
+create policy conversations_insert on public.conversations
+  for insert to authenticated
+  with check (true);
+
+-- ---- 9d-3. conversation_members ----------------------------
+create table if not exists public.conversation_members (
+  id              uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  user_id         uuid not null references auth.users (id) on delete cascade,
+  created_at      timestamptz not null default now(),
+  unique (conversation_id, user_id)
+);
+
+-- Guarantee the (conversation_id, user_id) unique key even on a pre-existing
+-- table: PostgREST `resolution=ignore-duplicates` needs it to dedupe members.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'conversation_members_conv_user_key'
+  ) then
+    begin
+      alter table public.conversation_members
+        add constraint conversation_members_conv_user_key unique (conversation_id, user_id);
+    exception when others then null;   -- existing duplicate rows: skip silently
+    end;
+  end if;
+end $$;
+
+create index if not exists idx_conversation_members_user_id
+  on public.conversation_members (user_id);
+create index if not exists idx_conversation_members_conversation_id
+  on public.conversation_members (conversation_id);
+
+alter table public.conversation_members enable row level security;
+
+drop policy if exists conversation_members_select on public.conversation_members;
+create policy conversation_members_select on public.conversation_members
+  for select to authenticated
+  using (true);
+
+-- INSERT is intentionally permissive: starting a DM inserts BOTH the current
+-- user and the other participant in one request, so a strict
+-- `auth.uid() = user_id` check would reject the second row.
+drop policy if exists conversation_members_insert on public.conversation_members;
+create policy conversation_members_insert on public.conversation_members
+  for insert to authenticated
+  with check (true);
+
+drop policy if exists conversation_members_delete_own on public.conversation_members;
+create policy conversation_members_delete_own on public.conversation_members
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- ---- 9d-4. messages ----------------------------------------
+create table if not exists public.messages (
+  id              uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  sender_id       uuid not null references auth.users (id) on delete cascade,
+  message_type    text not null default 'text',
+  body            text,
+  content         text,
+  created_at      timestamptz not null default now()
+);
+
+alter table public.messages add column if not exists message_type text not null default 'text';
+alter table public.messages add column if not exists body    text;
+alter table public.messages add column if not exists content text;
+
+create index if not exists idx_messages_conversation_created
+  on public.messages (conversation_id, created_at);
+
+alter table public.messages enable row level security;
+
+drop policy if exists messages_select on public.messages;
+create policy messages_select on public.messages
+  for select to authenticated
+  using (true);
+
+drop policy if exists messages_insert on public.messages;
+create policy messages_insert on public.messages
+  for insert to authenticated
+  with check (auth.uid() = sender_id);
+
+drop policy if exists messages_delete_own on public.messages;
+create policy messages_delete_own on public.messages
+  for delete to authenticated
+  using (auth.uid() = sender_id);
+
+-- ---- 9d-5. REALTIME — live chat (guarded) -------------------
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
+     ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
+
+
+-- ============================================================
 -- 10. VERIFICATION (optional — run manually to confirm the schema)
 -- ============================================================
 -- Uncomment and run these statements to verify everything applied.
@@ -435,7 +717,7 @@ end $$;
 --   from information_schema.columns
 --  where table_schema = 'public' and table_name = 'profiles'
 --    and column_name in ('hometown','work','education','relationship_status',
---                        'is_verified','verified','referred_by');
+--                        'is_verified','verified','referred_by','base_email');
 --
 -- -- comments.parent_id + its FK exist:
 -- select column_name, data_type
@@ -448,7 +730,8 @@ end $$;
 -- select table_name
 --   from information_schema.tables
 --  where table_schema = 'public'
---    and table_name in ('friend_requests','follows','vy_call_signals',
+--    and table_name in ('posts','conversations','conversation_members','messages',
+--                       'friend_requests','follows','vy_call_signals',
 --                       'vy_game_rooms','vy_game_scores',
 --                       'game_scores','game_challenges')
 --  order by table_name;
@@ -457,7 +740,8 @@ end $$;
 -- select relname, relrowsecurity
 --   from pg_class
 --  where relnamespace = 'public'::regnamespace
---    and relname in ('profiles','comments','friend_requests','follows',
+--    and relname in ('profiles','posts','comments','conversations',
+--                    'conversation_members','messages','friend_requests','follows',
 --                    'vy_call_signals','vy_game_rooms','vy_game_scores',
 --                    'game_scores','game_challenges')
 --  order by relname;

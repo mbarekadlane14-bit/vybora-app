@@ -1,8 +1,14 @@
-/* VYBORA Localization & Language Switch Engine (ar, en, fr, tr) */
+/* VYBORA Localization & Language Switch Engine — 15 world languages */
 (() => {
   'use strict';
 
-  const SUPPORTED = ['ar', 'en', 'fr', 'tr'];
+  const SUPPORTED = ['ar', 'en', 'fr', 'tr', 'es', 'de', 'it', 'pt', 'ru', 'id', 'hi', 'ur', 'zh', 'ja', 'ko'];
+  const RTL_LANGS = ['ar', 'ur'];
+  const LANG_NAMES = {
+    ar: 'العربية', en: 'English', fr: 'Français', tr: 'Türkçe', es: 'Español', de: 'Deutsch',
+    it: 'Italiano', pt: 'Português', ru: 'Русский', id: 'Bahasa Indonesia', hi: 'हिन्दी',
+    ur: 'اردو', zh: '中文', ja: '日本語', ko: '한국어'
+  };
 
   function normalizeLang(raw) {
     const base = String(raw || '').trim().toLowerCase().split(/[-_]/)[0];
@@ -673,6 +679,103 @@
     }
   };
 
+  /* Core UI strings for the additional world languages (nav / settings / alerts).
+     Any key not present here gracefully falls back to English via getStr(). */
+  const WORLD = {
+    es: {
+      home: 'Inicio', profile: 'Perfil', reels: 'Reels', messenger: 'Mensajes', ai: 'VYBORA AI', notifications: 'Notificaciones', settings: 'Ajustes', friends: 'Amigos', more: 'Más', archive: 'Archivo',
+      comment: 'Comentar', share: 'Compartir', like: 'Me gusta', love: 'Me encanta', haha: 'Jaja', wow: 'Asombro', sad: 'Triste', angry: 'Enfadado', reactions: 'Reacciones', report: 'Reportar', block: 'Bloquear', unblock: 'Desbloquear', cancel: 'Cancelar', save: 'Guardar', follow: 'Seguir', following: 'Siguiendo', message: 'Mensaje', publish: 'Publicar', refresh: 'Actualizar', send: 'Enviar', editProfile: 'Editar perfil', logout: 'Cerrar sesión', search: 'Buscar en VYBORA…',
+      language: 'Idioma', welcome: 'Bienvenido a VYBORA', login: 'Iniciar sesión', signup: 'Crear cuenta', email: 'Correo', password: 'Contraseña', forgot: '¿Olvidaste tu contraseña?', firstName: 'Nombre', lastName: 'Apellido', gender: 'Género', male: 'Hombre', female: 'Mujer', other: 'Prefiero no decir', createAccount: 'Crear cuenta', verify: 'Verificar cuenta', yourProfile: 'Tu perfil', community: 'Comunidad', privacy: 'Privacidad', addStory: 'Añadir historia', whatsOnMind: '¿Qué estás pensando?', writeMessage: 'Escribe un mensaje…', posts: 'Publicaciones', about: 'Acerca de', appearance: 'Apariencia', account: 'Cuenta', people: 'Personas en VYBORA', loading: 'Cargando…', noPosts: 'Aún no hay publicaciones.', noComments: 'Aún no hay comentarios.', noChats: 'Aún no hay conversaciones.', noNotifs: 'Aún no hay notificaciones.', noPeople: 'Aún no hay otros perfiles.', suggestions: 'Sugerencias', tagline: 'Conecta. Crea. Descubre.', customize: 'Personalizar apariencia', themeLight: 'Claro', themeDark: 'Oscuro', themeSystem: 'Sistema',
+      postPrivacy: 'Privacidad de la publicación', privacyPublic: 'Público', privacyFriends: 'Solo amigos', privacyPrivate: 'Solo yo',
+      general: 'General', private: 'Privado y seguridad', verification: 'Verificación de cuenta', sound: 'Sonido', normalMode: 'Modo normal', crystalMode: 'Modo cristal', soundSettings: 'Ajustes de sonido', settingsHome: 'Ajustes', back: 'Atrás',
+      welcomeBack: 'Bienvenido de nuevo', loggedOut: 'Sesión cerrada', copied: 'Copiado', profileUpdated: 'Perfil actualizado'
+    },
+    de: {
+      home: 'Startseite', profile: 'Profil', reels: 'Reels', messenger: 'Nachrichten', ai: 'VYBORA AI', notifications: 'Benachrichtigungen', settings: 'Einstellungen', friends: 'Freunde', more: 'Mehr', archive: 'Archiv',
+      comment: 'Kommentieren', share: 'Teilen', like: 'Gefällt mir', love: 'Liebe', haha: 'Haha', wow: 'Wow', sad: 'Traurig', angry: 'Wütend', reactions: 'Reaktionen', report: 'Melden', block: 'Blockieren', unblock: 'Entsperren', cancel: 'Abbrechen', save: 'Speichern', follow: 'Folgen', following: 'Folgt', message: 'Nachricht', publish: 'Veröffentlichen', refresh: 'Aktualisieren', send: 'Senden', editProfile: 'Profil bearbeiten', logout: 'Abmelden', search: 'VYBORA durchsuchen…',
+      language: 'Sprache', welcome: 'Willkommen bei VYBORA', login: 'Anmelden', signup: 'Konto erstellen', email: 'E-Mail', password: 'Passwort', forgot: 'Passwort vergessen?', firstName: 'Vorname', lastName: 'Nachname', gender: 'Geschlecht', male: 'Männlich', female: 'Weiblich', other: 'Keine Angabe', createAccount: 'Konto erstellen', verify: 'Konto bestätigen', yourProfile: 'Dein Profil', community: 'Community', privacy: 'Datenschutz', addStory: 'Story hinzufügen', whatsOnMind: 'Woran denkst du?', writeMessage: 'Nachricht schreiben…', posts: 'Beiträge', about: 'Info', appearance: 'Erscheinungsbild', account: 'Konto', people: 'Personen auf VYBORA', loading: 'Wird geladen…', noPosts: 'Noch keine Beiträge.', noComments: 'Noch keine Kommentare.', noChats: 'Noch keine Unterhaltungen.', noNotifs: 'Noch keine Benachrichtigungen.', noPeople: 'Noch keine weiteren Profile.', suggestions: 'Vorschläge', tagline: 'Verbinden. Erstellen. Entdecken.', customize: 'Erscheinungsbild anpassen', themeLight: 'Hell', themeDark: 'Dunkel', themeSystem: 'System',
+      postPrivacy: 'Beitrags-Privatsphäre', privacyPublic: 'Öffentlich', privacyFriends: 'Nur Freunde', privacyPrivate: 'Nur ich',
+      general: 'Allgemein', private: 'Privat & Sicherheit', verification: 'Kontoverifizierung', sound: 'Ton', normalMode: 'Normalmodus', crystalMode: 'Kristallmodus', soundSettings: 'Toneinstellungen', settingsHome: 'Einstellungen', back: 'Zurück',
+      welcomeBack: 'Willkommen zurück', loggedOut: 'Abgemeldet', copied: 'Kopiert', profileUpdated: 'Profil aktualisiert'
+    },
+    it: {
+      home: 'Home', profile: 'Profilo', reels: 'Reels', messenger: 'Messaggi', ai: 'VYBORA AI', notifications: 'Notifiche', settings: 'Impostazioni', friends: 'Amici', more: 'Altro', archive: 'Archivio',
+      comment: 'Commenta', share: 'Condividi', like: 'Mi piace', love: 'Adoro', haha: 'Ahah', wow: 'Wow', sad: 'Triste', angry: 'Arrabbiato', reactions: 'Reazioni', report: 'Segnala', block: 'Blocca', unblock: 'Sblocca', cancel: 'Annulla', save: 'Salva', follow: 'Segui', following: 'Segui già', message: 'Messaggio', publish: 'Pubblica', refresh: 'Aggiorna', send: 'Invia', editProfile: 'Modifica profilo', logout: 'Esci', search: 'Cerca su VYBORA…',
+      language: 'Lingua', welcome: 'Benvenuto su VYBORA', login: 'Accedi', signup: 'Crea account', email: 'Email', password: 'Password', forgot: 'Password dimenticata?', firstName: 'Nome', lastName: 'Cognome', gender: 'Genere', male: 'Uomo', female: 'Donna', other: 'Preferisco non dirlo', createAccount: 'Crea account', verify: 'Verifica account', yourProfile: 'Il tuo profilo', community: 'Community', privacy: 'Privacy', addStory: 'Aggiungi storia', whatsOnMind: 'A cosa stai pensando?', writeMessage: 'Scrivi un messaggio…', posts: 'Post', about: 'Informazioni', appearance: 'Aspetto', account: 'Account', people: 'Persone su VYBORA', loading: 'Caricamento…', noPosts: 'Nessun post ancora.', noComments: 'Nessun commento ancora.', noChats: 'Nessuna conversazione ancora.', noNotifs: 'Nessuna notifica ancora.', noPeople: 'Nessun altro profilo ancora.', suggestions: 'Suggerimenti', tagline: 'Connetti. Crea. Scopri.', customize: 'Personalizza aspetto', themeLight: 'Chiaro', themeDark: 'Scuro', themeSystem: 'Sistema',
+      postPrivacy: 'Privacy del post', privacyPublic: 'Pubblico', privacyFriends: 'Solo amici', privacyPrivate: 'Solo io',
+      general: 'Generale', private: 'Privato e sicurezza', verification: 'Verifica account', sound: 'Suono', normalMode: 'Modalità normale', crystalMode: 'Modalità cristallo', soundSettings: 'Impostazioni suono', settingsHome: 'Impostazioni', back: 'Indietro',
+      welcomeBack: 'Bentornato', loggedOut: 'Disconnesso', copied: 'Copiato', profileUpdated: 'Profilo aggiornato'
+    },
+    pt: {
+      home: 'Início', profile: 'Perfil', reels: 'Reels', messenger: 'Mensagens', ai: 'VYBORA AI', notifications: 'Notificações', settings: 'Configurações', friends: 'Amigos', more: 'Mais', archive: 'Arquivo',
+      comment: 'Comentar', share: 'Compartilhar', like: 'Curtir', love: 'Amei', haha: 'Haha', wow: 'Uau', sad: 'Triste', angry: 'Bravo', reactions: 'Reações', report: 'Denunciar', block: 'Bloquear', unblock: 'Desbloquear', cancel: 'Cancelar', save: 'Salvar', follow: 'Seguir', following: 'Seguindo', message: 'Mensagem', publish: 'Publicar', refresh: 'Atualizar', send: 'Enviar', editProfile: 'Editar perfil', logout: 'Sair', search: 'Pesquisar no VYBORA…',
+      language: 'Idioma', welcome: 'Bem-vindo ao VYBORA', login: 'Entrar', signup: 'Criar conta', email: 'E-mail', password: 'Senha', forgot: 'Esqueceu a senha?', firstName: 'Nome', lastName: 'Sobrenome', gender: 'Gênero', male: 'Homem', female: 'Mulher', other: 'Prefiro não dizer', createAccount: 'Criar conta', verify: 'Verificar conta', yourProfile: 'Seu perfil', community: 'Comunidade', privacy: 'Privacidade', addStory: 'Adicionar story', whatsOnMind: 'No que você está pensando?', writeMessage: 'Escreva uma mensagem…', posts: 'Publicações', about: 'Sobre', appearance: 'Aparência', account: 'Conta', people: 'Pessoas no VYBORA', loading: 'Carregando…', noPosts: 'Ainda sem publicações.', noComments: 'Ainda sem comentários.', noChats: 'Ainda sem conversas.', noNotifs: 'Ainda sem notificações.', noPeople: 'Ainda sem outros perfis.', suggestions: 'Sugestões', tagline: 'Conecte. Crie. Descubra.', customize: 'Personalizar aparência', themeLight: 'Claro', themeDark: 'Escuro', themeSystem: 'Sistema',
+      postPrivacy: 'Privacidade da publicação', privacyPublic: 'Público', privacyFriends: 'Somente amigos', privacyPrivate: 'Somente eu',
+      general: 'Geral', private: 'Privado e segurança', verification: 'Verificação de conta', sound: 'Som', normalMode: 'Modo normal', crystalMode: 'Modo cristal', soundSettings: 'Configurações de som', settingsHome: 'Configurações', back: 'Voltar',
+      welcomeBack: 'Bem-vindo de volta', loggedOut: 'Sessão encerrada', copied: 'Copiado', profileUpdated: 'Perfil atualizado'
+    },
+    ru: {
+      home: 'Главная', profile: 'Профиль', reels: 'Рилсы', messenger: 'Сообщения', ai: 'VYBORA AI', notifications: 'Уведомления', settings: 'Настройки', friends: 'Друзья', more: 'Ещё', archive: 'Архив',
+      comment: 'Комментировать', share: 'Поделиться', like: 'Нравится', love: 'Люблю', haha: 'Ха-ха', wow: 'Вау', sad: 'Грустно', angry: 'Злой', reactions: 'Реакции', report: 'Пожаловаться', block: 'Заблокировать', unblock: 'Разблокировать', cancel: 'Отмена', save: 'Сохранить', follow: 'Подписаться', following: 'Вы подписаны', message: 'Сообщение', publish: 'Опубликовать', refresh: 'Обновить', send: 'Отправить', editProfile: 'Изменить профиль', logout: 'Выйти', search: 'Поиск в VYBORA…',
+      language: 'Язык', welcome: 'Добро пожаловать в VYBORA', login: 'Войти', signup: 'Создать аккаунт', email: 'Эл. почта', password: 'Пароль', forgot: 'Забыли пароль?', firstName: 'Имя', lastName: 'Фамилия', gender: 'Пол', male: 'Мужчина', female: 'Женщина', other: 'Не указывать', createAccount: 'Создать аккаунт', verify: 'Подтвердить аккаунт', yourProfile: 'Ваш профиль', community: 'Сообщество', privacy: 'Конфиденциальность', addStory: 'Добавить историю', whatsOnMind: 'О чём вы думаете?', writeMessage: 'Напишите сообщение…', posts: 'Записи', about: 'О себе', appearance: 'Внешний вид', account: 'Аккаунт', people: 'Люди в VYBORA', loading: 'Загрузка…', noPosts: 'Пока нет записей.', noComments: 'Пока нет комментариев.', noChats: 'Пока нет бесед.', noNotifs: 'Пока нет уведомлений.', noPeople: 'Пока нет других профилей.', suggestions: 'Рекомендации', tagline: 'Общайтесь. Создавайте. Открывайте.', customize: 'Настроить внешний вид', themeLight: 'Светлая', themeDark: 'Тёмная', themeSystem: 'Системная',
+      postPrivacy: 'Приватность записи', privacyPublic: 'Публично', privacyFriends: 'Только друзья', privacyPrivate: 'Только я',
+      general: 'Общие', private: 'Приватность и безопасность', verification: 'Подтверждение аккаунта', sound: 'Звук', normalMode: 'Обычный режим', crystalMode: 'Кристальный режим', soundSettings: 'Настройки звука', settingsHome: 'Настройки', back: 'Назад',
+      welcomeBack: 'С возвращением', loggedOut: 'Вы вышли', copied: 'Скопировано', profileUpdated: 'Профиль обновлён'
+    },
+    id: {
+      home: 'Beranda', profile: 'Profil', reels: 'Reels', messenger: 'Pesan', ai: 'VYBORA AI', notifications: 'Notifikasi', settings: 'Pengaturan', friends: 'Teman', more: 'Lainnya', archive: 'Arsip',
+      comment: 'Komentar', share: 'Bagikan', like: 'Suka', love: 'Cinta', haha: 'Haha', wow: 'Wow', sad: 'Sedih', angry: 'Marah', reactions: 'Reaksi', report: 'Laporkan', block: 'Blokir', unblock: 'Buka blokir', cancel: 'Batal', save: 'Simpan', follow: 'Ikuti', following: 'Mengikuti', message: 'Pesan', publish: 'Terbitkan', refresh: 'Segarkan', send: 'Kirim', editProfile: 'Edit profil', logout: 'Keluar', search: 'Cari di VYBORA…',
+      language: 'Bahasa', welcome: 'Selamat datang di VYBORA', login: 'Masuk', signup: 'Buat akun', email: 'Email', password: 'Kata sandi', forgot: 'Lupa kata sandi?', firstName: 'Nama depan', lastName: 'Nama belakang', gender: 'Jenis kelamin', male: 'Pria', female: 'Wanita', other: 'Tidak menyebutkan', createAccount: 'Buat akun', verify: 'Verifikasi akun', yourProfile: 'Profil Anda', community: 'Komunitas', privacy: 'Privasi', addStory: 'Tambah cerita', whatsOnMind: 'Apa yang Anda pikirkan?', writeMessage: 'Tulis pesan…', posts: 'Postingan', about: 'Tentang', appearance: 'Tampilan', account: 'Akun', people: 'Orang di VYBORA', loading: 'Memuat…', noPosts: 'Belum ada postingan.', noComments: 'Belum ada komentar.', noChats: 'Belum ada percakapan.', noNotifs: 'Belum ada notifikasi.', noPeople: 'Belum ada profil lain.', suggestions: 'Saran', tagline: 'Terhubung. Berkarya. Jelajahi.', customize: 'Sesuaikan tampilan', themeLight: 'Terang', themeDark: 'Gelap', themeSystem: 'Sistem',
+      postPrivacy: 'Privasi postingan', privacyPublic: 'Publik', privacyFriends: 'Hanya teman', privacyPrivate: 'Hanya saya',
+      general: 'Umum', private: 'Privat & keamanan', verification: 'Verifikasi akun', sound: 'Suara', normalMode: 'Mode normal', crystalMode: 'Mode kristal', soundSettings: 'Pengaturan suara', settingsHome: 'Pengaturan', back: 'Kembali',
+      welcomeBack: 'Selamat datang kembali', loggedOut: 'Telah keluar', copied: 'Disalin', profileUpdated: 'Profil diperbarui'
+    },
+    hi: {
+      home: 'होम', profile: 'प्रोफ़ाइल', reels: 'रील्स', messenger: 'संदेश', ai: 'VYBORA AI', notifications: 'सूचनाएँ', settings: 'सेटिंग्स', friends: 'मित्र', more: 'और', archive: 'संग्रह',
+      comment: 'टिप्पणी', share: 'साझा करें', like: 'पसंद', love: 'पसंद है', haha: 'हाहा', wow: 'वाह', sad: 'दुखी', angry: 'गुस्सा', reactions: 'प्रतिक्रियाएँ', report: 'रिपोर्ट', block: 'ब्लॉक', unblock: 'अनब्लॉक', cancel: 'रद्द करें', save: 'सहेजें', follow: 'फ़ॉलो', following: 'फ़ॉलो कर रहे हैं', message: 'संदेश', publish: 'पोस्ट करें', refresh: 'रीफ़्रेश', send: 'भेजें', editProfile: 'प्रोफ़ाइल संपादित करें', logout: 'लॉग आउट', search: 'VYBORA में खोजें…',
+      language: 'भाषा', welcome: 'VYBORA में आपका स्वागत है', login: 'लॉग इन', signup: 'खाता बनाएँ', email: 'ईमेल', password: 'पासवर्ड', forgot: 'पासवर्ड भूल गए?', firstName: 'पहला नाम', lastName: 'उपनाम', gender: 'लिंग', male: 'पुरुष', female: 'महिला', other: 'नहीं बताना', createAccount: 'खाता बनाएँ', verify: 'खाता सत्यापित करें', yourProfile: 'आपकी प्रोफ़ाइल', community: 'समुदाय', privacy: 'गोपनीयता', addStory: 'स्टोरी जोड़ें', whatsOnMind: 'आप क्या सोच रहे हैं?', writeMessage: 'संदेश लिखें…', posts: 'पोस्ट', about: 'परिचय', appearance: 'रूप', account: 'खाता', people: 'VYBORA पर लोग', loading: 'लोड हो रहा है…', noPosts: 'अभी कोई पोस्ट नहीं।', noComments: 'अभी कोई टिप्पणी नहीं।', noChats: 'अभी कोई बातचीत नहीं।', noNotifs: 'अभी कोई सूचना नहीं।', noPeople: 'अभी कोई अन्य प्रोफ़ाइल नहीं।', suggestions: 'सुझाव', tagline: 'जुड़ें। बनाएँ। खोजें।', customize: 'रूप अनुकूलित करें', themeLight: 'हल्का', themeDark: 'गहरा', themeSystem: 'सिस्टम',
+      postPrivacy: 'पोस्ट गोपनीयता', privacyPublic: 'सार्वजनिक', privacyFriends: 'केवल मित्र', privacyPrivate: 'केवल मैं',
+      general: 'सामान्य', private: 'निजी और सुरक्षा', verification: 'खाता सत्यापन', sound: 'ध्वनि', normalMode: 'सामान्य मोड', crystalMode: 'क्रिस्टल मोड', soundSettings: 'ध्वनि सेटिंग्स', settingsHome: 'सेटिंग्स', back: 'वापस',
+      welcomeBack: 'वापसी पर स्वागत है', loggedOut: 'लॉग आउट हो गया', copied: 'कॉपी किया गया', profileUpdated: 'प्रोफ़ाइल अपडेट हुई'
+    },
+    ur: {
+      home: 'ہوم', profile: 'پروفائل', reels: 'رِیلز', messenger: 'پیغامات', ai: 'VYBORA AI', notifications: 'اطلاعات', settings: 'ترتیبات', friends: 'دوست', more: 'مزید', archive: 'محفوظات',
+      comment: 'تبصرہ', share: 'شیئر کریں', like: 'پسند', love: 'پسندیدہ', haha: 'ہاہا', wow: 'واہ', sad: 'غمگین', angry: 'غصہ', reactions: 'ردعمل', report: 'رپورٹ', block: 'بلاک', unblock: 'ان بلاک', cancel: 'منسوخ', save: 'محفوظ کریں', follow: 'فالو', following: 'فالو کر رہے ہیں', message: 'پیغام', publish: 'شائع کریں', refresh: 'تازہ کریں', send: 'بھیجیں', editProfile: 'پروفائل میں ترمیم', logout: 'لاگ آؤٹ', search: 'VYBORA میں تلاش کریں…',
+      language: 'زبان', welcome: 'VYBORA میں خوش آمدید', login: 'لاگ ان', signup: 'اکاؤنٹ بنائیں', email: 'ای میل', password: 'پاس ورڈ', forgot: 'پاس ورڈ بھول گئے؟', firstName: 'پہلا نام', lastName: 'آخری نام', gender: 'جنس', male: 'مرد', female: 'خاتون', other: 'نہ بتانا', createAccount: 'اکاؤنٹ بنائیں', verify: 'اکاؤنٹ کی تصدیق', yourProfile: 'آپ کی پروفائل', community: 'کمیونٹی', privacy: 'رازداری', addStory: 'اسٹوری شامل کریں', whatsOnMind: 'آپ کیا سوچ رہے ہیں؟', writeMessage: 'پیغام لکھیں…', posts: 'پوسٹس', about: 'تعارف', appearance: 'ظاہری شکل', account: 'اکاؤنٹ', people: 'VYBORA پر لوگ', loading: 'لوڈ ہو رہا ہے…', noPosts: 'ابھی کوئی پوسٹ نہیں۔', noComments: 'ابھی کوئی تبصرہ نہیں۔', noChats: 'ابھی کوئی گفتگو نہیں۔', noNotifs: 'ابھی کوئی اطلاع نہیں۔', noPeople: 'ابھی کوئی دوسری پروفائل نہیں۔', suggestions: 'تجاویز', tagline: 'جڑیں۔ بنائیں۔ دریافت کریں۔', customize: 'ظاہری شکل کو حسبِ ضرورت بنائیں', themeLight: 'روشن', themeDark: 'تاریک', themeSystem: 'سسٹم',
+      postPrivacy: 'پوسٹ کی رازداری', privacyPublic: 'عوامی', privacyFriends: 'صرف دوست', privacyPrivate: 'صرف میں',
+      general: 'عمومی', private: 'نجی اور سلامتی', verification: 'اکاؤنٹ کی تصدیق', sound: 'آواز', normalMode: 'عام موڈ', crystalMode: 'کرسٹل موڈ', soundSettings: 'آواز کی ترتیبات', settingsHome: 'ترتیبات', back: 'واپس',
+      welcomeBack: 'خوش آمدید', loggedOut: 'لاگ آؤٹ ہو گیا', copied: 'کاپی ہو گیا', profileUpdated: 'پروفائل اپ ڈیٹ ہو گئی'
+    },
+    zh: {
+      home: '首页', profile: '个人主页', reels: '短视频', messenger: '消息', ai: 'VYBORA AI', notifications: '通知', settings: '设置', friends: '好友', more: '更多', archive: '归档',
+      comment: '评论', share: '分享', like: '赞', love: '爱心', haha: '哈哈', wow: '哇', sad: '难过', angry: '愤怒', reactions: '互动', report: '举报', block: '屏蔽', unblock: '取消屏蔽', cancel: '取消', save: '保存', follow: '关注', following: '已关注', message: '私信', publish: '发布', refresh: '刷新', send: '发送', editProfile: '编辑个人资料', logout: '退出登录', search: '搜索 VYBORA…',
+      language: '语言', welcome: '欢迎来到 VYBORA', login: '登录', signup: '创建账号', email: '邮箱', password: '密码', forgot: '忘记密码？', firstName: '名字', lastName: '姓氏', gender: '性别', male: '男', female: '女', other: '不愿透露', createAccount: '创建账号', verify: '验证账号', yourProfile: '你的主页', community: '社区', privacy: '隐私', addStory: '添加动态', whatsOnMind: '你在想什么？', writeMessage: '输入消息…', posts: '帖子', about: '关于', appearance: '外观', account: '账号', people: 'VYBORA 上的用户', loading: '加载中…', noPosts: '还没有帖子。', noComments: '还没有评论。', noChats: '还没有对话。', noNotifs: '还没有通知。', noPeople: '还没有其他主页。', suggestions: '推荐', tagline: '连接。创造。发现。', customize: '自定义外观', themeLight: '浅色', themeDark: '深色', themeSystem: '系统',
+      postPrivacy: '帖子隐私', privacyPublic: '公开', privacyFriends: '仅好友', privacyPrivate: '仅自己',
+      general: '通用', private: '隐私与安全', verification: '账号认证', sound: '声音', normalMode: '普通模式', crystalMode: '水晶模式', soundSettings: '声音设置', settingsHome: '设置', back: '返回',
+      welcomeBack: '欢迎回来', loggedOut: '已退出登录', copied: '已复制', profileUpdated: '个人资料已更新'
+    },
+    ja: {
+      home: 'ホーム', profile: 'プロフィール', reels: 'リール', messenger: 'メッセージ', ai: 'VYBORA AI', notifications: '通知', settings: '設定', friends: '友達', more: 'その他', archive: 'アーカイブ',
+      comment: 'コメント', share: 'シェア', like: 'いいね', love: 'ラブ', haha: '笑', wow: 'わあ', sad: '悲しい', angry: '怒り', reactions: 'リアクション', report: '報告', block: 'ブロック', unblock: 'ブロック解除', cancel: 'キャンセル', save: '保存', follow: 'フォロー', following: 'フォロー中', message: 'メッセージ', publish: '投稿', refresh: '更新', send: '送信', editProfile: 'プロフィールを編集', logout: 'ログアウト', search: 'VYBORAを検索…',
+      language: '言語', welcome: 'VYBORAへようこそ', login: 'ログイン', signup: 'アカウント作成', email: 'メール', password: 'パスワード', forgot: 'パスワードをお忘れですか？', firstName: '名', lastName: '姓', gender: '性別', male: '男性', female: '女性', other: '回答しない', createAccount: 'アカウント作成', verify: 'アカウントを確認', yourProfile: 'あなたのプロフィール', community: 'コミュニティ', privacy: 'プライバシー', addStory: 'ストーリーを追加', whatsOnMind: '今どんな気分？', writeMessage: 'メッセージを入力…', posts: '投稿', about: '概要', appearance: '外観', account: 'アカウント', people: 'VYBORAのユーザー', loading: '読み込み中…', noPosts: 'まだ投稿がありません。', noComments: 'まだコメントがありません。', noChats: 'まだ会話がありません。', noNotifs: 'まだ通知がありません。', noPeople: 'まだ他のプロフィールがありません。', suggestions: 'おすすめ', tagline: 'つながる。つくる。見つける。', customize: '外観をカスタマイズ', themeLight: 'ライト', themeDark: 'ダーク', themeSystem: 'システム',
+      postPrivacy: '投稿の公開範囲', privacyPublic: '公開', privacyFriends: '友達のみ', privacyPrivate: '自分のみ',
+      general: '一般', private: 'プライバシーと安全', verification: 'アカウント認証', sound: 'サウンド', normalMode: '通常モード', crystalMode: 'クリスタルモード', soundSettings: 'サウンド設定', settingsHome: '設定', back: '戻る',
+      welcomeBack: 'おかえりなさい', loggedOut: 'ログアウトしました', copied: 'コピーしました', profileUpdated: 'プロフィールを更新しました'
+    },
+    ko: {
+      home: '홈', profile: '프로필', reels: '릴스', messenger: '메시지', ai: 'VYBORA AI', notifications: '알림', settings: '설정', friends: '친구', more: '더보기', archive: '보관함',
+      comment: '댓글', share: '공유', like: '좋아요', love: '최고', haha: '하하', wow: '와우', sad: '슬픔', angry: '화남', reactions: '반응', report: '신고', block: '차단', unblock: '차단 해제', cancel: '취소', save: '저장', follow: '팔로우', following: '팔로잉', message: '메시지', publish: '게시', refresh: '새로 고침', send: '보내기', editProfile: '프로필 편집', logout: '로그아웃', search: 'VYBORA 검색…',
+      language: '언어', welcome: 'VYBORA에 오신 것을 환영합니다', login: '로그인', signup: '계정 만들기', email: '이메일', password: '비밀번호', forgot: '비밀번호를 잊으셨나요?', firstName: '이름', lastName: '성', gender: '성별', male: '남성', female: '여성', other: '밝히지 않음', createAccount: '계정 만들기', verify: '계정 인증', yourProfile: '내 프로필', community: '커뮤니티', privacy: '개인정보', addStory: '스토리 추가', whatsOnMind: '무슨 생각을 하고 있나요?', writeMessage: '메시지를 입력하세요…', posts: '게시물', about: '정보', appearance: '화면', account: '계정', people: 'VYBORA의 사람들', loading: '불러오는 중…', noPosts: '아직 게시물이 없습니다.', noComments: '아직 댓글이 없습니다.', noChats: '아직 대화가 없습니다.', noNotifs: '아직 알림이 없습니다.', noPeople: '아직 다른 프로필이 없습니다.', suggestions: '추천', tagline: '연결하고. 만들고. 발견하세요.', customize: '화면 맞춤 설정', themeLight: '라이트', themeDark: '다크', themeSystem: '시스템',
+      postPrivacy: '게시물 공개 범위', privacyPublic: '공개', privacyFriends: '친구만', privacyPrivate: '나만',
+      general: '일반', private: '개인정보 및 보안', verification: '계정 인증', sound: '소리', normalMode: '일반 모드', crystalMode: '크리스털 모드', soundSettings: '소리 설정', settingsHome: '설정', back: '뒤로',
+      welcomeBack: '다시 오셨네요', loggedOut: '로그아웃되었습니다', copied: '복사됨', profileUpdated: '프로필이 업데이트되었습니다'
+    }
+  };
+  // Merge world strings without overriding the hand-authored ar/en/fr/tr entries.
+  Object.keys(WORLD).forEach(l => { STRINGS[l] = { ...(STRINGS[l] || {}), ...WORLD[l] }; });
+
+  function isRTL(lang) { return RTL_LANGS.includes(normalizeLang(lang)); }
+
   function getStr(lang, key) {
     const l = normalizeLang(lang || getActiveLang());
     return (STRINGS[l] && STRINGS[l][key]) || STRINGS.en[key] || key;
@@ -698,7 +801,7 @@
         }
       } catch {}
 
-      const rtl = lang === 'ar';
+      const rtl = isRTL(lang);
       document.documentElement.lang = lang;
       document.documentElement.dir = rtl ? 'rtl' : 'ltr';
 
@@ -795,9 +898,12 @@
 
   window.VYBORA_I18N = {
     SUPPORTED,
+    RTL_LANGS,
+    LANG_NAMES,
     STRINGS,
     normalizeLang,
     getActiveLang,
+    isRTL,
     t: (key, lang) => getStr(lang, key),
     pick,
     install

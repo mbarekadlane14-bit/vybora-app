@@ -508,8 +508,41 @@
   /* ================================================================== */
   /* mount / lobby                                                      */
   /* ================================================================== */
+  /* ================================================================== */
+  /* ULTRA-LIGHTWEIGHT 3D GAMES (procedural Three.js pages in games/)    */
+  /* ================================================================== */
+  const GAMES3D = {
+    racing3d: { file: 'games/racing.html', title: tr('سباق السيارات 3D', '3D Car Racing', 'Course 3D', '3D Araba Yarışı') },
+    hoops3d: { file: 'games/hoops.html', title: tr('كرة السلة 3D', '3D Hoops', 'Basket 3D', '3D Basketbol') }
+  };
+
+  function open3D(key) {
+    const meta = GAMES3D[key];
+    if (!meta) return showHome();
+    close3D();
+    const ov = document.createElement('div');
+    ov.id = 'vx3dHost';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#0b0d16';
+    const frame = document.createElement('iframe');
+    frame.setAttribute('allow', 'gamepad; autoplay; fullscreen');
+    frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
+    frame.src = meta.file;
+    ov.appendChild(frame);
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function close3D() { const ov = $('vx3dHost'); if (ov) ov.remove(); }
+
+  // Messages from an embedded 3D game page (same-origin iframe).
+  window.addEventListener('message', ev => {
+    const d = ev.data || {};
+    if (d.type === 'vy3d-score' && d.game) { recordScore(d.game, Math.round(Number(d.score) || 0)); }
+    else if (d.type === 'vy3d-exit') { close3D(); }
+  });
+
   function mount(key, stage) {
     installStyles();
+    if (GAMES3D[key]) return open3D(key);
     try {
       switch (key) {
         case 'piano': return piano();

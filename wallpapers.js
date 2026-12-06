@@ -28,7 +28,13 @@
       savedSession: 'Saved for this session only — it won’t persist after reload.',
       videoSession: 'Video loops play for the current session only.',
       applied: 'Wallpaper applied ✓', removed: 'Wallpaper removed',
-      sessionBadge: 'Session', uploadName: 'My upload', storageFull: 'Storage is full — kept for this session only.'
+      sessionBadge: 'Session', uploadName: 'My upload', storageFull: 'Storage is full — kept for this session only.',
+      profileBg: 'Profile background', profileBgDesc: 'Animated background for your profile',
+      profileFrame: 'Avatar frame', profileFrameDesc: 'Animated ring around your avatar',
+      bgBtn: 'Background', frameBtn: 'Frame', decorApply: 'Apply', decorNone: 'None', decorDim: 'Dim',
+      decorClose: 'Close', profileApplied: 'Profile background applied ✓', frameApplied: 'Avatar frame applied ✓',
+      decorTitle: 'Profile decor', decorBtn: 'Decor',
+      bgRemoved: 'Profile background removed', frameRemoved: 'Avatar frame removed'
     },
     ar: {
       wpTitle: 'الخلفيات', wpTileDesc: 'خلفيات متحركة ومخصّصة',
@@ -40,7 +46,13 @@
       savedSession: 'محفوظة لهذه الجلسة فقط — ستُفقد عند إعادة التحميل.',
       videoSession: 'مقاطع الفيديو تعمل لهذه الجلسة فقط.',
       applied: 'تم تطبيق الخلفية ✓', removed: 'تمت إزالة الخلفية',
-      sessionBadge: 'جلسة', uploadName: 'رفعي', storageFull: 'المساحة ممتلئة — محفوظة لهذه الجلسة فقط.'
+      sessionBadge: 'جلسة', uploadName: 'رفعي', storageFull: 'المساحة ممتلئة — محفوظة لهذه الجلسة فقط.',
+      profileBg: 'خلفية الملف الشخصي', profileBgDesc: 'خلفية متحركة لملفك الشخصي',
+      profileFrame: 'إطار الصورة', profileFrameDesc: 'حلقة متحركة حول صورة حسابك',
+      bgBtn: 'خلفية', frameBtn: 'إطار', decorApply: 'تطبيق', decorNone: 'بدون', decorDim: 'تعتيم',
+      decorClose: 'إغلاق', profileApplied: 'تم تطبيق خلفية الملف ✓', frameApplied: 'تم تطبيق إطار الصورة ✓',
+      decorTitle: 'تزيين الملف الشخصي', decorBtn: 'تزيين',
+      bgRemoved: 'تمت إزالة خلفية الملف', frameRemoved: 'تمت إزالة الإطار'
     },
     fr: {
       wpTitle: 'Fonds d’écran', wpTileDesc: 'Fonds animés et personnalisés',
@@ -52,7 +64,13 @@
       savedSession: 'Enregistré pour cette session uniquement — perdu au rechargement.',
       videoSession: 'Les vidéos ne durent que cette session.',
       applied: 'Fond appliqué ✓', removed: 'Fond retiré',
-      sessionBadge: 'Session', uploadName: 'Mon import', storageFull: 'Stockage plein — conservé pour cette session uniquement.'
+      sessionBadge: 'Session', uploadName: 'Mon import', storageFull: 'Stockage plein — conservé pour cette session uniquement.',
+      profileBg: 'Fond de profil', profileBgDesc: 'Fond animé pour votre profil',
+      profileFrame: 'Cadre d’avatar', profileFrameDesc: 'Anneau animé autour de votre avatar',
+      bgBtn: 'Fond', frameBtn: 'Cadre', decorApply: 'Appliquer', decorNone: 'Aucun', decorDim: 'Assombrir',
+      decorClose: 'Fermer', profileApplied: 'Fond de profil appliqué ✓', frameApplied: 'Cadre d’avatar appliqué ✓',
+      decorTitle: 'Décor du profil', decorBtn: 'Décor',
+      bgRemoved: 'Fond de profil retiré', frameRemoved: 'Cadre d’avatar retiré'
     },
     tr: {
       wpTitle: 'Duvar kağıtları', wpTileDesc: 'Hareketli ve özel arka planlar',
@@ -64,7 +82,13 @@
       savedSession: 'Yalnızca bu oturum için kaydedildi — yenileyince kaybolur.',
       videoSession: 'Videolar yalnızca bu oturumda oynar.',
       applied: 'Duvar kağıdı uygulandı ✓', removed: 'Duvar kağıdı kaldırıldı',
-      sessionBadge: 'Oturum', uploadName: 'Yüklemem', storageFull: 'Depolama dolu — yalnızca bu oturum için tutuldu.'
+      sessionBadge: 'Oturum', uploadName: 'Yüklemem', storageFull: 'Depolama dolu — yalnızca bu oturum için tutuldu.',
+      profileBg: 'Profil arka planı', profileBgDesc: 'Profiliniz için hareketli arka plan',
+      profileFrame: 'Avatar çerçevesi', profileFrameDesc: 'Avatarınızın etrafında hareketli halka',
+      bgBtn: 'Arka plan', frameBtn: 'Çerçeve', decorApply: 'Uygula', decorNone: 'Yok', decorDim: 'Karartma',
+      decorClose: 'Kapat', profileApplied: 'Profil arka planı uygulandı ✓', frameApplied: 'Avatar çerçevesi uygulandı ✓',
+      decorTitle: 'Profil süsü', decorBtn: 'Süsle',
+      bgRemoved: 'Profil arka planı kaldırıldı', frameRemoved: 'Avatar çerçevesi kaldırıldı'
     }
   };
   const T = k => (TR[lang()] && TR[lang()][k]) || TR.en[k] || k;
@@ -306,6 +330,22 @@
     .vy-wp-fav{border:0;background:transparent;font-size:15px;line-height:1;cursor:pointer;color:var(--accent);padding:0}
     .vy-wp-badge{position:absolute;inset-inline-start:6px;top:6px;font-size:9px;font-weight:800;background:rgba(0,0,0,.55);color:#fff;padding:2px 6px;border-radius:999px}
     .vy-wp-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:22px;font-weight:700}
+    /* ---- profile decor (own profile only) ---- */
+    #profileCover>.vy-pf-bg{inset:0;z-index:1}
+    #profileCover>.vy-pf-dim{position:absolute;inset:0;z-index:2;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}
+    .vy-av-ring{position:absolute;inset:-7px;border-radius:50%;pointer-events:none;z-index:4;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+    #profileAvatar.vy-framed{overflow:visible}
+    #profileAvatar.vy-framed>img{border-radius:50%}
+    html.vy-wp-saver .vy-av-ring{animation-play-state:paused!important}
+    @keyframes vyRingSpin{to{transform:rotate(360deg)}}
+    @keyframes vyRingPulse{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+    .vy-pd-preview{position:relative;height:150px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface2);flex:0 0 auto}
+    .vy-pd-cover{position:absolute;inset:0;overflow:hidden}
+    .vy-pd-cover .vy-wp-bg{inset:0}
+    .vy-pd-dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+    .vy-pd-av{position:absolute;inset-inline-start:16px;bottom:12px;width:70px;height:70px;border-radius:50%;background:var(--surface2);border:4px solid var(--surface);display:grid;place-items:center;font-weight:800;color:var(--accent);font-size:22px;overflow:visible;z-index:3}
+    .vy-pd-thumb-frame{display:grid;place-items:center;background:var(--surface2)!important}
+    .vy-pd-ring-preview{width:56px;height:56px;border-radius:50%;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))}
     `;
     document.head.append(st);
   }
@@ -547,6 +587,250 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Profile decor: animated profile backgrounds + animated avatar ring */
+  /* (Separate from the general app wallpaper feature above.)           */
+  /* ------------------------------------------------------------------ */
+  const PROFILE_BGS = [
+    { id: 'aurora', name: { en: 'Aurora', ar: 'الشفق', fr: 'Aurore', tr: 'Aurora' },
+      css: 'background:linear-gradient(160deg,#02121f,#0b3a5a 55%,#0d6b6b);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpDrift 26s ease-in-out infinite' },
+    { id: 'sunset', name: { en: 'Sunset', ar: 'الغروب', fr: 'Coucher', tr: 'Gün batımı' },
+      css: 'background:linear-gradient(160deg,#ff9966,#ff5e62 60%,#c04848);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpShift 22s ease-in-out infinite' },
+    { id: 'ocean', name: { en: 'Ocean', ar: 'المحيط', fr: 'Océan', tr: 'Okyanus' },
+      css: 'background:linear-gradient(160deg,#0a3d62,#1e6fa8 55%,#7fe0ff);background-size:200% 220%;background-repeat:no-repeat;animation:vyWpPanY 22s ease-in-out infinite' },
+    { id: 'love', name: { en: 'Love', ar: 'حب', fr: 'Amour', tr: 'Aşk' },
+      css: 'background:linear-gradient(160deg,#ffe3ef,#ffd0e4 55%,#ffc0da);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpDrift 24s ease-in-out infinite' },
+    { id: 'night', name: { en: 'Calm Night', ar: 'ليلي هادئ', fr: 'Nuit calme', tr: 'Sakin Gece' },
+      css: 'background:linear-gradient(160deg,#0b1030,#0a1a3a 60%,#050716);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpDrift 32s ease-in-out infinite' },
+    { id: 'crystal', name: { en: 'Crystal', ar: 'كريستال', fr: 'Cristal', tr: 'Kristal' },
+      css: 'background:linear-gradient(160deg,#e8f4ff,#cfe9ff 50%,#e7d9ff);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpZoom 24s ease-in-out infinite' },
+    { id: 'neon', name: { en: 'Neon', ar: 'نيون', fr: 'Néon', tr: 'Neon' },
+      css: 'background:linear-gradient(120deg,#0b1030,#7b2ff7,#f107a3,#0b1030);background-size:280% 280%;background-repeat:no-repeat;animation:vyWpShift 18s ease-in-out infinite' },
+    { id: 'forest', name: { en: 'Forest', ar: 'الغابة', fr: 'Forêt', tr: 'Orman' },
+      css: 'background:linear-gradient(160deg,#04241a,#0d4d33 60%,#1a6b45);background-size:220% 220%;background-repeat:no-repeat;animation:vyWpDrift 28s ease-in-out infinite' }
+  ];
+  const PROFILE_FRAMES = [
+    { id: 'love', name: { en: 'Love', ar: 'حب', fr: 'Amour', tr: 'Aşk' },
+      css: 'background:conic-gradient(from 0deg,#ff4d8d,#ff8fb3,#ff4d8d);animation:vyRingSpin 5s linear infinite' },
+    { id: 'gold', name: { en: 'Gold', ar: 'ذهبي', fr: 'Or', tr: 'Altın' },
+      css: 'background:conic-gradient(from 0deg,#f7d774,#fff3c4,#e0a93b,#f7d774);animation:vyRingSpin 6s linear infinite' },
+    { id: 'neon', name: { en: 'Neon', ar: 'نيون', fr: 'Néon', tr: 'Neon' },
+      css: 'background:conic-gradient(from 0deg,#00e5ff,#ff00e5,#a855f7,#00e5ff);animation:vyRingSpin 4s linear infinite' },
+    { id: 'aurora', name: { en: 'Aurora', ar: 'الشفق', fr: 'Aurore', tr: 'Aurora' },
+      css: 'background:conic-gradient(from 0deg,#22d3a7,#3b82f6,#a855f7,#f472b6,#22d3a7);animation:vyRingSpin 7s linear infinite' },
+    { id: 'fire', name: { en: 'Fire', ar: 'نار', fr: 'Feu', tr: 'Ateş' },
+      css: 'background:conic-gradient(from 0deg,#ff4500,#ffae00,#ff2400,#ff8c00,#ff4500);animation:vyRingSpin 3.5s linear infinite' },
+    { id: 'ice', name: { en: 'Ice', ar: 'جليد', fr: 'Glace', tr: 'Buz' },
+      css: 'background:conic-gradient(from 0deg,#8fe3ff,#ffffff,#7fb2ff,#8fe3ff);animation:vyRingSpin 6s linear infinite' },
+    { id: 'pulse', name: { en: 'Pulse', ar: 'نبض', fr: 'Pulsation', tr: 'Nabız' },
+      css: 'background:linear-gradient(135deg,#7257e8,#a18dff);animation:vyRingPulse 1.8s ease-in-out infinite' }
+  ];
+  const pfBg = id => PROFILE_BGS.find(x => x.id === id) || null;
+  const pfFrame = id => PROFILE_FRAMES.find(x => x.id === id) || null;
+  const pfName = def => !def ? '' : (def.name[lang()] || def.name.en);
+
+  const P_BG_KEY = 'vybora_profile_bg';
+  const P_FR_KEY = 'vybora_profile_frame';
+  const P_DIM_KEY = 'vybora_profile_dim';
+
+  let pBg = null;       // applied profile background id
+  let pFrame = null;    // applied avatar frame id
+  let pDim = 22;        // profile background dim (%)
+  let pfActive = true;  // decor shown only on the user's own profile
+
+  // Paint the animated profile background layer inside #profileCover.
+  function paintProfileBg() {
+    const cover = $('profileCover');
+    if (!cover) return;
+    let el = cover.querySelector('.vy-pf-bg');
+    if (!el) { el = document.createElement('span'); el.className = 'vy-pf-bg vy-wp-bg vy-wp-anim'; cover.prepend(el); }
+    el.className = 'vy-pf-bg vy-wp-bg vy-wp-anim';
+    el.removeAttribute('style');
+    el.removeAttribute('data-wp');
+    const def = (pfActive && pBg) ? pfBg(pBg) : null;
+    if (def) { el.style.cssText = def.css; el.setAttribute('data-wp', 'pf'); }
+    let dim = cover.querySelector('.vy-pf-dim');
+    if (!dim) { dim = document.createElement('span'); dim.className = 'vy-pf-dim'; cover.append(dim); }
+    dim.style.opacity = def ? String(pDim / 100) : '0';
+  }
+
+  // Paint the animated ring around #profileAvatar.
+  function paintProfileFrame() {
+    const av = $('profileAvatar');
+    if (!av) return;
+    let ring = av.querySelector('.vy-av-ring');
+    if (!ring) { ring = document.createElement('span'); ring.className = 'vy-av-ring'; av.append(ring); }
+    ring.removeAttribute('style');
+    const def = (pfActive && pFrame) ? pfFrame(pFrame) : null;
+    if (def) { ring.style.cssText = def.css; av.classList.add('vy-framed'); }
+    else { av.classList.remove('vy-framed'); }
+  }
+
+  function readProfileDecor() {
+    const b = lsGet(P_BG_KEY); pBg = pfBg(b) ? b : null;
+    const f = lsGet(P_FR_KEY); pFrame = pfFrame(f) ? f : null;
+    const dv = parseInt(lsGet(P_DIM_KEY) || '', 10);
+    pDim = isFinite(dv) ? Math.min(80, Math.max(0, dv)) : 22;
+  }
+
+  // Keep decor alive when other modules rewrite the cover/avatar markup.
+  const pfWatch = { cover: false, avatar: false };
+  function watchProfile() {
+    const cover = $('profileCover');
+    const av = $('profileAvatar');
+    if (cover && !pfWatch.cover) {
+      pfWatch.cover = true;
+      new MutationObserver(() => paintProfileBg()).observe(cover, { childList: true });
+    }
+    if (av && !pfWatch.avatar) {
+      pfWatch.avatar = true;
+      new MutationObserver(() => paintProfileFrame()).observe(av, { childList: true });
+    }
+  }
+
+  function injectProfileButton() {
+    const page = $('profilePage');
+    const info = page && page.querySelector('.profile-info');
+    if (!info || $('vyProfileDecorBtn')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'vyProfileDecorBtn';
+    b.className = 'btn secondary';
+    b.textContent = '🎨 ' + T('decorBtn');
+    b.onclick = () => openProfileDecor();
+    const edit = $('editProfile');
+    if (edit && edit.parentNode === info) info.insertBefore(b, edit);
+    else info.append(b);
+  }
+
+  function initProfileDecor() {
+    const cover = $('profileCover');
+    const av = $('profileAvatar');
+    if (!cover || !av) return;
+    pfActive = !(BR && BR.state && BR.state.viewingProfile);
+    injectProfileButton();
+    const btn = $('vyProfileDecorBtn');
+    if (btn) btn.classList.toggle('hidden', !pfActive);
+    watchProfile();
+    paintProfileBg();
+    paintProfileFrame();
+  }
+
+  function openProfileDecor() {
+    if ($('vyProfileDecor')) return;
+    let pdTab = 'bg';
+    let sBg = pBg, sFrame = pFrame, sDim = pDim;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'vyProfileDecor';
+    overlay.innerHTML = `
+      <div class="vy-wp-panel" role="dialog" aria-modal="true">
+        <div class="vy-wp-head">
+          <h3>🎨 ${esc(T('decorTitle'))}</h3>
+          <button type="button" class="vy-wp-x" id="vyPdClose" aria-label="${esc(T('decorClose'))}">×</button>
+        </div>
+        <div class="vy-wp-body">
+          <div class="vy-pd-preview">
+            <div class="vy-pd-cover"><span class="vy-wp-bg vy-wp-anim" id="vyPdCoverBg"></span><span class="vy-pd-dim" id="vyPdDim"></span></div>
+            <div class="vy-pd-av" id="vyPdAv"><span class="vy-av-ring" id="vyPdRing"></span><span class="vy-pd-avtxt">V</span></div>
+          </div>
+          <div class="vy-wp-tabs" id="vyPdTabs">
+            <button type="button" class="vy-wp-tab active" data-tab="bg">🖼️ ${esc(T('bgBtn'))}</button>
+            <button type="button" class="vy-wp-tab" data-tab="frame">✨ ${esc(T('frameBtn'))}</button>
+          </div>
+          <div class="vy-wp-actions">
+            <button type="button" class="btn" id="vyPdApply">${esc(T('decorApply'))}</button>
+            <button type="button" class="btn ghost" id="vyPdNone">${esc(T('decorNone'))}</button>
+          </div>
+          <div class="vy-wp-ctrl" id="vyPdDimRow">
+            <label>${esc(T('decorDim'))}<input type="range" id="vyPdDimRange" min="0" max="80" value="${sDim}"></label>
+          </div>
+          <div class="vy-wp-empty" id="vyPdHint">${esc(T('profileBgDesc'))}</div>
+          <div class="vy-wp-grid" id="vyPdGrid"></div>
+        </div>
+      </div>`;
+    document.body.append(overlay);
+
+    const pCoverBg = overlay.querySelector('#vyPdCoverBg');
+    const pDim = overlay.querySelector('#vyPdDim');
+    const pRing = overlay.querySelector('#vyPdRing');
+    const pAv = overlay.querySelector('#vyPdAv');
+
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    function close() { document.removeEventListener('keydown', onKey); overlay.remove(); }
+
+    function preview() {
+      pCoverBg.className = 'vy-wp-bg vy-wp-anim';
+      pCoverBg.removeAttribute('style');
+      const bg = sBg ? pfBg(sBg) : null;
+      if (bg) pCoverBg.style.cssText = bg.css;
+      pDim.style.opacity = bg ? String(sDim / 100) : '0';
+      pRing.removeAttribute('style');
+      const fr = sFrame ? pfFrame(sFrame) : null;
+      if (fr) { pRing.style.cssText = fr.css; pAv.classList.add('vy-framed'); }
+      else pAv.classList.remove('vy-framed');
+    }
+
+    function renderGrid() {
+      const grid = overlay.querySelector('#vyPdGrid');
+      grid.innerHTML = '';
+      const list = pdTab === 'bg' ? PROFILE_BGS : PROFILE_FRAMES;
+      list.forEach(item => {
+        const chosen = pdTab === 'bg' ? (sBg === item.id) : (sFrame === item.id);
+        const card = document.createElement('div');
+        card.className = 'vy-wp-card' + (chosen ? ' active' : '');
+        const thumb = pdTab === 'bg'
+          ? `<span class="vy-wp-thumb"><span class="vy-wp-bg vy-wp-anim" style="${item.css}"></span></span>`
+          : `<span class="vy-wp-thumb vy-pd-thumb-frame"><span class="vy-pd-ring-preview" style="${item.css}"></span></span>`;
+        card.innerHTML = thumb + `<span class="vy-wp-cap"><b>${esc(pfName(item))}</b></span>`;
+        card.onclick = () => { if (pdTab === 'bg') sBg = item.id; else sFrame = item.id; preview(); renderGrid(); };
+        grid.append(card);
+      });
+      overlay.querySelector('#vyPdDimRow').classList.toggle('hidden', pdTab !== 'bg');
+      overlay.querySelector('#vyPdHint').textContent = pdTab === 'bg' ? T('profileBgDesc') : T('profileFrameDesc');
+    }
+
+    overlay.querySelectorAll('#vyPdTabs .vy-wp-tab').forEach(btn => {
+      btn.onclick = () => {
+        pdTab = btn.dataset.tab;
+        overlay.querySelectorAll('#vyPdTabs .vy-wp-tab').forEach(b => b.classList.toggle('active', b === btn));
+        renderGrid();
+      };
+    });
+
+    overlay.querySelector('#vyPdDimRange').oninput = e => {
+      sDim = Math.min(80, Math.max(0, Number(e.target.value) || 0));
+      pDim.style.opacity = sBg ? String(sDim / 100) : '0';
+    };
+
+    overlay.querySelector('#vyPdApply').onclick = () => {
+      if (pdTab === 'bg') {
+        pBg = sBg; pDim = sDim;
+        lsSet(P_DIM_KEY, String(pDim));
+        if (pBg) lsSet(P_BG_KEY, pBg); else lsDel(P_BG_KEY);
+        paintProfileBg();
+        toast(pBg ? T('profileApplied') : T('bgRemoved'));
+      } else {
+        pFrame = sFrame;
+        if (pFrame) lsSet(P_FR_KEY, pFrame); else lsDel(P_FR_KEY);
+        paintProfileFrame();
+        toast(pFrame ? T('frameApplied') : T('frameRemoved'));
+      }
+    };
+
+    overlay.querySelector('#vyPdNone').onclick = () => {
+      if (pdTab === 'bg') sBg = null; else sFrame = null;
+      preview(); renderGrid();
+    };
+
+    overlay.querySelector('#vyPdClose').onclick = close;
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', onKey);
+
+    renderGrid();
+    preview();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Install                                                            */
   /* ------------------------------------------------------------------ */
   function install(bridge) {
@@ -555,15 +839,24 @@
     BR = bridge;
     injectStyles();
     applySaved();
+    readProfileDecor();
     injectEntry();
+    watchProfile();
     const base = bridge.navigate;
     bridge.navigate = function (...args) {
       base.apply(null, args);
-      if (bridge.state && bridge.state.page === 'more') injectEntry();
+      const page = bridge.state && bridge.state.page;
+      if (page === 'more') injectEntry();
+      if (page === 'profile') {
+        pfActive = !(bridge.state && bridge.state.viewingProfile);
+        setTimeout(initProfileDecor, 60);
+      }
     };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initProfileDecor, 140));
+    else setTimeout(initProfileDecor, 140);
   }
 
-  window.VYBORA_WALLPAPERS = { install, open };
+  window.VYBORA_WALLPAPERS = { install, open, openProfileDecor };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();
