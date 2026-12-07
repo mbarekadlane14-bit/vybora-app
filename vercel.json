@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/sw.js",
@@ -13,6 +14,24 @@
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]
+    },
+    {
+      "source": "/games/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
     }
+  ],
+  "rewrites": [
+    { "source": "/games/racing", "destination": "/games/racing.html" },
+    { "source": "/games/hoops", "destination": "/games/hoops.html" },
+    { "source": "/games/domino", "destination": "/games/domino.html" },
+    { "source": "/games/chess", "destination": "/games/chess.html" },
+    { "source": "/games/ludo", "destination": "/games/ludo.html" },
+    { "source": "/games/connect4", "destination": "/games/connect4.html" },
+    { "source": "/games/runner", "destination": "/games/runner.html" },
+    { "source": "/games/bubble-shooter", "destination": "/games/bubble-shooter.html" },
+    { "source": "/games/:path", "destination": "/games/:path.html" }
   ]
 }

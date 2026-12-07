@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vybora-shell-v12';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/games/vy3d.js', '/wallpapers.js', '/vybora-auth-recovery.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/ai.js', '/chat-calls-handwriting.js', '/camera-filters.js', '/vybora-sounds.js', '/vybora-crystal-theme.js'];
+const CACHE_NAME = 'vybora-shell-v13';
+const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/games/vy3d.js', '/wallpapers.js', '/vybora-auth-recovery.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/ai.js', '/chat-calls-handwriting.js', '/camera-filters.js', '/vybora-sounds.js', '/vybora-crystal-theme.js', '/vybora-home-redesign.js'];
 self.addEventListener('install', event => {
   // Cache each shell asset independently with Promise.allSettled so a single
   // missing/404 file can never abort the whole service worker installation.

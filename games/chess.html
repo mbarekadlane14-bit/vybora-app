@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d16">
+<title>VYBORA 3D Chess — ♞ شطرنج</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0d16;color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+  #c{position:fixed;inset:0;display:block}
+  #msg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:55;font-size:32px;font-weight:900;text-align:center;white-space:pre-line;text-shadow:0 3px 16px rgba(0,0,0,.8);pointer-events:none;opacity:0;transition:opacity .3s;max-width:92vw}
+  #msg.show{opacity:1}
+  .zbtn{position:fixed;z-index:47;width:46px;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.15);color:#fff;font-size:22px;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
+  #zoomIn{right:calc(14px + env(safe-area-inset-right));bottom:calc(130px + env(safe-area-inset-bottom))}
+  #zoomOut{right:calc(14px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom))}
+  #resetCam{right:calc(14px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));font-size:19px}
+  #intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:60;background:radial-gradient(circle at 50% 25%,#1b2140,#0b0d16);padding:18px;overflow:auto}
+  #introCard{width:100%;max-width:390px;text-align:center;background:rgba(20,23,38,.72);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.5)}
+  #introCard h1{margin:0 0 6px;font-size:23px;letter-spacing:.4px}
+  #introSub{margin:0 0 10px;opacity:.7;font-size:13px}
+  .lbl{margin:10px 0 6px;font-size:12px;font-weight:800;letter-spacing:1.4px;opacity:.65;text-transform:uppercase}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .row button{flex:1 1 auto;min-width:88px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;padding:11px 10px;font-size:14px;font-weight:700;cursor:pointer}
+  .row button.active{background:linear-gradient(145deg,#7257e8,#a18dff);border-color:transparent;box-shadow:0 8px 22px rgba(114,87,232,.4)}
+  #play{margin-top:16px;width:100%;border:0;border-radius:16px;padding:15px 40px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(145deg,#22c55e,#16a34a);cursor:pointer;box-shadow:0 12px 30px rgba(34,197,94,.35)}
+  .hint{margin:12px 0 0;font-size:11.5px;opacity:.6;line-height:1.5}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<button id="zoomIn" class="zbtn">＋</button>
+<button id="zoomOut" class="zbtn">－</button>
+<button id="resetCam" class="zbtn">⟲</button>
+<div id="intro">
+  <div id="introCard">
+    <h1>♞ VYBORA 3D Chess</h1>
+    <p id="introSub"></p>
+    <div class="lbl" id="sideLbl"></div>
+    <div class="row" id="sides"></div>
+    <div class="lbl" id="diffLbl"></div>
+    <div class="row" id="diffs"></div>
+    <div class="lbl" id="modeLbl"></div>
+    <div class="row" id="modes"></div>
+    <button id="play">▶</button>
+    <p class="hint" id="ctrl"></p>
+  </div>
+</div>
+<script>
+(function(){try{var l=(localStorage.getItem('vybora_lang')||(navigator.language||'en')).toLowerCase().slice(0,2);
+if(['ar','en','fr','tr'].indexOf(l)<0)l='en';document.documentElement.lang=l;
+document.documentElement.dir=(l==='ar')?'rtl':'ltr';}catch(e){}})();
+</script>
+<script src="vy3d.js"></script>
+<script>
+(function () {
+  'use strict';
+  const V = window.VY3D;
+  const GAME = 'chess3d';
+
+  /* ---------------- i18n (game-specific) ---------------- */
+  const LANG = (document.documentElement.lang || navigator.language || 'en').toString().toLowerCase().slice(0, 2);
+  function tr(ar, en, fr, tu) { return ({ ar: ar, en: en, fr: fr, tr: tu })[LANG] || en; }
+  const STR = {
+    side: tr('تلعب بالجانب', 'Play as', 'Jouer les', 'Tarafın'),
+    white: tr('الأبيض', 'White', 'Blancs', 'Beyaz'),
+    black: tr('الأسود', 'Black', 'Noirs', 'Siyah'),
+    difficulty: tr('الصعوبة', 'Difficulty', 'Difficulté', 'Zorluk'),
+    easy: tr('سهل', 'Easy', 'Facile', 'Kolay'),
+    normal: tr('عادي', 'Normal', 'Normal', 'Normal'),
+    hard: tr('صعب', 'Hard', 'Difficile', 'Zor'),
+    mode: tr('الوضع', 'Mode', 'Mode', 'Mod'),
+    vsAI: tr('ضد الحاسوب', 'vs AI', 'contre IA', 'Yapay zekâ'),
+    twoPlayer: tr('لاعبان', '2 players', '2 joueurs', '2 oyuncu'),
+    play: tr('العب', 'PLAY', 'JOUER', 'OYNA'),
+    ctrl: tr('اسحب للتدوير · اضغط قطعة ثم المربع المضيء · قرّب بإصبعين',
+             'Drag to rotate · tap a piece then a glowing square · pinch to zoom',
+             'Glissez pour pivoter · touchez une pièce puis une case verte · pincez pour zoomer',
+             'Döndürmek için sürükle · taşa sonra parlayan kareye dokun · zoom için iki parmak'),
+    toMove: tr('دوره', 'to move', 'au trait', 'oynayacak'),
+    check: tr('كش', 'Check', 'Échec', 'Şah'),
+    checkmate: tr('كش مات', 'Checkmate', 'Échec et mat', 'Şah mat'),
+    stalemate: tr('تعادل بالجمود', 'Stalemate', 'Pat', 'Pat'),
+    youWin: tr('أحسنت! فزت 👑', 'You win! 👑', 'Gagné ! 👑', 'Kazandın! 👑'),
+    youLose: tr('خسرت', 'You lose', 'Perdu', 'Kaybettin'),
+    whiteWins: tr('فاز الأبيض', 'White wins', 'Les Blancs gagnent', 'Beyaz kazandı'),
+    blackWins: tr('فاز الأسود', 'Black wins', 'Les Noirs gagnent', 'Siyah kazandı'),
+    draw: tr('تعادل', 'Draw', 'Nulle', 'Berabere'),
+    sub: tr('شطرنج ثلاثي الأبعاد · خصم ذكي', '3D chess · smart opponent', 'Échecs 3D · adversaire', '3B satranç · rakip')
+  };
+
+  /* ================= chess engine ================= */
+  const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
+  const VALUES = { 1: 100, 2: 320, 3: 330, 4: 500, 5: 900, 6: 20000 };
+  const KD = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  const BD = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const RD = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const AD = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  const PST_P = [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0];
+  const PST_N = [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50];
+  const PST_B = [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20];
+  const PST_R = [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0];
+  const PST_Q = [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20];
+  const PST_K = [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20];
+  const PST = { 1: PST_P, 2: PST_N, 3: PST_B, 4: PST_R, 5: PST_Q, 6: PST_K };
+
+  function startPos() {
+    const b = new Int8Array(64);
+    const back = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
+    for (let c = 0; c < 8; c++) { b[c] = -back[c]; b[8 + c] = -PAWN; b[48 + c] = PAWN; b[56 + c] = back[c]; }
+    return { b: b, side: 1, cr: 15 };
+  }
+  const mirror = i => (7 - (i >> 3)) * 8 + (i & 7);
+  function kingSquare(b, side) { const t = side * KING; for (let i = 0; i < 64; i++) if (b[i] === t) return i; return -1; }
+
+  function attacked(b, sq, bySide) {
+    const r = sq >> 3, c = sq & 7;
+    const pd = bySide > 0 ? 1 : -1;
+    for (const dc of [-1, 1]) { const pr = r + pd, pc = c + dc; if (pr >= 0 && pr < 8 && pc >= 0 && pc < 8 && b[pr * 8 + pc] === bySide * PAWN) return true; }
+    for (const [dr, dc] of KD) { const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr * 8 + nc] === bySide * KNIGHT) return true; }
+    for (const [dr, dc] of AD) { const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr * 8 + nc] === bySide * KING) return true; }
+    for (const [dr, dc] of RD) { let nr = r + dr, nc = c + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { const v = b[nr * 8 + nc]; if (v !== 0) { if ((v > 0 ? 1 : -1) === bySide && (v === bySide * ROOK || v === bySide * QUEEN)) return true; break; } nr += dr; nc += dc; } }
+    for (const [dr, dc] of BD) { let nr = r + dr, nc = c + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { const v = b[nr * 8 + nc]; if (v !== 0) { if ((v > 0 ? 1 : -1) === bySide && (v === bySide * BISHOP || v === bySide * QUEEN)) return true; break; } nr += dr; nc += dc; } }
+    return false;
+  }
+  function pushPawn(list, from, to, promo, side) {
+    if (promo) { for (const pt of [QUEEN, ROOK, BISHOP, KNIGHT]) list.push({ from: from, to: to, promo: pt }); }
+    else list.push({ from: from, to: to });
+  }
+  function genMoves(p) {
+    const b = p.b, side = p.side, list = [];
+    for (let i = 0; i < 64; i++) {
+      const v = b[i]; if (v === 0 || (v > 0 ? 1 : -1) !== side) continue;
+      const t = v > 0 ? v : -v, r = i >> 3, c = i & 7;
+      if (t === PAWN) {
+        const dir = side > 0 ? -1 : 1, promoRow = side > 0 ? 0 : 7, startR = side > 0 ? 6 : 1;
+        const one = i + dir * 8;
+        if (one >= 0 && one < 64 && b[one] === 0) {
+          pushPawn(list, i, one, (one >> 3) === promoRow, side);
+          const two = i + dir * 16;
+          if (r === startR && b[two] === 0) list.push({ from: i, to: two });
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+          const j = nr * 8 + nc, tv = b[j];
+          if (tv !== 0 && (tv > 0 ? 1 : -1) !== side) pushPawn(list, i, j, (j >> 3) === promoRow, side);
+        }
+      } else if (t === KNIGHT) {
+        for (const [dr, dc] of KD) { const nr = r + dr, nc = c + dc; if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue; const j = nr * 8 + nc, tv = b[j]; if (tv === 0 || (tv > 0 ? 1 : -1) !== side) list.push({ from: i, to: j }); }
+      } else if (t === BISHOP || t === ROOK || t === QUEEN) {
+        const dirs = t === BISHOP ? BD : (t === ROOK ? RD : AD);
+        for (const [dr, dc] of dirs) { let nr = r + dr, nc = c + dc; while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) { const j = nr * 8 + nc, tv = b[j]; if (tv === 0) list.push({ from: i, to: j }); else { if ((tv > 0 ? 1 : -1) !== side) list.push({ from: i, to: j }); break; } nr += dr; nc += dc; } }
+      } else if (t === KING) {
+        for (const [dr, dc] of AD) { const nr = r + dr, nc = c + dc; if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue; const j = nr * 8 + nc, tv = b[j]; if (tv === 0 || (tv > 0 ? 1 : -1) !== side) list.push({ from: i, to: j }); }
+        const homeRow = side > 0 ? 7 : 0;
+        if (r === homeRow && c === 4) {
+          const enemy = -side, crK = side > 0 ? 1 : 4, crQ = side > 0 ? 2 : 8, hr = homeRow * 8;
+          if (!attacked(b, i, enemy)) {
+            if ((p.cr & crK) && b[hr + 7] === side * ROOK && b[hr + 5] === 0 && b[hr + 6] === 0 && !attacked(b, hr + 5, enemy)) list.push({ from: i, to: hr + 6, castle: 1 });
+            if ((p.cr & crQ) && b[hr + 0] === side * ROOK && b[hr + 1] === 0 && b[hr + 2] === 0 && b[hr + 3] === 0 && !attacked(b, hr + 3, enemy)) list.push({ from: i, to: hr + 2, castle: -1 });
+          }
+        }
+      }
+    }
+    return list;
+  }
+  function applyMove(p, mv) {
+    const b = p.b.slice(); let cr = p.cr;
+    const v = b[mv.from], sign = v > 0 ? 1 : -1, t = v > 0 ? v : -v;
+    b[mv.from] = 0;
+    b[mv.to] = mv.promo ? sign * mv.promo : v;
+    if (t === KING) cr &= (sign > 0 ? ~3 : ~12);
+    if (mv.from === 56) cr &= ~2; if (mv.from === 63) cr &= ~1;
+    if (mv.from === 0) cr &= ~8; if (mv.from === 7) cr &= ~4;
+    if (mv.to === 56) cr &= ~2; if (mv.to === 63) cr &= ~1;
+    if (mv.to === 0) cr &= ~8; if (mv.to === 7) cr &= ~4;
+    if (mv.castle) { const hr = mv.from & ~7; if (mv.castle === 1) { b[hr + 5] = b[hr + 7]; b[hr + 7] = 0; } else { b[hr + 3] = b[hr + 0]; b[hr + 0] = 0; } }
+    return { b: b, side: -p.side, cr: cr };
+  }
+  function legalMoves(p) {
+    const out = [], all = genMoves(p);
+    for (let k = 0; k < all.length; k++) {
+      const np = applyMove(p, all[k]);
+      if (!attacked(np.b, kingSquare(np.b, p.side), -p.side)) out.push(all[k]);
+    }
+    return out;
+  }
+  function evaluate(p) {
+    let s = 0;
+    for (let i = 0; i < 64; i++) {
+      const v = p.b[i]; if (v === 0) continue;
+      const t = v > 0 ? v : -v;
+      const val = VALUES[t] + PST[t][v > 0 ? i : mirror(i)];
+      s += v > 0 ? val : -val;
+    }
+    return s;
+  }
+  function search(p, depth, alpha, beta) {
+    if (depth === 0) return evaluate(p) * p.side;
+    const moves = legalMoves(p);
+    if (moves.length === 0) return attacked(p.b, kingSquare(p.b, p.side), -p.side) ? -99999 - depth : 0;
+    moves.sort((a, b) => (p.b[b.to] ? 1 : 0) - (p.b[a.to] ? 1 : 0));
+    let best = -Infinity;
+    for (let k = 0; k < moves.length; k++) {
+      const np = applyMove(p, moves[k]);
+      const sc = -search(np, depth - 1, -beta, -alpha);
+      if (sc > best) best = sc;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function chooseAIMove(p, diff) {
+    const moves = legalMoves(p);
+    if (!moves.length) return null;
+    const depth = diff === 2 ? 3 : 2;
+    moves.sort((a, b) => (p.b[b.to] ? 1 : 0) - (p.b[a.to] ? 1 : 0));
+    if (diff === 0) {                                   // Easy: noisy shallow choice
+      let best = moves[0], bs = -Infinity;
+      for (let k = 0; k < moves.length; k++) {
+        const np = applyMove(p, moves[k]);
+        const sc = -search(np, depth - 1, -Infinity, Infinity) + (Math.random() * 90 - 45);
+        if (sc > bs) { bs = sc; best = moves[k]; }
+      }
+      return best;
+    }
+    let best = moves[0], bs = -Infinity, alpha = -Infinity;
+    for (let k = 0; k < moves.length; k++) {
+      const np = applyMove(p, moves[k]);
+      const sc = -search(np, depth - 1, -Infinity, -alpha);
+      if (sc > bs) { bs = sc; best = moves[k]; }
+      if (bs > alpha) alpha = bs;
+    }
+    return best;
+  }
+
+  /* ================= three.js scene ================= */
+  let THREE = null, scene, camera, renderer, clock;
+  let canvas, pickPlane, hud = null;
+  let boardTop = 0;
+  let WHITE, BLACK, WACC, BACC;
+  const meshes = new Array(64).fill(null);
+  const targetPool = [], capPool = [], lastPool = [];
+  let selRing = null;
+
+  let pos = startPos();
+  let humanSide = 1, aiSide = -1, vsAI = true, diff = 1;
+  let selSq = -1, legal = [], lastMove = null, anim = null, liftedSq = -1;
+  let gameOver = false, aiThinking = false, started = false;
+  let capWhite = [], capBlack = [], score = 0;
+
+  // camera orbit
+  let az = 0, polar = 0.78, radius = 11.6;
+  const target = { x: 0, y: 0.55, z: 0 };
+  const AZ0 = 0, POLAR0 = 0.78, RAD0 = 11.6;
+
+  const raycaster = null, ndc = { x: 0, y: 0 };
+
+  /* ---------------- boot ---------------- */
+  V.loadThree(function (T) {
+    if (!T) { document.getElementById('introCard').innerHTML = '<h1>⚠️</h1><p>' + V.t('engineFail') + '</p>'; return; }
+    THREE = T; boot();
+  });
+
+  function boot() {
+    canvas = document.getElementById('c');
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const resize = () => renderer.setSize(innerWidth, innerHeight);
+    resize(); addEventListener('resize', resize);
+    camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 200);
+    clock = new THREE.Clock();
+
+    WHITE = new THREE.MeshStandardMaterial({ color: 0xF3EFE6, metalness: .30, roughness: .25 });
+    BLACK = new THREE.MeshStandardMaterial({ color: 0x23232B, metalness: .45, roughness: .30 });
+    WACC = new THREE.MeshStandardMaterial({ color: 0xFFF9EC, metalness: .55, roughness: .16 });
+    BACC = new THREE.MeshStandardMaterial({ color: 0x3A3A46, metalness: .62, roughness: .20 });
+
+    buildScene();
+    initMarkers();
+
+    hud = V.hud({ title: '♞ VYBORA 3D Chess' });
+    document.getElementById('vy3dBack').onclick = () => V.confirmExit(() => { saveNow(); V.quit(); });
+
+    bindInput();
+    setupIntro();
+    updateCamera();
+
+    const saved = V.load(GAME);
+    if (saved && saved.score) {
+      document.getElementById('intro').classList.add('hidden');
+      V.resumePrompt({
+        score: saved.score,
+        onResume: () => { pickSide = saved.side || 0; pickDiff = saved.diff == null ? 1 : saved.diff; pickMode = saved.mode == null ? 0 : saved.mode; startGame(); },
+        onNew: () => { V.clear(GAME); document.getElementById('intro').classList.remove('hidden'); }
+      });
+    }
+    loop();
+  }
+
+  function buildScene() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d101d);
+    scene.fog = new THREE.Fog(0x0d101d, 22, 60);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2f45, .95));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.35);
+    dir.position.set(7, 15, 9); dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);
+    dir.shadow.camera.left = -8; dir.shadow.camera.right = 8;
+    dir.shadow.camera.top = 8; dir.shadow.camera.bottom = -8;
+    dir.shadow.camera.near = 1; dir.shadow.camera.far = 40;
+    scene.add(dir);
+
+    // base platform
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(13, 14, 1.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0x14172a, metalness: .35, roughness: .7 }));
+    base.position.y = -0.72; base.receiveShadow = true; scene.add(base);
+
+    // board squares
+    const sqH = 0.2;
+    const lightMat = new THREE.MeshStandardMaterial({ color: 0xEADFC8, metalness: .05, roughness: .35 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x7A5230, metalness: .1, roughness: .42 });
+    const sqGeo = new THREE.BoxGeometry(1, sqH, 1);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const m = new THREE.Mesh(sqGeo, ((r + c) % 2 === 0) ? lightMat : darkMat);
+      m.position.set(c - 3.5, -sqH / 2, r - 3.5);
+      m.receiveShadow = true; scene.add(m);
+    }
+    boardTop = 0;
+
+    // wooden frame
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x4A2F17, metalness: .3, roughness: .55 });
+    const fH = 0.34;
+    const bars = [[9.7, fH, 0.75, 0, -4.22], [9.7, fH, 0.75, 0, 4.22], [0.75, fH, 9.7, -4.22, 0], [0.75, fH, 9.7, 4.22, 0]];
+    for (const [w, h, d, x, z] of bars) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
+      m.position.set(x, h / 2 - 0.17, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    }
+
+    // invisible pick plane
+    pickPlane = new THREE.Mesh(new THREE.PlaneGeometry(8, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    pickPlane.rotation.x = -Math.PI / 2; pickPlane.position.y = 0.004; scene.add(pickPlane);
+  }
+
+  function buildPiece(type, color) {
+    const g = new THREE.Group();
+    const mat = color > 0 ? WHITE : BLACK, acc = color > 0 ? WACC : BACC;
+    const add = (mesh, y) => { mesh.position.y = y; g.add(mesh); return mesh; };
+    if (type === PAWN) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.30, .36, .10, 20), mat), .05);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.14, .28, .42, 20), mat), .31);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.11, .15, .10, 16), mat), .55);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 16), acc), .70);
+    } else if (type === ROOK) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .12, 20), mat), .06);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.24, .30, .44, 20), mat), .34);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.31, .26, .14, 20), mat), .62);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, m = new THREE.Mesh(new THREE.BoxGeometry(.12, .14, .12), mat); m.position.set(Math.cos(a) * .22, .74, Math.sin(a) * .22); g.add(m); }
+    } else if (type === KNIGHT) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.30, .36, .12, 20), mat), .06);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.17, .25, .34, 18), mat), .28);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(.22, .30, .46), mat); head.position.set(0, .62, .06); head.rotation.x = -.32; g.add(head);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(.11, .22, 12), acc); nose.position.set(0, .66, .30); nose.rotation.x = Math.PI / 2; g.add(nose);
+      const mane = new THREE.Mesh(new THREE.BoxGeometry(.09, .34, .30), acc); mane.position.set(0, .66, -.10); mane.rotation.x = -.32; g.add(mane);
+    } else if (type === BISHOP) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.30, .36, .12, 20), mat), .06);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.15, .30, .34, 20), mat), .29);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.16, .15, .12, 18), mat), .52);
+      add(new THREE.Mesh(new THREE.ConeGeometry(.17, .42, 20), acc), .72);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), acc), .97);
+    } else if (type === QUEEN) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .13, 22), mat), .065);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.16, .30, .50, 22), mat), .38);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.20, .14, .10, 20), acc), .68);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.15, 20, 16), mat), .82);
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, s = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), acc); s.position.set(Math.cos(a) * .17, .93, Math.sin(a) * .17); g.add(s); }
+      add(new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), acc), 1.0);
+    } else if (type === KING) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .13, 22), mat), .065);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.16, .30, .56, 22), mat), .40);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.20, .14, .10, 20), acc), .72);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.15, 20, 16), mat), .86);
+      add(new THREE.Mesh(new THREE.BoxGeometry(.08, .26, .08), acc), 1.06);
+      add(new THREE.Mesh(new THREE.BoxGeometry(.20, .08, .08), acc), 1.10);
+    }
+    g.scale.setScalar(.98);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+
+  const sqPos = sq => ({ x: ((sq & 7) - 3.5), z: ((sq >> 3) - 3.5) });
+  function makePieceMesh(v, sq) {
+    const g = buildPiece(v > 0 ? v : -v, v > 0 ? 1 : -1);
+    const p = sqPos(sq);
+    g.position.set(p.x, boardTop, p.z); g.userData.sq = sq;
+    scene.add(g); meshes[sq] = g;
+    return g;
+  }
+  function clearPieces() {
+    for (let i = 0; i < 64; i++) if (meshes[i]) { scene.remove(meshes[i]); meshes[i] = null; }
+  }
+  function placePieces() { for (let i = 0; i < 64; i++) if (pos.b[i] !== 0) makePieceMesh(pos.b[i], i); }
+
+  /* ---------------- markers ---------------- */
+  function initMarkers() {
+    selRing = new THREE.Mesh(new THREE.TorusGeometry(.42, .045, 8, 28), new THREE.MeshBasicMaterial({ color: 0x35e0ff }));
+    selRing.rotation.x = -Math.PI / 2; selRing.position.y = boardTop + .012; selRing.visible = false; scene.add(selRing);
+    for (let i = 0; i < 32; i++) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(.16, 18), new THREE.MeshBasicMaterial({ color: 0x49f08a, transparent: true, opacity: .85 }));
+      d.rotation.x = -Math.PI / 2; d.position.y = boardTop + .011; d.visible = false; scene.add(d); targetPool.push(d);
+    }
+    for (let i = 0; i < 16; i++) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(.44, .05, 8, 26), new THREE.MeshBasicMaterial({ color: 0xff5a4d }));
+      t.rotation.x = -Math.PI / 2; t.position.y = boardTop + .011; t.visible = false; scene.add(t); capPool.push(t);
+    }
+    for (let i = 0; i < 2; i++) {
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(.96, .96), new THREE.MeshBasicMaterial({ color: 0xffd23b, transparent: true, opacity: .26, depthWrite: false }));
+      q.rotation.x = -Math.PI / 2; q.position.y = boardTop + .008; q.visible = false; scene.add(q); lastPool.push(q);
+    }
+  }
+  function hideMarkers() {
+    if (selRing) selRing.visible = false;
+    targetPool.forEach(m => m.visible = false);
+    capPool.forEach(m => m.visible = false);
+  }
+  function showMarkers() {
+    hideMarkers();
+    if (selSq >= 0) { const p = sqPos(selSq); selRing.position.set(p.x, boardTop + .012, p.z); selRing.visible = true; }
+    let ti = 0, ci = 0;
+    for (const m of legal) {
+      const p = sqPos(m.to);
+      if (pos.b[m.to] !== 0 || m.castle) { if (ci < capPool.length) { capPool[ci].position.set(p.x, boardTop + .011, p.z); capPool[ci].visible = true; ci++; } }
+      else if (ti < targetPool.length) { targetPool[ti].position.set(p.x, boardTop + .011, p.z); targetPool[ti].visible = true; ti++; }
+    }
+  }
+  function showLastMove() {
+    lastPool.forEach(m => m.visible = false);
+    if (!lastMove) return;
+    [lastMove.from, lastMove.to].forEach((sq, i) => { const p = sqPos(sq); lastPool[i].position.set(p.x, boardTop + .008, p.z); lastPool[i].visible = true; });
+  }
+  function liftPiece(sq) { const m = meshes[sq]; if (m) { m.position.y = boardTop + 0.22; liftedSq = sq; } }
+  function unliftPiece() { if (liftedSq >= 0 && meshes[liftedSq]) meshes[liftedSq].position.y = boardTop; liftedSq = -1; }
+  function clearSel() { unliftPiece(); selSq = -1; legal = []; hideMarkers(); }
+
+  /* ---------------- input ---------------- */
+  const pointers = new Map();
+  let moved = 0, lastPinch = 0;
+  function bindInput() {
+    canvas.addEventListener('pointerdown', e => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0;
+      if (pointers.size === 2) lastPinch = pinchDist();
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = pointers.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (pointers.size === 1) {
+        az -= dx * 0.008; polar = V.clamp(polar - dy * 0.008, 0.22, 1.45); moved += Math.abs(dx) + Math.abs(dy);
+      } else if (pointers.size === 2) {
+        const d = pinchDist(); if (lastPinch > 0) radius = V.clamp(radius - (d - lastPinch) * 0.03, 6, 20); lastPinch = d; moved += 12;
+      }
+    });
+    const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; if (moved < 9) handleTap(e); };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); radius = V.clamp(radius + e.deltaY * 0.012, 6, 20); }, { passive: false });
+    document.getElementById('zoomIn').onclick = () => { V.sfx('tap'); radius = V.clamp(radius - 1.4, 6, 20); };
+    document.getElementById('zoomOut').onclick = () => { V.sfx('tap'); radius = V.clamp(radius + 1.4, 6, 20); };
+    document.getElementById('resetCam').onclick = () => { V.sfx('tap'); az = AZ0; polar = POLAR0; radius = RAD0; };
+  }
+  function pinchDist() { const a = [...pointers.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+
+  const _ray = { r: null };
+  function squareFromPoint(p) {
+    const c = Math.floor(p.x + 4), r = Math.floor(p.z + 4);
+    if (c < 0 || c > 7 || r < 0 || r > 7) return -1;
+    return r * 8 + c;
+  }
+  function handleTap(e) {
+    if (!started || gameOver || anim || aiThinking) return;
+    if (!_ray.r) _ray.r = new THREE.Raycaster();
+    const rect = canvas.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    _ray.r.setFromCamera(ndc, camera);
+    const objs = [];
+    for (let i = 0; i < 64; i++) if (meshes[i]) objs.push(meshes[i]);
+    objs.push(pickPlane);
+    const hits = _ray.r.intersectObjects(objs, true);
+    if (!hits.length) return;
+    let sq = -1, o = hits[0].object;
+    if (o === pickPlane) sq = squareFromPoint(hits[0].point);
+    else { while (o) { if (o.userData && o.userData.sq != null) { sq = o.userData.sq; break; } o = o.parent; } }
+    if (sq < 0) return;
+    selectSquare(sq);
+  }
+  function isHumanTurn() { return !vsAI || pos.side === humanSide; }
+  function selectSquare(sq) {
+    if (sq < 0 || !isHumanTurn()) return;
+    if (selSq >= 0) {
+      const mv = legal.find(m => m.to === sq);
+      if (mv) { doMove(mv); return; }
+    }
+    const v = pos.b[sq];
+    if (v !== 0 && (v > 0 ? 1 : -1) === pos.side) {
+      unliftPiece();
+      selSq = sq; legal = legalMoves(pos).filter(m => m.from === sq);
+      V.sfx('tap'); showMarkers(); liftPiece(sq);
+    } else clearSel();
+  }
+
+  /* ---------------- moves + animation ---------------- */
+  function doMove(mv) {
+    const captured = pos.b[mv.to];
+    const fromMesh = meshes[mv.from], capMesh = meshes[mv.to];
+    const jobs = [];
+    if (fromMesh) { const to = sqPos(mv.to); jobs.push({ mesh: fromMesh, from: fromMesh.position.clone(), to: new THREE.Vector3(to.x, boardTop, to.z) }); }
+    let rookInfo = null;
+    if (mv.castle) {
+      const hr = mv.from & ~7, rf = mv.castle === 1 ? hr + 7 : hr, rt = mv.castle === 1 ? hr + 5 : hr + 3;
+      const rm = meshes[rf];
+      if (rm) { const to = sqPos(rt); jobs.push({ mesh: rm, from: rm.position.clone(), to: new THREE.Vector3(to.x, boardTop, to.z) }); rookInfo = { rf: rf, rt: rt, mesh: rm }; }
+    }
+    pos = applyMove(pos, mv);
+    if (captured !== 0) { const t = captured > 0 ? captured : -captured; if (captured > 0) capBlack.push(t); else capWhite.push(t); }
+    V.sfx(captured !== 0 ? 'crash' : 'point');
+    clearSel();
+    lastMove = { from: mv.from, to: mv.to };
+    anim = { t: 0, jobs: jobs, mv: mv, fromMesh: fromMesh, capMesh: capMesh, rookInfo: rookInfo, dur: 0.26 };
+    updateHud();
+  }
+  function stepAnim(dt) {
+    if (!anim) return;
+    anim.t += dt;
+    let f = anim.t / anim.dur; if (f > 1) f = 1;
+    const e = f * f * (3 - 2 * f);
+    const lift = Math.sin(f * Math.PI) * 0.55;
+    for (const j of anim.jobs) {
+      j.mesh.position.x = j.from.x + (j.to.x - j.from.x) * e;
+      j.mesh.position.z = j.from.z + (j.to.z - j.from.z) * e;
+      j.mesh.position.y = j.from.y + lift;
+    }
+    if (f >= 1) finishAnim();
+  }
+  function finishAnim() {
+    const a = anim; anim = null;
+    const mv = a.mv;
+    if (a.fromMesh) {
+      if (mv.promo) { scene.remove(a.fromMesh); meshes[mv.to] = null; makePieceMesh(pos.b[mv.to], mv.to); }
+      else {
+        const p = sqPos(mv.to);
+        a.fromMesh.position.set(p.x, boardTop, p.z); a.fromMesh.userData.sq = mv.to;
+        meshes[mv.to] = a.fromMesh; meshes[mv.from] = null;
+      }
+    }
+    if (a.capMesh && a.capMesh !== a.fromMesh) scene.remove(a.capMesh);
+    if (a.rookInfo) {
+      const p = sqPos(a.rookInfo.rt);
+      a.rookInfo.mesh.position.set(p.x, boardTop, p.z); a.rookInfo.mesh.userData.sq = a.rookInfo.rt;
+      meshes[a.rookInfo.rt] = a.rookInfo.mesh; meshes[a.rookInfo.rf] = null;
+    }
+    showLastMove();
+    const inChk = attacked(pos.b, kingSquare(pos.b, pos.side), -pos.side);
+    if (inChk) V.sfx('whistle');
+    updateHud();
+    if (checkEnd()) return;
+    maybeAI();
+  }
+  function maybeAI() {
+    if (!vsAI || gameOver || pos.side !== aiSide) return;
+    aiThinking = true;
+    setTimeout(() => {
+      aiThinking = false;
+      if (gameOver || !vsAI || !started) return;
+      const mv = chooseAIMove(pos, diff);
+      if (mv) { V.sfx('tap'); doMove(mv); }
+    }, 320);
+  }
+  function checkEnd() {
+    const moves = legalMoves(pos);
+    if (moves.length !== 0) return false;
+    gameOver = true;
+    const inChk = attacked(pos.b, kingSquare(pos.b, pos.side), -pos.side);
+    let winner = 0, title;
+    if (inChk) { winner = -pos.side; title = STR.checkmate; } else { winner = 0; title = STR.stalemate; }
+    finalize(winner, title);
+    return true;
+  }
+  function finalize(winner, title) {
+    let res, sfx;
+    if (vsAI) {
+      res = winner === 0 ? STR.draw : (winner === humanSide ? STR.youWin : STR.youLose);
+      sfx = winner === 0 ? 'whistle' : (winner === humanSide ? 'win' : 'lose');
+    } else {
+      res = winner === 1 ? STR.whiteWins : winner === -1 ? STR.blackWins : STR.draw;
+      sfx = 'win';
+    }
+    const mineList = humanSide > 0 ? capWhite : capBlack;
+    let s = mineList.reduce((a, t) => a + VALUES[t] / 100, 0) * 100;
+    if (vsAI) s += winner === humanSide ? 3000 : (winner === 0 ? 1200 : 400);
+    else s += (winner !== 0 ? 1500 : 600);
+    score = Math.round(s);
+    V.sfx(sfx);
+    V.reportScore(GAME, score);
+    V.clear(GAME);
+    showMsg(title + '\n' + res + '\n⭐ ' + score, 4200);
+    setTimeout(() => { if (gameOver) showIntro(); }, 4400);
+  }
+
+  /* ---------------- camera + hud ---------------- */
+  function updateCamera() {
+    const sp = Math.sin(polar), cp = Math.cos(polar);
+    camera.position.set(
+      target.x + radius * sp * Math.sin(az),
+      target.y + radius * cp,
+      target.z + radius * sp * Math.cos(az)
+    );
+    camera.lookAt(target.x, target.y, target.z);
+  }
+  function updateHud() {
+    if (!hud) return;
+    const turn = pos.side > 0 ? STR.white : STR.black;
+    const inChk = attacked(pos.b, kingSquare(pos.b, pos.side), -pos.side);
+    const lvl = vsAI ? [STR.easy, STR.normal, STR.hard][diff] : STR.twoPlayer;
+    hud.set(
+      '<span>♟ ' + turn + ' ' + STR.toMove + '</span>' +
+      (inChk ? '<span style="color:#ff6b6b">⚠ ' + STR.check + '</span>' : '') +
+      '<span>⚪ ' + capWhite.length + ' · ⚫ ' + capBlack.length + '</span>' +
+      '<span>' + lvl + '</span>'
+    );
+  }
+  function showMsg(txt, ms) {
+    const m = document.getElementById('msg'); m.textContent = txt; m.classList.add('show');
+    clearTimeout(showMsg._t); showMsg._t = setTimeout(() => m.classList.remove('show'), ms || 1400);
+  }
+
+  /* ---------------- main loop ---------------- */
+  function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), .05);
+    try {
+      stepAnim(dt);
+      updateCamera();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    } catch (e) { console.warn(e); }
+  }
+
+  /* ---------------- intro + lifecycle ---------------- */
+  let pickSide = 0, pickDiff = 1, pickMode = 0;
+  function picker(id, items, cur, onPick) {
+    const box = document.getElementById(id); box.innerHTML = '';
+    items.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.textContent = (i + 1) + ' · ' + it;
+      if (i === cur) b.classList.add('active');
+      b.onclick = () => { V.sfx('tap'); onPick(i); [...box.children].forEach(x => x.classList.remove('active')); b.classList.add('active'); };
+      box.appendChild(b);
+    });
+  }
+  function setupIntro() {
+    document.getElementById('introSub').textContent = STR.sub;
+    document.getElementById('sideLbl').textContent = STR.side;
+    document.getElementById('diffLbl').textContent = STR.difficulty;
+    document.getElementById('modeLbl').textContent = STR.mode;
+    document.getElementById('ctrl').textContent = STR.ctrl;
+    document.getElementById('play').textContent = '▶ ' + STR.play;
+    picker('sides', [STR.white, STR.black], pickSide, i => { pickSide = i; });
+    picker('diffs', [STR.easy, STR.normal, STR.hard], pickDiff, i => { pickDiff = i; });
+    picker('modes', [STR.vsAI, STR.twoPlayer], pickMode, i => { pickMode = i; });
+    document.getElementById('play').onclick = () => { V.sfx('select'); startGame(); };
+  }
+  function showIntro() { gameOver = false; started = false; document.getElementById('intro').classList.remove('hidden'); }
+  function startGame() {
+    const saved = V.load(GAME);
+    document.getElementById('intro').classList.add('hidden');
+    humanSide = pickSide === 0 ? 1 : -1;
+    aiSide = -humanSide;
+    vsAI = pickMode === 0;
+    diff = pickDiff;
+    started = true;
+    resetGame(saved && saved.score);
+  }
+  function resetGame() {
+    anim = null; aiThinking = false; gameOver = false; started = true;
+    clearPieces(); clearSel(); hideMarkers();
+    lastPool.forEach(m => m.visible = false);
+    pos = startPos();
+    capWhite = []; capBlack = []; score = 0; lastMove = null;
+    placePieces();
+    updateHud();
+    maybeAI();
+  }
+
+  /* ---------------- persistence ---------------- */
+  function saveNow() {
+    if (!started) return;
+    V.save(GAME, { score: Math.round(score), side: pickSide, diff: pickDiff, mode: pickMode, ts: Date.now() });
+  }
+  V.confirmSave = saveNow;
+  window.addEventListener('beforeunload', saveNow);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+  addEventListener('message', e => { try { if (e.data && e.data.type === 'vy3d-request-exit') { saveNow(); V.quit(); } } catch (err) { } });
+})();
+</script>
+</body>
+</html>

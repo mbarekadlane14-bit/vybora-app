@@ -758,6 +758,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-sounds.js"></script>
 <script src="./vybora-crystal-theme.js"></script>
 <script src="./vybora-auth-recovery.js"></script>
+<script src="./vybora-home-redesign.js"></script>
 <script>
 (()=> {
 'use strict';
@@ -1776,12 +1777,18 @@ const bridge={
  set setLanguage(fn){setLanguage=fn}
 };
 window.VYBORA_BRIDGE=bridge;
+// Expose the home-page data/render helpers so the redesign module can reuse the
+// existing feed, stories and composer logic instead of duplicating it.
+bridge.loadFeed=loadFeed;bridge.loadStories=loadStories;bridge.postCard=postCard;bridge.bindPost=bindPost;
+bridge.vyOpenComposer=vyOpenComposer;bridge.vyFriendIds=vyFriendIds;bridge.vyPostVisible=vyPostVisible;
+bridge.vyLoadProfileMap=vyLoadProfileMap;bridge.svg=svg;
 if(window.VYBORA_I18N)window.VYBORA_I18N.install(bridge);
 if(window.VYBORA_SEARCH)window.VYBORA_SEARCH.install(bridge);
 if(window.VYBORA_SOCIAL)window.VYBORA_SOCIAL.install(bridge);
 if(window.VYBORA_WALLPAPERS)window.VYBORA_WALLPAPERS.install(bridge);
 if(window.VYBORA_SOUNDS)window.VYBORA_SOUNDS.install(bridge);
 if(window.VYBORA_CRYSTAL)window.VYBORA_CRYSTAL.install(bridge);
+if(window.VYBORA_HOME)window.VYBORA_HOME.install(bridge);
 if(window.VYBORA_LAYOUT)window.VYBORA_LAYOUT.applyFixes();
 document.addEventListener('DOMContentLoaded',()=>{setupPages();navBuild();if(state.user)addMascot();window.VYBORA_LAYOUT?.applyFixes()});
 setupPages();navBuild();if(state.user)addMascot();
