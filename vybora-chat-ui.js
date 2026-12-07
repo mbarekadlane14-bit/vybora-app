@@ -227,6 +227,10 @@
     recChunks: [],
     recTimer: null,
     recSeconds: 0,
+    recAudioCtx: null,
+    recAnalyser: null,
+    recWaveData: null,
+    recWaveRaf: null,
     audioEls: new Set()
   };
 
@@ -291,6 +295,7 @@
       .vy-ci-preview{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .vy-ci-flags{display:flex;align-items:center;gap:5px;flex:0 0 auto}
       .vy-unread-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.2)}
+      .vy-unread-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;display:inline-grid;place-items:center;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.15)}
 
       /* Active Chat Room container */
       #chatView.vy-chat-room{position:relative;display:flex;flex-direction:column;height:min(78vh,700px);padding:0;overflow:hidden;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -422,7 +427,14 @@
       /* Metadata & read receipts */
       .vy-msg-meta{display:flex;align-items:center;gap:5px;margin:2px 6px 0;font-size:10.5px;color:var(--muted)}
       .vy-tick{font-weight:800;letter-spacing:-1px}
+      .vy-tick.sent{color:rgba(120,130,160,.9)}
+      .vy-tick.delivered{color:rgba(120,130,160,.95)}
       .vy-tick.seen{color:var(--accent)}
+      .vy-read-row{display:flex;justify-content:flex-end;margin-top:3px;padding-inline-end:2px}
+      .vy-read-avatars{display:inline-flex;align-items:center;gap:2px}
+      .vy-read-av{width:14px;height:14px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;background:var(--surface2);border:1px solid var(--surface);margin-inline-start:-2px}
+      .vy-read-av img{width:100%;height:100%;object-fit:cover;display:block}
+      .vy-read-av-fb{width:100%;height:100%;display:none;place-items:center;font-size:7px;font-weight:800;color:var(--muted);background:linear-gradient(135deg,rgba(var(--accent-rgb),.18),rgba(var(--accent-rgb),.06))}
 
       .vy-scroll-down{position:absolute;bottom:14px;inset-inline-end:14px;width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.16);display:grid;place-items:center;z-index:6}
       .vy-scroll-down svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.3}
@@ -441,6 +453,9 @@
       .vy-ct-btn:hover{background:rgba(var(--accent-rgb),.14);color:var(--accent)}
       .vy-ct-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
       .vy-compose-main{display:flex;align-items:flex-end;gap:7px}
+      .vy-mic-main-btn{width:40px;height:40px;border-radius:50%;background:var(--surface2);color:var(--accent);display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--line)}
+      .vy-mic-main-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+      .vy-mic-main-btn:hover,.vy-mic-main-btn:active{background:rgba(var(--accent-rgb),.12)}
       .vy-input-box{flex:1;min-width:0;display:flex;align-items:flex-end;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:22px;padding:5px 10px}
       .vy-input-box textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);resize:none;max-height:110px;line-height:1.4;padding:5px 2px;font-size:14.5px}
       .vy-in-icon{width:32px;height:32px;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;flex:0 0 auto}
@@ -452,9 +467,24 @@
       .vy-quick-emoji-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);font-size:19px;display:grid;place-items:center;flex:0 0 auto}
 
       .vy-rec-bar{display:flex;align-items:center;gap:10px;padding:4px 6px}
-      .vy-rec-dot{width:10px;height:10px;border-radius:50%;background:var(--danger);animation:vyBlink 1s infinite}
+      .vy-rec-dot{width:10px;height:10px;border-radius:50%;background:var(--danger);animation:vyBlink 1s infinite;flex:0 0 auto}
       @keyframes vyBlink{50%{opacity:.25}}
-      .vy-rec-time{font-weight:800;font-variant-numeric:tabular-nums;flex:1}
+      .vy-rec-wave{display:flex;align-items:flex-end;gap:2px;height:24px;flex:1;min-width:56px;max-width:220px;padding:0 2px}
+      .vy-rec-wave span{width:3px;height:6px;border-radius:3px;background:linear-gradient(180deg,var(--accent),#ff7ac8);opacity:.85;animation:vyWave 1s ease-in-out infinite;transition:height .08s linear,opacity .08s linear}
+      .vy-rec-wave span:nth-child(2){animation-delay:.05s}.vy-rec-wave span:nth-child(3){animation-delay:.1s}.vy-rec-wave span:nth-child(4){animation-delay:.15s}.vy-rec-wave span:nth-child(5){animation-delay:.2s}.vy-rec-wave span:nth-child(6){animation-delay:.25s}.vy-rec-wave span:nth-child(7){animation-delay:.3s}.vy-rec-wave span:nth-child(8){animation-delay:.35s}.vy-rec-wave span:nth-child(9){animation-delay:.4s}.vy-rec-wave span:nth-child(10){animation-delay:.45s}.vy-rec-wave span:nth-child(11){animation-delay:.5s}.vy-rec-wave span:nth-child(12){animation-delay:.55s}
+      @keyframes vyWave{0%,100%{height:5px;opacity:.45}50%{height:20px;opacity:1}}
+      .vy-rec-time{font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto}
+      @media(max-width:640px){
+        .vy-compose-wrap{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+        .vy-compose-tools{gap:4px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+        .vy-ct-btn span{display:none}
+        .vy-ct-btn{padding:8px 10px}
+        .vy-compose-main{gap:6px}
+        .vy-input-box{padding:4px 6px 4px 10px}
+        .vy-send-btn,.vy-mic-main-btn,.vy-quick-emoji-btn{width:38px;height:38px}
+        .vy-rec-bar{gap:8px}
+        .vy-rec-wave{min-width:40px;max-width:110px}
+      }
 
       .vy-emoji-drawer{position:absolute;bottom:calc(100% + 6px);inset-inline-start:8px;z-index:45;width:min(320px,calc(100% - 16px));background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 12px 32px rgba(15,15,40,.22)}
       .vy-emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-height:200px;overflow-y:auto}
@@ -536,11 +566,20 @@
     const escaped = esc(txt);
     return escaped.replace(/(https?:\/\/[^\s<]+)/gi, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   }
+  function fallbackGlyph(name) {
+    if (BR && typeof BR.vyFallbackAvatarContent === 'function') return BR.vyFallbackAvatarContent(name);
+    const clean = String(name || '').replace(/^@/, '').trim();
+    if (!clean || /^v$/i.test(clean) || /^vybora(\s+(member|user|player|group))?$/i.test(clean) || /^(user|member|caller|unknown)$/i.test(clean)) {
+      return '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+    }
+    return esc(clean.slice(0, 1).toUpperCase());
+  }
   function avatarNode(url, name, online) {
-    const init = esc((name || 'V').slice(0, 1).toUpperCase());
-    const av = url
-      ? `<div class="avatar"><img src="${esc(url)}" alt="" loading="lazy"></div>`
-      : `<div class="avatar">${init}</div>`;
+    const cleanUrl = String(url || '').trim();
+    const cleanName = String(name || '').trim();
+    const av = cleanUrl
+      ? `<div class="avatar" data-vy-fallback="${esc(cleanName)}"><img src="${esc(cleanUrl)}" alt="" loading="lazy" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>`
+      : `<div class="avatar">${fallbackGlyph(cleanName)}</div>`;
     return `<div class="vy-av-wrap">${av}${online ? '<span class="vy-online-dot"></span>' : ''}</div>`;
   }
   function msgPreviewText(m) {
@@ -577,17 +616,32 @@
   /* ------------------------------------------------------------------ */
   /* Profile & Contacts Lookup                                          */
   /* ------------------------------------------------------------------ */
-  async function fetchProfiles(ids) {
-    const clean = [...new Set((ids || []).filter(Boolean))].filter(id => !state.profiles.has(id));
+  const PROFILE_TTL = 30000;
+  const profileFetchedAt = new Map();
+  async function fetchProfiles(ids, force = false) {
+    const now = Date.now();
+    const clean = [...new Set((ids || []).filter(Boolean))].filter(id => {
+      if (force) return true;
+      const p = state.profiles.get(id);
+      const ts = profileFetchedAt.get(id) || 0;
+      return !p || (now - ts) > PROFILE_TTL;
+    });
     if (!clean.length) return;
+    const q = clean.map(encodeURIComponent).join(',');
+    const req = force ? freshApi : api;
     try {
-      const rows = await api(`/rest/v1/profiles?id=in.(${clean.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url,last_seen,show_activity,is_verified,bio,username`);
-      (rows || []).forEach(p => state.profiles.set(p.id, p));
+      const rows = await req(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url,last_seen,show_activity,is_verified,bio,username`);
+      (rows || []).forEach(p => { state.profiles.set(p.id, p); profileFetchedAt.set(p.id, Date.now()); });
     } catch {
       try {
-        const rows = await api(`/rest/v1/profiles?id=in.(${clean.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url,last_seen,is_verified`);
-        (rows || []).forEach(p => state.profiles.set(p.id, p));
-      } catch { }
+        const rows = await req(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url,last_seen,is_verified`);
+        (rows || []).forEach(p => { state.profiles.set(p.id, p); profileFetchedAt.set(p.id, Date.now()); });
+      } catch {
+        try {
+          const rows = await req(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`);
+          (rows || []).forEach(p => { state.profiles.set(p.id, p); profileFetchedAt.set(p.id, Date.now()); });
+        } catch { }
+      }
     }
   }
 
@@ -688,10 +742,12 @@
               <button type="button" class="vy-in-icon" id="vyEmojiBtn" title="${esc(T('emoji'))}">${IC.emoji}</button>
             </div>
             <button type="button" class="vy-quick-emoji-btn" id="vyQuickEmojiBtn" title="Quick emoji">👍</button>
+            <button type="button" class="vy-mic-main-btn" id="vyMicBtn" title="${esc(T('voiceNote'))}" aria-label="${esc(T('voiceNote'))}">${IC.mic}</button>
             <button type="button" class="vy-send-btn" id="sendMessage" title="${esc(T('send'))}">${IC.send}</button>
           </div>
           <div class="vy-rec-bar hidden" id="vyRecBar">
             <span class="vy-rec-dot"></span>
+            <div class="vy-rec-wave" id="vyRecWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <span class="vy-rec-time" id="vyRecTime">0:00</span>
             <button type="button" class="btn secondary" id="vyRecCancel" style="padding:7px 12px;font-size:12px">${esc(T('cancel'))}</button>
             <button type="button" class="btn" id="vyRecSend" style="padding:7px 14px;font-size:12px">${esc(T('send'))}</button>
@@ -782,6 +838,8 @@
     $('sendMessage').onclick = sendText;
 
     $('recordVoice').onclick = startVoiceRecording;
+    const vyMicBtn = $('vyMicBtn');
+    if (vyMicBtn) vyMicBtn.onclick = startVoiceRecording;
     $('vyRecCancel').onclick = () => stopVoiceRecording(false);
     $('vyRecSend').onclick = () => stopVoiceRecording(true);
 
@@ -821,7 +879,7 @@
       ]);
 
       const memberIds = [...new Set((allMems || []).map(x => x.user_id).filter(Boolean))];
-      await fetchProfiles(memberIds);
+      await fetchProfiles(memberIds, true);
 
       const memByConv = new Map();
       (allMems || []).forEach(m => {
@@ -848,7 +906,13 @@
         const avatar = group ? (c.avatar_url || '') : (otherProf?.avatar_url || '');
         const lastAt = lastMsg?.created_at || c.last_message_at || c.created_at;
         const lastRead = myMem?.last_read_at || getConvPrefs(c.id).lastReadAt;
-        const unread = !!(lastMsg && lastMsg.sender_id !== me().id && (!lastRead || new Date(lastMsg.created_at) > new Date(lastRead)));
+        const lastReadTs = lastRead ? new Date(lastRead).getTime() : 0;
+        const unread = !!(lastMsg && lastMsg.sender_id !== me().id && (!lastReadTs || new Date(lastMsg.created_at).getTime() > lastReadTs));
+        // best-effort unread count from loaded latest messages (real records only; no fake state)
+        let unreadCount = 0;
+        if (unread) {
+          unreadCount = (latestMsgs || []).filter(m => m.conversation_id === c.id && m.sender_id !== me().id && (!m.expires_at || new Date(m.expires_at).getTime() > Date.now()) && (!lastReadTs || new Date(m.created_at).getTime() > lastReadTs)).length || 1;
+        }
         const restricted = isRestricted(c.id, myMem);
         const muted = isMuted(c.id, myMem);
         return {
@@ -856,7 +920,7 @@
           online: !group && isOnline(otherProf),
           verified: !group && BR.vyIsVerifiedRow?.(otherProf),
           preview: restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || '')),
-          lastAt, unread, muted, restricted
+          lastAt, unread, unreadCount, muted, restricted
         };
       }).sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
 
@@ -888,7 +952,7 @@
             <span class="vy-ci-flags">
               ${x.muted ? '<span title="' + esc(T('muted')) + '">🔕</span>' : ''}
               ${x.restricted ? '<span title="' + esc(T('restricted')) + '">🛡️</span>' : ''}
-              ${x.unread ? '<span class="vy-unread-dot"></span>' : ''}
+              ${x.unread ? `<span class="vy-unread-badge" aria-label="unread">${x.unreadCount > 99 ? '99+' : (x.unreadCount || 1)}</span>` : ''}
             </span>
           </div>
         </div>
@@ -949,7 +1013,7 @@
       ]);
       state.conv = (convRows && convRows[0]) || { id, title: titleHint };
       state.members = memRows || [];
-      await fetchProfiles(state.members.map(m => m.user_id));
+      await fetchProfiles(state.members.map(m => m.user_id), true);
 
       // Sync cloud conversation settings into local prefs if present
       if (state.conv.settings && typeof state.conv.settings === 'object') {
@@ -1213,6 +1277,71 @@
     return latest;
   }
 
+  // Messenger-style reader avatars: a member's avatar appears only under the
+  // latest outgoing message they have actually read (DB-backed timestamps only).
+  function buildReaderMap(messages, isGroup) {
+    const map = new Map();
+    if (!messages || !messages.length || !me()) return map;
+    const mineMsgs = messages.filter(m => m && m.sender_id === me().id && m.created_at);
+    if (!mineMsgs.length) return map;
+    const myId = me().id;
+
+    const readers = [];
+    state.members.forEach(mem => {
+      if (!mem || !mem.user_id || mem.user_id === myId) return;
+      const readTs = mem.last_read_at ? new Date(mem.last_read_at).getTime() : 0;
+      if (!readTs) return;
+      const prof = state.profiles.get(mem.user_id) || {};
+      readers.push({
+        id: mem.user_id,
+        name: displayNameFor(mem.user_id),
+        avatar: prof.avatar_url || '',
+        readTs
+      });
+    });
+
+    // 1:1 fallback when member timestamps are unavailable but message.read_at is.
+    if (!readers.length && !isGroup) {
+      const other = state.members.find(mem => mem && mem.user_id && mem.user_id !== myId);
+      const lastReadMine = [...mineMsgs].reverse().find(m => !!m.read_at);
+      if (other && lastReadMine) {
+        const prof = state.profiles.get(other.user_id) || {};
+        map.set(lastReadMine.id, [{
+          id: other.user_id,
+          name: displayNameFor(other.user_id),
+          avatar: prof.avatar_url || ''
+        }]);
+      }
+      return map;
+    }
+
+    readers.forEach(r => {
+      let last = null;
+      mineMsgs.forEach(m => {
+        const ts = new Date(m.created_at).getTime();
+        if (ts && ts <= r.readTs) last = m;
+      });
+      if (!last) return;
+      const arr = map.get(last.id) || [];
+      if (!arr.some(x => x.id === r.id)) arr.push({ id: r.id, name: r.name, avatar: r.avatar });
+      map.set(last.id, arr);
+    });
+
+    return map;
+  }
+
+  function renderReaderAvatars(readers) {
+    if (!readers || !readers.length) return '';
+    const items = readers.slice(0, 4).map(r => {
+      const initial = esc(((r.name || 'V').trim().charAt(0) || 'V').toUpperCase());
+      if (r.avatar) {
+        return `<span class="vy-read-av" title="${esc(r.name || '')}"><img src="${esc(r.avatar)}" alt="" loading="lazy" onerror="this.style.display='none';var n=this.nextElementSibling;if(n)n.style.display='grid'"><span class="vy-read-av-fb">${initial}</span></span>`;
+      }
+      return `<span class="vy-read-av" title="${esc(r.name || '')}"><span class="vy-read-av-fb" style="display:grid">${initial}</span></span>`;
+    }).join('');
+    return `<span class="vy-read-avatars" aria-label="Seen by">${items}</span>`;
+  }
+
   function renderBubbleContent(m) {
     const type = m.message_type || 'text';
     const text = m.content || m.body || '';
@@ -1285,9 +1414,12 @@
       counts.set(r.emoji, (counts.get(r.emoji) || 0) + 1);
       if (r.user_id === me()?.id) mine.add(r.emoji);
     });
-    return `<div class="vy-react-pills">${[...counts.entries()].map(([em, n]) =>
-      `<button type="button" class="vy-react-pill ${mine.has(em) ? 'mine' : ''}" data-react-toggle="${esc(msgId)}" data-emoji="${esc(em)}">${em}${n > 1 ? ' ' + n : ''}</button>`
-    ).join('')}</div>`;
+    return `<div class="vy-react-pills">${[...counts.entries()].map(([em, n]) => {
+      const ico = window.VYBORA_REACTIONS?.normalizeKey(em)
+        ? window.VYBORA_REACTIONS.renderIcon(em, 'sm')
+        : esc(em);
+      return `<button type="button" class="vy-react-pill ${mine.has(em) ? 'mine' : ''}" data-react-toggle="${esc(msgId)}" data-emoji="${esc(em)}">${ico}${n > 1 ? ' <span>' + n + '</span>' : ''}</button>`;
+    }).join('')}</div>`;
   }
 
   function renderMessagesList(scrollToBottom = false) {
@@ -1296,6 +1428,7 @@
     const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 90;
     const group = isGroupConv(state.conv, state.members);
     const otherReadTs = otherReadTimestamp();
+    state._readerMap = buildReaderMap(state.messages, group);
     const lastMineIdx = (() => {
       for (let i = state.messages.length - 1; i >= 0; i--) {
         if (state.messages[i].sender_id === me()?.id) return i;
@@ -1337,16 +1470,23 @@
         const text = m.content || m.body || '';
         const jumbo = (m.message_type === 'text' || !m.message_type) && isJumboEmoji(text);
 
-        // Read / delivered / sent state on outgoing messages
+        // Read / delivered / sent state on outgoing messages. Only real DB-backed
+        // timestamps are used; we never simulate delivery or read receipts.
         let tickHtml = '';
+        let readerHtml = '';
         if (mine) {
           const msgTs = new Date(m.created_at).getTime();
           const isRead = !!m.read_at || (otherReadTs > 0 && otherReadTs >= msgTs);
-          const otherOnline = state.members.some(mb => mb.user_id !== me()?.id && isOnline(state.profiles.get(mb.user_id)));
-          const isDelivered = isRead || !!m.delivered_at || otherOnline;
-          if (isRead) tickHtml = `<span class="vy-tick seen" title="${esc(T('seen'))}">✓✓</span>`;
-          else if (isDelivered) tickHtml = `<span class="vy-tick" title="${esc(T('delivered'))}">✓✓</span>`;
-          else tickHtml = `<span class="vy-tick" title="${esc(T('sent'))}">✓</span>`;
+          const isDelivered = isRead || !!m.delivered_at;
+          if (isRead) {
+            tickHtml = `<span class="vy-tick seen" title="${esc(T('seen'))}" aria-label="${esc(T('seen'))}">✓✓</span>`;
+            const readers = (state._readerMap && state._readerMap.get(m.id)) || [];
+            if (readers.length) readerHtml = renderReaderAvatars(readers);
+          } else if (isDelivered) {
+            tickHtml = `<span class="vy-tick delivered" title="${esc(T('delivered'))}" aria-label="${esc(T('delivered'))}">✓✓</span>`;
+          } else {
+            tickHtml = `<span class="vy-tick sent" title="${esc(T('sent'))}" aria-label="${esc(T('sent'))}">✓</span>`;
+          }
         }
 
         const showMeta = !sameNext || idx === lastMineIdx;
@@ -1371,6 +1511,7 @@
               </div>
               ${renderReactionsHTML(m.id)}
               ${showMeta ? `<div class="vy-msg-meta"><span>${esc(fmtTime(m.created_at))}</span>${tickHtml}</div>` : ''}
+              ${readerHtml ? `<div class="vy-read-row">${readerHtml}</div>` : ''}
             </div>
           </div>
         `);
@@ -1509,7 +1650,12 @@
     const list = [...new Set(['❤️', '😂', '😮', '😢', '😡', '👍', def])].slice(0, 7);
     const pop = document.createElement('div');
     pop.className = 'vy-react-picker';
-    pop.innerHTML = list.map(em => `<button type="button" data-e="${em}">${em}</button>`).join('');
+    pop.innerHTML = list.map(em => {
+      const ico = window.VYBORA_REACTIONS?.normalizeKey(em)
+        ? window.VYBORA_REACTIONS.renderIcon(em, 'sm')
+        : esc(em);
+      return `<button type="button" data-e="${em}" aria-label="${esc(em)}">${ico}</button>`;
+    }).join('');
     document.body.append(pop);
 
     const r = anchor.getBoundingClientRect();
@@ -1520,6 +1666,7 @@
     pop.style.top = top + 'px';
 
     pop.querySelectorAll('button').forEach(b => b.onclick = () => {
+      window.VYBORA_REACTIONS?.burst(anchor, b.dataset.e);
       pop.remove();
       toggleReaction(msgId, b.dataset.e);
     });
@@ -1701,14 +1848,81 @@
   /* ------------------------------------------------------------------ */
   /* Voice Recording                                                    */
   /* ------------------------------------------------------------------ */
+  function stopRecWaveform() {
+    if (state.recWaveRaf) {
+      try { cancelAnimationFrame(state.recWaveRaf); } catch { }
+      state.recWaveRaf = null;
+    }
+    if (state.recAudioCtx) {
+      try { state.recAudioCtx.close(); } catch { }
+      state.recAudioCtx = null;
+    }
+    state.recAnalyser = null;
+    state.recWaveData = null;
+    const wave = $('vyRecWave');
+    if (wave) {
+      wave.querySelectorAll('span').forEach(bar => {
+        bar.style.height = '';
+        bar.style.opacity = '';
+        bar.style.animation = '';
+      });
+    }
+  }
+
+  function startRecWaveform(stream) {
+    const wave = $('vyRecWave');
+    if (!wave) return;
+    const bars = [...wave.querySelectorAll('span')];
+    if (!bars.length) return;
+
+    // Prefer real microphone levels; the CSS animation stays as a fallback.
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.72;
+        source.connect(analyser);
+        state.recAudioCtx = ctx;
+        state.recAnalyser = analyser;
+        state.recWaveData = new Uint8Array(analyser.frequencyBinCount);
+        if (ctx.state === 'suspended') ctx.resume().catch(() => { });
+      }
+    } catch {
+      state.recAudioCtx = null;
+      state.recAnalyser = null;
+      state.recWaveData = null;
+    }
+
+    const paint = () => {
+      if (!state.rec || state.rec.state !== 'recording') return;
+      if (state.recAnalyser && state.recWaveData) {
+        state.recAnalyser.getByteFrequencyData(state.recWaveData);
+        bars.forEach((bar, i) => {
+          const idx = Math.min(state.recWaveData.length - 1, Math.floor(i * state.recWaveData.length / bars.length));
+          const level = state.recWaveData[idx] / 255;
+          bar.style.animation = 'none';
+          bar.style.height = (5 + level * 17).toFixed(1) + 'px';
+          bar.style.opacity = (0.45 + level * 0.55).toFixed(2);
+        });
+      }
+      state.recWaveRaf = requestAnimationFrame(paint);
+    };
+    if (state.recAnalyser) state.recWaveRaf = requestAnimationFrame(paint);
+  }
+
   async function startVoiceRecording() {
     if (!state.convId) return;
     if (state.rec && state.rec.state === 'recording') { stopVoiceRecording(true); return; }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       BR.toast(T('micDenied')); return;
     }
+    stopRecWaveform();
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => MediaRecorder.isTypeSupported?.(x));
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       state.rec = rec;
@@ -1719,6 +1933,7 @@
       $('vyComposeMain').classList.add('hidden');
       $('vyRecBar').classList.remove('hidden');
       $('vyRecTime').textContent = '0:00';
+      startRecWaveform(stream);
 
       rec.ondataavailable = e => { if (e.data.size) state.recChunks.push(e.data); };
       state.recTimer = setInterval(() => {
@@ -1727,6 +1942,8 @@
       }, 1000);
       rec.start();
     } catch {
+      try { stream?.getTracks().forEach(t => t.stop()); } catch { }
+      stopRecWaveform();
       BR.toast(T('micDenied'));
     }
   }
@@ -1735,7 +1952,9 @@
     const rec = state.rec;
     if (!rec) return;
     clearInterval(state.recTimer);
+    state.recTimer = null;
     const dur = state.recSeconds;
+    stopRecWaveform();
     $('vyRecBar')?.classList.add('hidden');
     $('vyComposeMain')?.classList.remove('hidden');
 
@@ -1998,6 +2217,17 @@
     sendPayload,
     startDirectMessage,
     getDetailsContext,
+    updateCachedProfile(uid, profile) {
+      if (!uid || !profile) return;
+      const cur = state.profiles.get(uid) || {};
+      state.profiles.set(uid, { ...cur, ...profile });
+      profileFetchedAt.set(uid, Date.now());
+      if (state.convId) {
+        renderChatHeader();
+        renderMessagesList(false);
+      }
+      if (BR?.state?.page === 'messages') renderChatList();
+    },
     hasDetailsOpen: () => !!window.VYBORA_CHAT_DETAILS?.isOpen?.(),
     /* Additive extension surface for vybora-message-interactions.js.
        Lets the message-interaction module reuse the existing render pipeline,

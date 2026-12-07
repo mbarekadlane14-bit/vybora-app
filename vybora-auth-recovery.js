@@ -454,7 +454,7 @@
     box.innerHTML = `<div class="small muted" style="margin:0 0 8px;text-align:center">${esc(T('saTitle'))}</div>` +
       accounts.map((a, i) => `
         <div class="vy-saved-account" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line,#e7e7ef);border-radius:14px;margin-bottom:8px;cursor:pointer">
-          ${a.avatar ? `<div class="avatar"><img src="${esc(a.avatar)}" alt=""></div>` : `<div class="avatar">${esc((a.name || a.email || 'V')[0].toUpperCase())}</div>`}
+          ${a.avatar ? `<div class="avatar" data-vy-fallback="${esc(a.name || a.email || '')}"><img src="${esc(a.avatar)}" alt="" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>` : `<div class="avatar">${BR?.vyFallbackAvatarContent ? BR.vyFallbackAvatarContent(a.name || a.email || '') : esc((a.name || a.email || 'U')[0].toUpperCase())}</div>`}
           <div style="flex:1;min-width:0;text-align:start">
             <b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name || a.email)}</b>
             <span class="small muted">${esc(a.disabled ? T('saDisabled') : (a.base || baseOf(a.email)))}</span>

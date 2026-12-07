@@ -21,6 +21,12 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 .profile-cover .vy-cover-edit{position:absolute;bottom:10px;inset-inline-end:10px;z-index:5;font-size:12px;padding:8px 11px}
 .vy-avatar-wrap{position:relative;display:inline-block;flex:0 0 auto}.vy-avatar-camera{position:absolute;right:0;bottom:0;width:31px;height:31px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid var(--surface);display:grid;place-items:center;font-size:14px;z-index:6;padding:0}
 .vy-profile-edit-grid,.vy-about-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vy-about-grid>div{padding:10px;border-radius:12px;background:var(--surface2)}.vy-about-grid p{margin:5px 0 0;white-space:pre-wrap}
+.avatar svg{width:60%;height:60%;display:block;flex:none}
+.vy-upload-prog{margin:10px 0;display:grid;gap:6px}
+.vy-upload-prog-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+.vy-upload-prog-bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#9b82ff);transition:width .18s ease}
+.vy-upload-prog-txt{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vy-upload-err{color:var(--danger);font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(220,70,96,.1);margin-top:6px}
 .vy-settings-tile{display:flex;align-items:center;gap:12px;width:100%;padding:14px 10px;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:start}.vy-settings-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--surface2);font-size:19px}.vy-settings-tile-text{display:grid;gap:3px;flex:1}.vy-settings-tile-text small{color:var(--muted)}.vy-settings-arrow{font-size:24px;color:var(--muted)}
 .vy-inline-reply{display:flex;gap:7px;margin-top:9px}.vy-inline-reply input{min-width:0;flex:1;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);padding:8px}.vy-reply-actions{display:flex;gap:12px;margin-top:7px}.vy-reply-actions button{background:transparent;color:var(--accent);font-size:12px;padding:3px}.vy-replies{margin:8px 0 0 16px;padding-inline-start:10px;border-inline-start:2px solid var(--line)}.vy-child-comment{margin:7px 0}.vy-child-comment .avatar{width:29px;height:29px;flex:0 0 29px}
 @media(max-width:700px){.vy-profile-edit-grid,.vy-about-grid{grid-template-columns:1fr}.profile-info{gap:10px}.profile-info h2{font-size:19px}}
@@ -756,10 +762,12 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-chat-ui.js"></script>
 <script src="./vybora-chat-details.js"></script>
 <script src="./vybora-message-interactions.js"></script>
+<script src="./vybora-mobile-nav-scroll.js"></script>
 <script src="./camera-filters.js"></script>
 <script src="./wallpapers.js"></script>
 <script src="./vybora-sounds.js"></script>
 <script src="./vybora-crystal-theme.js"></script>
+<script src="./vybora-reactions.js"></script>
 <script src="./vybora-auth-recovery.js"></script>
 <script src="./vybora-home-redesign.js"></script>
 <script>
@@ -839,24 +847,204 @@ function setLanguage(lang){
   renderLangSelectorUI();
 }
 function fillLanguages(){for(const id of ['languageSelect','settingsLanguage']){let s=$(id);if(!s)continue;s.innerHTML=Object.entries(languages).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');s.value=state.lang}}
-async function refreshSession(){const refresh=state.session?.refresh_token;if(!refresh)throw new Error(state.lang==='ar'?'انتهت الجلسة. سجّل الدخول من جديد.':state.lang==='fr'?'Session expirée. Veuillez vous reconnecter.':state.lang==='tr'?'Oturum süresi doldu. Yeniden giriş yapın.':'Session expired. Please sign in again.');const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(state.lang==='ar'?'تعذر تجديد الجلسة. سجّل الدخول من جديد.':state.lang==='fr'?'Impossible de renouveler la session.':state.lang==='tr'?'Oturum yenilenemedi.':'Unable to refresh session. Please sign in again.');saveSession(d);state.user=d.user||state.user;return d}
-async function api(path,opts={}){const send=async()=>{const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})};headers.Authorization='Bearer '+(state.session?.access_token||SUPABASE_KEY);return fetch(SUPABASE_URL+path,{...opts,headers})};let res=await send();if(res.status===401&&state.session?.refresh_token){await refreshSession();res=await send()}let txt=await res.text(),data;try{data=txt?JSON.parse(txt):null}catch{data=txt}if(!res.ok){let m=data?.msg||data?.message||data?.error_description||data?.error||`HTTP ${res.status}`;throw new Error(m)}return data}
-async function uploadMedia(file,folder='uploads'){if(!file)throw new Error(tExtra('noFileSelected'));if(!state.user?.id)throw new Error(tExtra('signInFirst'));const max=100*1024*1024;if(file.size>max)throw new Error(tExtra('fileTooLarge'));const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path=`${state.user.id}/${folder}/${crypto.randomUUID()}.${ext||'bin'}`;const url=`${SUPABASE_URL}/storage/v1/object/media/${path}`;const res=await fetch(url,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.session.access_token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'},body:file});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.message||d.error||`Storage HTTP ${res.status}`);return `${SUPABASE_URL}/storage/v1/object/public/media/${path}`}
+async function refreshSession(){const refresh=state.session?.refresh_token;if(!refresh)throw new Error(state.lang==='ar'?'انتهت الجلسة. سجل الدخول مرة أخرى.':state.lang==='fr'?'Session expirée. Veuillez vous reconnecter.':state.lang==='tr'?'Oturum süresi doldu. Lütfen tekrar giriş yapın.':'Session expired. Please sign in again.');let res;try{res=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh})});}catch(e){const err=new Error((state.lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت أو إعداد Supabase.':state.lang==='fr'?'Impossible de joindre le serveur. Vérifiez la connexion / configuration Supabase.':state.lang==='tr'?'Sunucuya ulaşılamadı. Bağlantıyı / Supabase ayarlarını kontrol edin.':'Could not reach server. Check internet connection / Supabase configuration.')+' ['+(e&&e.message||'network')+']');err.cause=e;err.isNetwork=true;throw err}const d=await res.json().catch(()=>({}));if(!res.ok){throw new Error(d.error_description||d.msg||d.message||(state.lang==='ar'?'انتهت الجلسة':state.lang==='fr'?'Session expirée':state.lang==='tr'?'Oturum süresi doldu':'Session expired'))}state.session={...state.session,...d};saveSession(state.session);return state.session}
+async function api(path,opts={}){const send=async()=>{const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})};headers.Authorization='Bearer '+(state.session?.access_token||SUPABASE_KEY);let res;const ac=typeof AbortController!=='undefined'?new AbortController():null;const tid=ac?setTimeout(()=>{try{ac.abort()}catch{}},opts.timeoutMs||18000):null;try{res=await fetch(SUPABASE_URL+path,{...opts,headers,signal:opts.signal||(ac?ac.signal:undefined)});if(tid)clearTimeout(tid);}catch(e){if(tid)clearTimeout(tid);const err=new Error((state.lang==='ar'?'تعذر الاتصال بالخادم. تحقق من الإنترنت/إعداد Supabase.':state.lang==='fr'?'Impossible de joindre le serveur. Vérifiez connexion/config Supabase.':state.lang==='tr'?'Sunucuya ulaşılamadı. Bağlantı/Supabase ayarını kontrol edin.':'Could not reach server. Check internet/Supabase config.')+' ['+(e&&e.message||'network')+']');err.cause=e;err.isNetwork=true;throw err}let data=await res.json().catch(()=>null);if(!res.ok){let msg=data?.message||data?.error_description||data?.msg||data?.details||('HTTP '+res.status);if(res.status===403||res.status===401)msg+=' ('+(state.lang==='ar'?'تحقق من صلاحيات/سياسات Supabase':state.lang==='fr'?'vérifiez les permissions/politiques Supabase':state.lang==='tr'?'Supabase izin/policy kontrol edin':'check Supabase permissions/policies')+')';if(res.status===404)msg+=' ('+(state.lang==='ar'?'المورد غير موجود (جدول/دالة/حاوية)':state.lang==='fr'?'ressource introuvable (table/fonction/bucket)':state.lang==='tr'?'kaynak bulunamadı (tablo/fonksiyon/bucket)':'resource not found (table/function/bucket)')+')';const err=new Error(msg);err.status=res.status;err.data=data;throw err}return data};try{if(state.session?.expires_at&&state.session.expires_at*1000-Date.now()<60000)await refreshSession()}catch(e){console.warn('Session refresh skipped before request:',e.message||e)}try{return await send()}catch(e){const m=String(e.message||'');if(state.session?.refresh_token&&!e.isNetwork&&(e.status===401||/jwt|token|expired/i.test(m))){await refreshSession();return await send()}throw e}}
+async function ensureValidAccessToken(){
+  if(!state.user?.id||!state.session)throw new Error(tExtra('signInFirst'));
+  const exp=Number(state.session.expires_at||0);
+  if(!state.session.access_token||(exp&&exp*1000<Date.now()+60000)){
+    if(state.session.refresh_token)await refreshSession();
+  }
+  if(!state.session?.access_token)throw new Error(tExtra('signInFirst'));
+  return state.session.access_token;
+}
+function vyGenUuid(){
+  if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+'-'+Math.random().toString(36).slice(2,8);
+}
+async function vyPrepareUploadBlob(file,folder){
+  const rawType=String(file.type||'').toLowerCase();
+  const isImage=rawType.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|heic|heif|avif)$/i.test(file.name||'');
+  const isGif=rawType==='image/gif'||/\.gif$/i.test(file.name||'');
+  const maxDim=folder==='avatars'?1024:(folder==='covers'?1800:1920);
+  if(isImage&&!isGif&&(folder==='avatars'||folder==='covers'||file.size>1800000||!rawType||/heic|heif/.test(rawType))){
+    try{
+      const bmp=typeof createImageBitmap==='function'
+        ? await createImageBitmap(file)
+        : await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=e=>{URL.revokeObjectURL(u);rej(e)};im.src=u});
+      const w=bmp.width||bmp.naturalWidth||0,h=bmp.height||bmp.naturalHeight||0;
+      if(w>0&&h>0){
+        const scale=Math.min(1,maxDim/Math.max(w,h));
+        const tw=Math.max(1,Math.round(w*scale)),th=Math.max(1,Math.round(h*scale));
+        const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+        const ctx=cv.getContext('2d');
+        ctx.drawImage(bmp,0,0,tw,th);
+        if(typeof bmp.close==='function')try{bmp.close()}catch{}
+        const outMime=(rawType==='image/png'&&file.size<1500000)?'image/png':'image/jpeg';
+        const outExt=outMime==='image/png'?'png':'jpg';
+        const blob=await new Promise(res=>cv.toBlob(res,outMime,0.88));
+        if(blob&&blob.size>0)return{blob,mime:outMime,ext:outExt};
+      }
+    }catch(e){console.warn('Image normalize fallback:',e)}
+  }
+  const buf=await file.arrayBuffer();
+  const mime=rawType||(isImage?'image/jpeg':'application/octet-stream');
+  const rawExt=(String(file.name||'').split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const ext=rawExt||(mime.split('/')[1]?.replace(/[^a-z0-9]/g,'')||'bin');
+  return{blob:new Blob([buf],{type:mime}),mime,ext};
+}
+async function uploadMedia(file,folder='uploads',onProgress=null){
+  if(!file)throw new Error(tExtra('noFileSelected'));
+  if(!state.user?.id)throw new Error(tExtra('signInFirst'));
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    throw new Error(state.lang==='ar'?'لا يوجد اتصال بالإنترنت.':state.lang==='fr'?'Aucune connexion Internet.':state.lang==='tr'?'İnternet bağlantısı yok.':'No internet connection.');
+  }
+  const max=100*1024*1024;
+  if(file.size>max)throw new Error(tExtra('fileTooLarge'));
+  const report=pct=>{if(typeof onProgress==='function')try{onProgress(Math.max(0,Math.min(100,Math.round(pct))))}catch{}};
+  report(5);
+  let prepared;
+  if(file.size<=30*1024*1024){
+    prepared=await vyPrepareUploadBlob(file,folder);
+  }else{
+    const rawExt=(String(file.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+    prepared={blob:file,mime:file.type||'application/octet-stream',ext:rawExt||'bin'};
+  }
+  report(12);
+  const path=`${state.user.id}/${folder}/${vyGenUuid()}.${prepared.ext||'bin'}`;
+  const url=`${SUPABASE_URL}/storage/v1/object/media/${path}`;
+  const sendXhr=(token)=>new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',url,true);
+    xhr.timeout=60000;
+    xhr.setRequestHeader('apikey',SUPABASE_KEY);
+    xhr.setRequestHeader('Authorization','Bearer '+token);
+    xhr.setRequestHeader('Content-Type',prepared.mime||'application/octet-stream');
+    xhr.setRequestHeader('x-upsert','false');
+    xhr.upload.onprogress=e=>{
+      if(e.lengthComputable&&e.total>0){
+        report(12+(e.loaded/e.total)*83);
+      }
+    };
+    xhr.onload=()=>{
+      let d={};
+      try{d=xhr.responseText?JSON.parse(xhr.responseText):{}}catch{d={}}
+      if(xhr.status>=200&&xhr.status<300){
+        report(100);
+        resolve(`${SUPABASE_URL}/storage/v1/object/public/media/${path}`);
+      }else{
+        const err=new Error(d.message||d.error||`Storage HTTP ${xhr.status}`);
+        err.status=xhr.status;
+        reject(err);
+      }
+    };
+    xhr.onerror=()=>{
+      const err=new Error(state.lang==='ar'?'تعذّر الاتصال بخدمة التخزين. تحقق من الشبكة وحاول مجدداً.':state.lang==='fr'?'Erreur réseau lors du téléversement.':state.lang==='tr'?'Yükleme sırasında ağ hatası oluştu.':'Network error during upload. Check your connection and try again.');
+      err.isNetwork=true;
+      reject(err);
+    };
+    xhr.ontimeout=()=>{
+      const err=new Error(state.lang==='ar'?'انتهت مهلة الرفع. حاول مجدداً.':state.lang==='fr'?'Délai de téléversement dépassé.':state.lang==='tr'?'Yükleme zaman aşımına uğradı.':'Upload timed out. Please try again.');
+      err.isNetwork=true;
+      reject(err);
+    };
+    xhr.send(prepared.blob);
+  });
+  let token=await ensureValidAccessToken();
+  try{
+    return await sendXhr(token);
+  }catch(err){
+    if((err.status===401||/jwt|expired/i.test(err.message||''))&&state.session?.refresh_token){
+      await refreshSession();
+      token=state.session.access_token;
+      return await sendXhr(token);
+    }
+    if(err.isNetwork&&(typeof navigator==='undefined'||navigator.onLine!==false)){
+      await new Promise(r=>setTimeout(r,600));
+      return await sendXhr(token);
+    }
+    throw err;
+  }
+}
 async function auth(path,body){let res=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.msg||data.message||data.error_description||tExtra('authFailed'));return data}
 function saveSession(s){state.session=s;localStorage.setItem('vybora_session',JSON.stringify(s))}
 function showLangSelect(){$('appView').classList.add('hidden');$('authView').classList.add('hidden');$('langSelectView')?.classList.remove('hidden');renderLangSelectorUI()}
 function showAuth(which='login'){ $('langSelectView')?.classList.add('hidden');$('appView').classList.add('hidden');$('authView').classList.remove('hidden');$('loginForm').classList.toggle('hidden',which!=='login');$('signupForm').classList.toggle('hidden',which!=='signup');$('verifyForm').classList.toggle('hidden',which!=='verify');$('loginTab').classList.toggle('active',which==='login');$('signupTab').classList.toggle('active',which==='signup');}
 function showApp(){ $('langSelectView')?.classList.add('hidden');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');}
 function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function avatarHTML(url,name='V'){return url?`<div class="avatar"><img src="${safe(url)}" alt="" loading="lazy" decoding="async"></div>`:`<div class="avatar">${safe((name||'V').slice(0,1).toUpperCase())}</div>`}
-async function loadProfile(){let uid=state.user.id;try{let rows=await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,last_seen,bio,cover_url,first_name,last_name,location,hometown,work,education,relationship_status,username,account_status,name_updated_at,account_locked,show_activity,notifications_enabled,notification_sounds_enabled,comment_notifications_enabled`);state.profile=rows[0]||null;if(!state.profile){let name=state.user.user_metadata?.full_name||state.user.email?.split('@')[0]||'VYBORA User';try{let r=await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:uid,full_name:name})});state.profile=r?.[0]||{id:uid,full_name:name}}catch(e){state.profile={id:uid,full_name:name}}}renderIdentity();if($('profileCover'))$('profileCover').innerHTML=state.profile?.cover_url?`<img src="${safe(state.profile.cover_url)}" alt="">`:''}catch(e){console.warn('Profile load:',e);state.profile={id:uid,full_name:state.user.email?.split('@')[0]||'VYBORA User'};renderIdentity()}}
-function renderIdentity(){let p=state.profile||{},name=p.full_name||state.user?.email||'VYBORA User',url=p.avatar_url||'';$('sideName').textContent=name;$('sideAvatar').innerHTML=url?`<img src="${safe(url)}">`:safe(name[0]||'V');$('topAvatar').innerHTML=url?`<img src="${safe(url)}">`:safe(name[0]||'V');$('composerAvatar').innerHTML=url?`<img src="${safe(url)}">`:safe(name[0]||'V');$('profileAvatar').innerHTML=url?`<img src="${safe(url)}">`:safe(name[0]||'V');$('profileName').textContent=name;$('profileBio').textContent=p.bio||''}
+const VY_PERSON_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+function vyFallbackAvatarContent(name=''){
+  const clean=String(name||'').replace(/^@/,'').trim();
+  if(!clean||/^v$/i.test(clean)||/^vybora(\s+(member|user|player|group))?$/i.test(clean)||/^(user|member|caller|unknown)$/i.test(clean)){
+    return VY_PERSON_SVG;
+  }
+  return safe(clean.slice(0,1).toUpperCase());
+}
+window.vyFallbackAvatarContent=vyFallbackAvatarContent;
+window.vyOnAvatarError=function(img){
+  if(!img||img.dataset.vyFallbackDone==='1')return;
+  img.dataset.vyFallbackDone='1';
+  const box=img.parentElement;
+  if(!box)return;
+  const fallbackName=box.dataset.vyFallback||'';
+  box.innerHTML=vyFallbackAvatarContent(fallbackName);
+};
+function avatarHTML(url,name=''){
+  const cleanUrl=String(url||'').trim();
+  const cleanName=String(name||'').trim();
+  if(cleanUrl){
+    return `<div class="avatar" data-vy-fallback="${safe(cleanName)}"><img src="${safe(cleanUrl)}" alt="" loading="lazy" decoding="async" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>`;
+  }
+  return `<div class="avatar">${vyFallbackAvatarContent(cleanName)}</div>`;
+}
+function vySetAvatarElement(el,url,name){
+  if(!el)return;
+  const cleanUrl=String(url||'').trim();
+  const cleanName=String(name||'').trim();
+  el.dataset.vyFallback=cleanName;
+  if(cleanUrl){
+    el.innerHTML=`<img src="${safe(cleanUrl)}" alt="" loading="lazy" decoding="async" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)">`;
+  }else{
+    el.innerHTML=vyFallbackAvatarContent(cleanName);
+  }
+}
+function vyRefreshUserIdentityEverywhere(){
+  const uid=state.user?.id;
+  const p=state.profile||{};
+  const name=p.full_name||state.user?.user_metadata?.full_name||state.user?.email?.split('@')[0]||'';
+  const url=String(p.avatar_url||'').trim();
+  if($('sideName'))$('sideName').textContent=name||tr('yourProfile');
+  vySetAvatarElement($('sideAvatar'),url,name);
+  vySetAvatarElement($('topAvatar'),url,name);
+  vySetAvatarElement($('composerAvatar'),url,name);
+  if(!state.viewingProfile){
+    vySetAvatarElement($('profileAvatar'),url,name);
+    if($('profileName'))$('profileName').textContent=name||'';
+    if($('profileBio'))$('profileBio').textContent=p.bio||'';
+  }
+  if(uid){
+    document.querySelectorAll(`[data-owner="${CSS.escape(uid)}"] .post-head .avatar, [data-owner="${CSS.escape(uid)}"] > .vy-profile-link .avatar, [data-profile-id="${CSS.escape(uid)}"] .avatar`).forEach(av=>{
+      vySetAvatarElement(av,url,name);
+    });
+    try{
+      const saved=JSON.parse(localStorage.getItem('vybora_saved_accounts')||'[]');
+      if(Array.isArray(saved)&&saved.length){
+        let changed=false;
+        saved.forEach(a=>{if(String(a.id||'')===String(uid)){a.avatar=url;if(name)a.name=name;changed=true}});
+        if(changed)localStorage.setItem('vybora_saved_accounts',JSON.stringify(saved));
+      }
+    }catch{}
+    try{window.VYBORA_CHAT_UI?.updateCachedProfile?.(uid,p)}catch{}
+  }
+}
+async function loadProfile(){let uid=state.user.id;try{let rows=await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,last_seen,bio,cover_url,first_name,last_name,location,hometown,work,education,relationship_status,username,account_status,name_updated_at,account_locked,show_activity,notifications_enabled,notification_sounds_enabled,comment_notifications_enabled,crystal_mode`).catch(()=>api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,bio,cover_url`));state.profile=rows[0]||null;if(!state.profile){let name=state.user.user_metadata?.full_name||state.user.email?.split('@')[0]||'VYBORA User';try{let r=await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({id:uid,full_name:name})});state.profile=r?.[0]||{id:uid,full_name:name}}catch(e){state.profile={id:uid,full_name:name}}}if(state.profile&&typeof state.profile.crystal_mode==='boolean'&&!localStorage.getItem('vybora_mode')&&window.VYBORA_CRYSTAL){window.VYBORA_CRYSTAL.apply(state.profile.crystal_mode?'crystal':'normal',state.profile.crystal_mode)}renderIdentity();if($('profileCover'))$('profileCover').innerHTML=state.profile?.cover_url?`<img src="${safe(state.profile.cover_url)}" alt="" onerror="this.style.display='none'">`:''}catch(e){console.warn('Profile load:',e);state.profile={id:uid,full_name:state.user.email?.split('@')[0]||'VYBORA User'};renderIdentity()}}
+function renderIdentity(){vyRefreshUserIdentityEverywhere()}
 function navBuild(){let desktop=$('desktopNav'),side=$('sideNav'),mobile=$('mobileNav');desktop.innerHTML='';side.innerHTML='';mobile.innerHTML='';navItems.forEach(([id,ic,label])=>{let b=document.createElement('button');b.innerHTML=svg(ic);b.title=tr(id);b.className=id==='home'?'active':'';b.onclick=()=>navigate(id);desktop.append(b);let s=document.createElement('button');s.className='side-link';s.innerHTML=svg(ic)+`<span>${tr(id)}</span>`;s.onclick=()=>navigate(id);side.append(s);let m=document.createElement('button');m.innerHTML=svg(ic)+`<span>${tr(id)}</span>`;m.onclick=()=>navigate(id);mobile.append(m)})}
 function navigate(page){state.page=page;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));let el=$(page+'Page');if(el)el.classList.add('active');document.querySelectorAll('#desktopNav button').forEach((b,i)=>b.classList.toggle('active',navItems[i][0]===page));document.querySelectorAll('#mobileNav button').forEach((b,i)=>b.classList.toggle('active',navItems[i][0]===page));document.querySelectorAll('.side-link').forEach((b,i)=>b.classList.toggle('active',navItems[i][0]===page));if(page==='home')loadFeed();if(page==='friends')loadPeople();if(page==='messages')loadChats();if(page==='notifications')loadNotifications();if(page==='profile')loadMyPosts();if(page==='settings')fillSwatches();window.scrollTo({top:0,behavior:'smooth'})}
 function fillSwatches(){let colors=['#7257e8','#1877f2','#07966f','#ed7b35','#e64d91','#13a7bd','#bd4b39','#273449'];$('swatches').innerHTML=colors.map(c=>`<button class="swatch ${c===state.accent?'active':''}" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');$('swatches').querySelectorAll('button').forEach(b=>b.onclick=()=>colorApply(b.dataset.color));$('customColor').value=state.accent}
 function postCard(p){let name=p.profiles?.full_name||p.full_name||'VYBORA member';let content=p.content||'';let image=p.image_url||p.media_url||'';let video=p.video_url||((p.media_type==='video')?p.media_url:'');let id=p.id;let mine=p.user_id===state.user?.id;return `<article class="card post" data-post="${safe(id)}" data-owner="${safe(p.user_id||'')}"><div class="post-head">${avatarHTML(p.profiles?.avatar_url||p.avatar_url,name)}<div class="meta"><div class="post-name">${safe(name)}</div><div class="small muted">${p.created_at?new Date(p.created_at).toLocaleString():''} · <span class="privacy-pill">${safe(p.privacy||'public')}</span></div></div><button class="iconbtn copy-post" title="${safe(tr('copy'))}">${svg('copy')}</button></div>${content?`<div class="post-content">${safe(content)}</div>`:''}${image&&p.media_type!=='video'?`<img class="post-image" src="${safe(image)}" alt="Post image" loading="lazy" onerror="this.style.display='none'">`:''}${video?`<video class="post-image" src="${safe(video)}" controls playsinline></video>`:''}<div class="post-stats"><span>${Number(p.likes_count||0)} · ${tr('posts')}</span><span>${Number(p.comments_count||0)} ${tr('comments')||'comments'}</span></div><div class="post-actions"><div class="reaction-picker" aria-label="${safe(tr('reactions'))}">${[['like','👍'],['love','❤️'],['haha','😂'],['wow','😮'],['sad','😢'],['angry','😡']].map(([r,e])=>`<button class="react" data-reaction="${r}" title="${safe(tr(r))}">${e}</button>`).join('')}</div><button class="action show-comments">${svg('comment')}<span>${safe(tr('comment'))}</span></button><button class="action share-post">${svg('share')}<span>${safe(tr('share'))}</span></button></div><div class="post-menu">${mine?`<button class="btn secondary archive-post">${safe(tr('archivePost'))}</button>`:''}<button class="btn ghost report-post">${safe(tr('report'))}</button>${!mine?`<button class="btn danger block-post">${safe(tr('block'))}</button>`:''}</div><div class="comment-area hidden"><div class="comment-list"></div><div class="comment-form"><input placeholder="${safe(tr('writeMessage'))}" class="comment-input"><button class="btn send-comment">➤</button><button class="iconbtn voice-comment" title="${safe(vyT('voice'))}">🎙</button></div><div class="small muted voice-comment-status"></div></div></article>`}
 
-async function attachProfiles(rows){const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];if(!ids.length)return rows;try{const ps=await api(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url,is_verified`);const map=new Map(ps.map(p=>[p.id,p]));return rows.map(x=>({...x,profiles:map.get(x.user_id)||null}))}catch{return rows}}
+async function attachProfiles(rows){const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];if(!ids.length)return rows;const q=ids.map(encodeURIComponent).join(',');try{const ps=await api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url,is_verified`).catch(()=>api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`));const map=new Map((ps||[]).map(p=>[p.id,p]));return rows.map(x=>({...x,profiles:map.get(x.user_id)||null}))}catch{return rows}}
 async function loadFeed(){let feed=$('feed');feed.innerHTML=`<div class="empty">${safe(tr('loadingPosts'))}</div>`;try{let rows=await api('/rest/v1/posts?select=*&is_archived=eq.false&order=created_at.desc&limit=30');rows=await attachProfiles(rows);if(!rows.length){feed.innerHTML=`<div class="card empty">${safe(tr('noPosts'))}</div>`;return}feed.innerHTML=rows.map(postCard).join('');feed.querySelectorAll('.post').forEach(bindPost)}catch(e){feed.innerHTML=`<div class="card empty">${safe(e.message)}</div>`}}
 function bindPost(card){let id=card.dataset.post,owner=card.dataset.owner;card.querySelector('.copy-post').onclick=()=>{let t=card.querySelector('.post-content')?.textContent||location.href;navigator.clipboard?.writeText(t).then(()=>toast(tr('copied'))).catch(()=>toast(tr('copyUnavailable')))};card.querySelectorAll('.react').forEach(btn=>btn.onclick=async()=>{let reaction=btn.dataset.reaction;try{let rows=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(state.user.id)}&select=id,reaction_type,reaction&limit=1`);if(rows.length){if(rows[0].reaction_type===reaction||rows[0].reaction===reaction){await api(`/rest/v1/likes?id=eq.${encodeURIComponent(rows[0].id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});btn.classList.remove('selected')}else{await api(`/rest/v1/likes?id=eq.${encodeURIComponent(rows[0].id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'} ,body:JSON.stringify({reaction_type:reaction,reaction})});card.querySelectorAll('.react').forEach(x=>x.classList.toggle('selected',x===btn))}}else{await api('/rest/v1/likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:Number(id),user_id:state.user.id,reaction_type:reaction,reaction})});btn.classList.add('selected')} }catch(e){toast(e.message)}});card.querySelector('.show-comments').onclick=()=>{let a=card.querySelector('.comment-area');a.classList.toggle('hidden');if(!a.classList.contains('hidden'))loadComments(card,id)};card.querySelector('.send-comment').onclick=()=>sendComment(card,id);card.querySelector('.comment-input').addEventListener('keydown',e=>{if(e.key==='Enter')sendComment(card,id)});card.querySelector('.share-post').onclick=()=>{let url=location.href.split('#')[0]+'#post-'+id;navigator.clipboard?.writeText(url);toast(tr('linkCopied'))};card.querySelector('.voice-comment').onclick=()=>recordVoice(card.querySelector('.voice-comment-status'),id);let ar=card.querySelector('.archive-post');if(ar)ar.onclick=()=>archivePost(id);let rp=card.querySelector('.report-post');if(rp)rp.onclick=()=>reportTarget('post',id);let bl=card.querySelector('.block-post');if(bl)bl.onclick=()=>blockUser(owner)}
 
@@ -864,10 +1052,10 @@ async function loadComments(card,id){let list=card.querySelector('.comment-list'
 async function sendComment(card,id){let input=card.querySelector('.comment-input'),content=input.value.trim();if(!content)return;try{await api('/rest/v1/comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:id,user_id:state.user.id,content})});input.value='';loadComments(card,id)}catch(e){toast(e.message)}}
 $('publishPost').onclick=async()=>{let content=$('postText').value.trim(),image_url=$('postImage')?.value?.trim()||'',file=$('postMediaFile')?.files?.[0]||null,media_type=null,video_url=null; if(!content&&!image_url&&!file)return toast(vyT('whats'));const btn=$('publishPost');btn.disabled=true;try{if(file){$('postMediaStatus').textContent=tr('loading');const uploaded=await uploadMedia(file,'posts');if(file.type.startsWith('video/')){video_url=uploaded;media_type='video'}else{image_url=uploaded;media_type='image'}}const payload={user_id:state.user.id,content,image_url:image_url||null,video_url,media_url:video_url||image_url||null,media_type,privacy:$('postPrivacy')?.value||'public'};await api('/rest/v1/posts',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)});$('postText').value='';if($('postImage'))$('postImage').value='';if($('postMediaFile'))$('postMediaFile').value='';if($('postMediaStatus'))$('postMediaStatus').textContent='';await loadFeed();toast(vyT('saved'))}catch(e){toast(e.message);if($('postMediaStatus'))$('postMediaStatus').textContent=e.message}finally{btn.disabled=false}};
 $('suggestPost').onclick=()=>{let idea=$('postText').value.trim();$('postText').value=idea?idea+'\n\n'+(state.lang==='ar'?'ما رأيكم؟ شاركوني آراءكم.':state.lang==='fr'?'Qu’en pensez-vous ?':state.lang==='tr'?'Siz ne düşünüyorsunuz?':'What do you think?'):(VY_LANG_GREETING[state.lang]||VY_LANG_GREETING.en);toast(vyT('smart'))};
-async function loadPeople(){let box=$('peopleList');if(!box)return;box.innerHTML=safe(tr('loading'));try{let rows=await api(`/rest/v1/profiles?select=id,full_name,avatar_url,bio,location,username,account_status,is_verified&id=neq.${encodeURIComponent(state.user.id)}&limit=30`);box.innerHTML=rows.map(p=>`<div class="person">${vyAvatar(p.avatar_url,p.full_name,p.id)}<div class="meta">${vyProfileLink(p.id,`<b>${safe(p.full_name||'VYBORA member')}</b>`)}${vyBadgeIf(p)}<span>${safe(p.location||'')}</span></div><button class="btn secondary follow-btn" data-id="${safe(p.id)}">${safe(tr('follow'))}</button></div>`).join('')||safe(tr('noPeople'));box.querySelectorAll('.follow-btn').forEach(b=>b.onclick=async()=>{try{await api('/rest/v1/follows',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({follower_id:state.user.id,following_id:b.dataset.id})});b.textContent=tr('following');b.disabled=true}catch(e){toast(e.message)}})}catch(e){box.textContent=e.message}}
+async function loadPeople(){let box=$('peopleList');if(!box)return;box.innerHTML=safe(tr('loading'));try{let rows=await api(`/rest/v1/profiles?select=id,full_name,avatar_url,bio,location,username,account_status,is_verified&id=neq.${encodeURIComponent(state.user.id)}&limit=30`).catch(()=>api(`/rest/v1/profiles?select=id,full_name,avatar_url,bio,location&id=neq.${encodeURIComponent(state.user.id)}&limit=30`));box.innerHTML=rows.map(p=>`<div class="person">${vyAvatar(p.avatar_url,p.full_name,p.id)}<div class="meta">${vyProfileLink(p.id,`<b>${safe(p.full_name||'VYBORA member')}</b>`)}${vyBadgeIf(p)}<span>${safe(p.location||'')}</span></div><button class="btn secondary follow-btn" data-id="${safe(p.id)}">${safe(tr('follow'))}</button></div>`).join('')||safe(tr('noPeople'));box.querySelectorAll('.follow-btn').forEach(b=>b.onclick=async()=>{try{await api('/rest/v1/follows',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({follower_id:state.user.id,following_id:b.dataset.id})});b.textContent=tr('following');b.disabled=true}catch(e){toast(e.message)}})}catch(e){box.textContent=e.message}}
 async function loadMyPosts(){let box=$('myPosts');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let rows=await api(`/rest/v1/posts?user_id=eq.${encodeURIComponent(state.user.id)}&select=*&order=created_at.desc`);box.innerHTML=rows.map(postCard).join('')||`<div class="card empty">${safe(tr('noPosts'))}</div>`;box.querySelectorAll('.post').forEach(bindPost)}catch(e){box.innerHTML=`<div class="card empty">${safe(e.message)}</div>`}}
-async function loadNotifications(){let box=$('notificationList');box.innerHTML=safe(tr('loading'));try{let rows=await api(`/rest/v1/notifications?recipient_id=eq.${encodeURIComponent(state.user.id)}&select=*&order=created_at.desc&limit=30`);box.innerHTML=rows.map(n=>`<div class="person"><div class="avatar">N</div><div class="meta"><b>${safe(n.notification_type||tr('notifications'))}</b><span>${safe(n.message||n.content||'')}</span></div></div>`).join('')||safe(tr('noNotifs'))}catch(e){box.textContent=e.message}}
-async function loadChats(){let box=$('chatList');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let memberships=await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(state.user.id)}&select=conversation_id`);if(!memberships.length){box.innerHTML=`<div class="empty">${safe(tr('noChats'))}</div>`;return}let ids=memberships.map(x=>x.conversation_id).filter(Boolean);let rows=await api(`/rest/v1/conversations?id=in.(${ids.join(',')})&select=*&order=created_at.desc`);box.innerHTML=rows.map(c=>`<div class="chat-row" data-id="${safe(c.id)}"><div class="avatar">V</div><div style="flex:1"><b>${safe(c.title||vyT('conversations'))}</b><div class="small muted">${safe(c.last_message||'')}</div></div></div>`).join('');box.querySelectorAll('.chat-row').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.querySelector('b').textContent))}catch(e){box.innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
+async function loadNotifications(){let box=$('notificationList');box.innerHTML=safe(tr('loading'));try{let rows=await api(`/rest/v1/notifications?recipient_id=eq.${encodeURIComponent(state.user.id)}&select=*&order=created_at.desc&limit=30`);const actorIdOf=n=>n.actor_id||n.sender_id||n.from_user_id||n.user_id||n.metadata?.actor_id||n.metadata?.sender_id||null;const actorIds=[...new Set((rows||[]).map(actorIdOf).filter(Boolean))];let actorMap=new Map();if(actorIds.length){try{const q=actorIds.map(encodeURIComponent).join(',');const ps=await api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`);(ps||[]).forEach(p=>actorMap.set(p.id,p))}catch{}}box.innerHTML=(rows||[]).map(n=>{const aid=actorIdOf(n);const actor=aid?actorMap.get(aid):null;const av=aid?vyAvatar(actor?.avatar_url,actor?.full_name||'',aid):'<div class="avatar" aria-hidden="true">🔔</div>';const title=actor?.full_name?`${safe(actor.full_name)} · ${safe(n.notification_type||tr('notifications'))}`:safe(n.notification_type||tr('notifications'));return `<div class="person">${av}<div class="meta"><b>${title}</b><span>${safe(n.message||n.content||'')}</span></div></div>`}).join('')||safe(tr('noNotifs'))}catch(e){box.textContent=e.message}}
+async function loadChats(){let box=$('chatList');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let memberships=await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(state.user.id)}&select=conversation_id`);if(!memberships.length){box.innerHTML=`<div class="empty">${safe(tr('noChats'))}</div>`;return}let ids=memberships.map(x=>x.conversation_id).filter(Boolean);let [rows,allMems]=await Promise.all([api(`/rest/v1/conversations?id=in.(${ids.map(encodeURIComponent).join(',')})&select=*&order=created_at.desc`),api(`/rest/v1/conversation_members?conversation_id=in.(${ids.map(encodeURIComponent).join(',')})&select=conversation_id,user_id`).catch(()=>[])]);let otherIds=[...new Set((allMems||[]).map(m=>m.user_id).filter(u=>u&&u!==state.user.id))];let profMap=new Map();if(otherIds.length){try{const ps=await api(`/rest/v1/profiles?id=in.(${otherIds.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url`);(ps||[]).forEach(p=>profMap.set(p.id,p))}catch{}}let otherByConv=new Map();(allMems||[]).forEach(m=>{if(m.user_id!==state.user.id&&!otherByConv.has(m.conversation_id))otherByConv.set(m.conversation_id,profMap.get(m.user_id))});box.innerHTML=rows.map(c=>{const other=!c.is_group?otherByConv.get(c.id):null;const title=c.is_group?(c.title||vyT('conversations')):(other?.full_name||c.title||vyT('conversations'));const avUrl=c.is_group?(c.avatar_url||''):(other?.avatar_url||'');return `<div class="chat-row" data-id="${safe(c.id)}">${avatarHTML(avUrl,title)}<div style="flex:1"><b>${safe(title)}</b><div class="small muted">${safe(c.last_message||'')}</div></div></div>`}).join('');box.querySelectorAll('.chat-row').forEach(b=>b.onclick=()=>openChat(b.dataset.id,b.querySelector('b').textContent))}catch(e){box.innerHTML=`<div class="empty">${safe(e.message)}</div>`}}
 async function openChat(id,title){state.activeChat=id;$('chatView').classList.remove('hidden');$('chatTitle').textContent=title;await loadMessages()}
 async function loadMessages(){let box=$('chatMessages');box.innerHTML=safe(tr('loading'));try{let rows=await api(`/rest/v1/messages?conversation_id=eq.${encodeURIComponent(state.activeChat)}&select=*&order=created_at.asc&limit=100`);box.innerHTML=rows.map(m=>`<div class="bubble ${m.sender_id===state.user.id?'mine':''}">${safe(m.content||m.body||'')}</div>`).join('');box.scrollTop=box.scrollHeight}catch(e){box.textContent=e.message}}
 $('sendMessage').onclick=async()=>{let content=$('chatInput').value.trim();if(!content||!state.activeChat)return;try{await api('/rest/v1/messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({conversation_id:state.activeChat,sender_id:state.user.id,message_type:'text',body:content})});$('chatInput').value='';playNotice();loadMessages()}catch(e){toast(e.message)}};
@@ -1003,10 +1191,50 @@ document.querySelectorAll('#langGrid .vy-lang-btn').forEach(b=>b.onclick=()=>{
 });
 $('langContinueBtn')?.addEventListener('click',()=>{localStorage.setItem('vybora_lang_manual','1');localStorage.setItem('vybora_lang',state.lang);showAuth('login')});
 $('settingsLanguage').onchange=e=>{localStorage.setItem('vybora_lang_manual','1');setLanguage(e.target.value)};$('themeMode').onchange=e=>themeApply(e.target.value);$('customColor').oninput=e=>colorApply(e.target.value);$('quickTheme').onclick=()=>themeApply(document.body.classList.contains('dark')?'light':'dark');$('rightTheme').onclick=()=>navigate('settings');$('messagesBtn').onclick=()=>navigate('messages');$('notifBtn').onclick=()=>navigate('notifications');$('topAvatar').onclick=()=>navigate('profile');$('logoutBtn').onclick=()=>{if(!confirm(vyS('confirmLogout')))return;state.session=null;state.user=null;localStorage.removeItem('vybora_session');showAuth();toast(tr('loggedOut'))};$('refreshPeople').onclick=loadPeople;$('refreshChats').onclick=loadChats;$('refreshNotifs').onclick=loadNotifications;$('editProfile').onclick=()=>{let p=state.profile||{};modal(`<h3>${safe(tr('editProfile'))}</h3><div class="field"><label>Bio</label><textarea id="editBio">${safe(p.bio||'')}</textarea></div><div class="field"><label>${safe(vyT('editAvatar'))}</label><input id="editAvatarFile" type="file" accept="image/*"></div><div class="modal-actions"><button class="btn secondary" onclick="window.closeModal()">${safe(tr('cancel'))}</button><button class="btn" id="saveProfile">${safe(tr('save'))}</button></div>`);$('saveProfile').onclick=async()=>{let payload={id:state.user.id,bio:$('editBio').value};try{let f=$('editAvatarFile').files[0];if(f)payload.avatar_url=await uploadMedia(f,'avatars');await api('/rest/v1/profiles',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(payload)});state.profile={...state.profile,...payload};renderIdentity();closeModal();toast(tr('profileUpdated'))}catch(e){toast(e.message)}}};
-function modal(content){$('modalRoot').innerHTML=`<div class="modal-back" id="modalBack"><div class="modal">${content}</div></div>`;$('modalBack').onclick=e=>{if(e.target.id==='modalBack')closeModal()}}function closeModal(){$('modalRoot').innerHTML=''}window.closeModal=closeModal;
+let _vyModalLocked=false;
+let _vyModalCleanup=null;
+function modal(content){_vyModalLocked=false;if(typeof _vyModalCleanup==='function'){try{_vyModalCleanup()}catch{}_vyModalCleanup=null}$('modalRoot').innerHTML=`<div class="modal-back" id="modalBack"><div class="modal">${content}</div></div>`;$('modalBack').onclick=e=>{if(e.target.id==='modalBack'&&!_vyModalLocked)closeModal()}}
+function closeModal(force=false){if(_vyModalLocked&&!force)return;_vyModalLocked=false;if(typeof _vyModalCleanup==='function'){try{_vyModalCleanup()}catch{}_vyModalCleanup=null}$('modalRoot').innerHTML=''}
+window.closeModal=closeModal;
 $('addStory').onclick=()=>{modal(`<h3>${safe(vyT('storyNew'))}</h3><div class="field"><label>${safe(vyT('storyText'))}</label><textarea id="storyText"></textarea></div><div class="field"><label>${safe(vyT('photo'))}</label><input id="storyFile" type="file" accept="image/*,video/*"></div><div class="field"><label>${safe(vyT('music'))}</label><input id="storyMusicTitle"></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${safe(tr('cancel'))}</button><button class="btn" id="saveStory">${safe(vyT('publish'))}</button></div>`);$('saveStory').onclick=async()=>{try{let f=$('storyFile').files[0]||null,media_url=null,media_type='text';if(f){media_url=await uploadMedia(f,'stories');media_type=f.type.startsWith('video/')?'video':'image'}await api('/rest/v1/stories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:state.user.id,text_content:$('storyText').value,media_url,media_type,music_title:$('storyMusicTitle').value||null,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()})});closeModal();loadStories();toast(tr('storyPublished'))}catch(e){toast(e.message)}}};
 async function loadStories(){try{let rows=await api(`/rest/v1/stories?select=*&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=created_at.desc&limit=20`);let box=$('stories');box.querySelectorAll('.story:not(#addStory)').forEach(x=>x.remove());rows.forEach(s=>{let b=document.createElement('button');b.className='story';b.style.backgroundImage=s.media_type==='image'&&s.media_url?`linear-gradient(transparent,#0009),url("${s.media_url}")`:'';b.innerHTML=`<span>${safe(s.text_content||s.music_title||vyT('stories'))}</span>`;b.onclick=()=>modal(`<h3>${safe(vyT('stories'))}</h3><p>${safe(s.text_content||'')}</p>${s.media_type==='video'&&s.media_url?`<video src="${safe(s.media_url)}" controls style="width:100%;border-radius:12px"></video>`:s.media_url?`<img src="${safe(s.media_url)}" style="width:100%;border-radius:12px">`:''}<div class="modal-actions"><button class="btn" onclick="closeModal()">${safe(tr('cancel'))}</button></div>`);box.append(b)})}catch(e){console.warn(e)}}
 async function enterApp(d){state.session=d;state.user=d.user;saveSession(d);if(!state.user)throw new Error('No user in session');showApp();navBuild();themeApply(state.theme);colorApply(state.accent);await loadProfile();await Promise.allSettled([loadFeed(),loadStories()]);}
+function vyShowNetworkWarning(onRetry){
+  const L={
+    ar:{title:'الاتصال بالإنترنت ضعيف',body:'تعذر الاتصال بالخادم حالياً. تحقق من الشبكة ثم أعد المحاولة.',cancel:'إلغاء',retry:'إعادة المحاولة'},
+    fr:{title:'Connexion Internet faible',body:'Impossible de joindre le serveur pour le moment. Vérifiez votre réseau et réessayez.',cancel:'Annuler',retry:'Réessayer'},
+    tr:{title:'Zayıf İnternet Bağlantısı',body:'Şu anda sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.',cancel:'İptal',retry:'Tekrar dene'},
+    en:{title:'Weak Internet Connection',body:'Could not reach the server right now. Check your connection and try again.',cancel:'Cancel',retry:'Try Again'}
+  }[state.lang]||{title:'Weak Internet Connection',body:'Could not reach the server right now. Check your connection and try again.',cancel:'Cancel',retry:'Try Again'};
+  modal(`<h3>📶 ${safe(L.title)}</h3><p class="small muted">${safe(L.body)}</p><div class="modal-actions"><button class="btn secondary" id="vyNetCancel">${safe(L.cancel)}</button><button class="btn" id="vyNetRetry">${safe(L.retry)}</button></div>`);
+  $('vyNetCancel').onclick=()=>closeModal();
+  $('vyNetRetry').onclick=async()=>{
+    const b=$('vyNetRetry');if(b)b.disabled=true;
+    closeModal();
+    if(typeof onRetry==='function')await onRetry();
+  };
+}
+async function vyBootSession(s){
+  state.session=s;state.user=s.user;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    await enterApp(s);
+    vyShowNetworkWarning(()=>vyBootSession(s));
+    return;
+  }
+  try{
+    if(s.expires_at&&s.expires_at*1000<Date.now()){state.session=s;await refreshSession();s=state.session}
+    await enterApp(s);
+  }catch(e){
+    if(e&&e.isNetwork){
+      await enterApp(s).catch(()=>{});
+      vyShowNetworkWarning(()=>vyBootSession(s));
+      return;
+    }
+    localStorage.removeItem('vybora_session');
+    $('langSelectView')?.classList.add('hidden');
+    showAuth('login');
+  }
+}
 async function init(){
   const failsafe=setTimeout(()=>{$('loader')?.classList.add('hidden')},2200);
   try{
@@ -1025,21 +1253,9 @@ async function init(){
     let s=null;
     try{s=JSON.parse(localStorage.getItem('vybora_session')||'null')}catch{}
     if(s?.access_token){
-      state.session=s;state.user=s.user;
-      try{
-        if(s.expires_at&&s.expires_at*1000<Date.now()){state.session=s;await refreshSession();s=state.session}
-        await enterApp(s);
-        return;
-      }catch(e){
-        localStorage.removeItem('vybora_session');
-      }
+      await vyBootSession(s);
+      return;
     }
-    // Never force/block the user on the language chooser. The language was
-    // already auto-detected from the device (navigator.language) in
-    // `state.lang` / setLanguage() above, falling back to 'en' if unsupported.
-    // Go straight to the login screen (the feed is shown earlier when a
-    // session exists). Users can still change it later via the 🌐 button on
-    // the login screen or Settings → Language.
     $('langSelectView')?.classList.add('hidden');
     showAuth('login');
   },650);
@@ -1107,22 +1323,165 @@ function vyEnsureUI(){
  navBuild();
 }
 function vyOpenProfileMenu(){modal(`<h3>${safe(vyT('options'))}</h3><div class="post-menu" style="display:grid"><button class="btn secondary" id="vyCopyProfile">${safe(vyT('copyLink'))}</button><button class="btn secondary" id="vyViewAs">${safe(vyT('viewAs'))}</button><button class="btn secondary" id="vyLockProfile">${safe(vyT('lockProfile'))}</button><button class="btn secondary" id="vyOpenArchive">📦 ${safe(vyT('archive'))}</button><button class="btn secondary" id="vyWhatsApp">WhatsApp</button><button class="btn secondary" id="vyFacebook">Facebook</button></div>`);$('vyCopyProfile').onclick=()=>{navigator.clipboard?.writeText(location.origin+location.pathname+'#profile-'+state.user.id);toast(tr('profileLinkCopied'))};$('vyViewAs').onclick=()=>{closeModal();toast(vyT('previewPublicOnly'))};$('vyLockProfile').onclick=()=>{let v=localStorage.getItem('vy_profile_locked')==='1';localStorage.setItem('vy_profile_locked',v?'0':'1');toast(v?vyT('lockDisabled'):vyT('lockEnabled'))};$('vyOpenArchive').onclick=()=>{closeModal();navigate('archive')};$('vyWhatsApp').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(location.href+'#profile-'+state.user.id),'_blank');$('vyFacebook').onclick=()=>window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(location.href+'#profile-'+state.user.id),'_blank')}
-async function vyChooseImage(kind){let inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{let f=inp.files?.[0];if(f)vyProfileMediaModal(kind,f)};inp.click()}
+async function vyChooseImage(kind){
+  const inp=document.createElement('input');
+  inp.type='file';
+  inp.accept='image/*';
+  inp.className='hidden';
+  document.body.append(inp);
+  const cleanup=()=>{try{inp.remove()}catch{}};
+  inp.onchange=async()=>{
+    const f=inp.files&&inp.files[0];
+    if(!f){cleanup();return}
+    try{
+      // Materialize into an in-memory Blob immediately so mobile/cloud file descriptors cannot expire before Save.
+      const buf=await f.arrayBuffer();
+      const memFile=new File([buf],f.name||(kind==='cover'?'cover.jpg':'avatar.jpg'),{type:f.type||'image/jpeg'});
+      cleanup();
+      vyProfileMediaModal(kind,memFile);
+    }catch{
+      cleanup();
+      vyProfileMediaModal(kind,f);
+    }
+  };
+  inp.click();
+}
 window.vyChooseImage=vyChooseImage;
 // Facebook-style confirmation/preview modal before saving a new profile/cover photo (with caption + privacy).
 function vyShowPublishBanner(msg){const old=$('vyPublishBanner');if(old)old.remove();const b=document.createElement('div');b.id='vyPublishBanner';b.className='vy-pub-banner';b.innerHTML=`<span>✓</span><span>${safe(msg||vyT('published'))}</span>`;document.body.append(b);setTimeout(()=>{try{b.remove()}catch{}},3400)}
 async function vyResilientWrite(path,method,payload){const bodyObj={};Object.entries(payload||{}).forEach(([k,v])=>{if(v!==undefined)bodyObj[k]=v});delete bodyObj.id;for(let i=0;i<6;i++){try{return await api(path,{method,headers:{Prefer:'return=representation'},body:JSON.stringify(bodyObj)})}catch(err){const msg=String(err&&err.message||'');const m=msg.match(/column\s+"?([a-zA-Z0-9_]+)"?\s+of|Could not find the '([a-zA-Z0-9_]+)' column/i);const col=m&&(m[1]||m[2]);if(col&&col in bodyObj){delete bodyObj[col];continue}throw err}}}
-function vyProfileMediaModal(kind,file){let preview=URL.createObjectURL(file),p=state.profile||{},name=p.full_name||(state.user&&state.user.email)||'';modal(`<div class="modal-head"><h3>${safe(vyT('profileMediaTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div class="field"><img src="${preview}" style="width:100%;border-radius:12px;${kind==='cover'?'max-height:200px;object-fit:cover':'max-height:260px;object-fit:contain'}"></div><p class="muted" dir="auto">${safe(vyActivityHeader(kind,name))}</p><div class="field"><label>${safe(vyT('caption'))}</label><textarea id="vyMediaCaption" placeholder="${safe(vyT('caption'))}"></textarea></div><div class="field"><label>${safe(vyT('visibility'))}</label><select id="vyMediaPrivacy"><option value="public">${safe(vyT('public'))}</option><option value="friends">${safe(vyT('friends'))}</option><option value="only_me">${safe(vyT('onlyMe'))}</option></select></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${safe(vyT('cancel'))}</button><button class="btn" id="vyMediaSave">${safe(vyT('save'))}</button></div>`);$('vyMediaSave').onclick=async()=>{let btn=$('vyMediaSave');if(btn.dataset.busy)return;let caption=$('vyMediaCaption').value.trim(),privacy=$('vyMediaPrivacy').value;let base=btn.textContent;btn.dataset.busy='1';btn.disabled=true;btn.textContent='…';try{let url=await uploadMedia(file,kind==='cover'?'covers':'avatars');let payload=kind==='cover'?{cover_url:url}:{avatar_url:url};await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(state.user.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)});state.profile={...state.profile,...payload};vyInvalidateCache();renderIdentity();if(kind==='cover')$('profileCover').innerHTML=`<img src="${safe(url)}"><button class="btn secondary vy-cover-edit" onclick="window.vyChooseImage('cover')">${safe(vyT('editCover'))}</button>`;await vyPublishProfilePost(kind,url,caption,privacy);closeModal();playNotice();vySnd('publish');vyShowPublishBanner(vyT('published'));toast(vyT('published'))}catch(e){btn.disabled=false;btn.textContent=base;delete btn.dataset.busy;toast(e.message);return}delete btn.dataset.busy}}
+function vyProfileMediaModal(kind,file){
+  const preview=URL.createObjectURL(file);
+  const p=state.profile||{};
+  const name=p.full_name||(state.user&&state.user.email)||'';
+  const prevUrl=kind==='cover'?(p.cover_url||''):(p.avatar_url||'');
+  const L={
+    ar:{prep:'جارٍ تجهيز الصورة…',up:'جارٍ رفع الصورة…',saving:'جارٍ حفظ الملف الشخصي…',done:'تم الحفظ بنجاح ✓',postWarn:'تم حفظ الصورة، لكن تعذّر نشر تحديث المنشور.',errPrefix:'فشل الحفظ: '},
+    en:{prep:'Preparing image…',up:'Uploading image…',saving:'Updating profile…',done:'Saved successfully ✓',postWarn:'Photo saved, but could not publish the feed post.',errPrefix:'Save failed: '},
+    fr:{prep:'Préparation…',up:'Téléversement…',saving:'Mise à jour du profil…',done:'Enregistré ✓',postWarn:'Photo enregistrée, mais la publication a échoué.',errPrefix:'Échec : '},
+    tr:{prep:'Görsel hazırlanıyor…',up:'Yükleniyor…',saving:'Profil güncelleniyor…',done:'Kaydedildi ✓',postWarn:'Fotoğraf kaydedildi ancak gönderi paylaşılamadı.',errPrefix:'Kaydedilemedi: '}
+  }[state.lang]||{prep:'Preparing image…',up:'Uploading image…',saving:'Updating profile…',done:'Saved successfully ✓',postWarn:'Photo saved, but could not publish the feed post.',errPrefix:'Save failed: '};
+  modal(`<div class="modal-head"><h3>${safe(vyT('profileMediaTitle'))}</h3><button type="button" class="iconbtn" id="vyMediaCloseX">×</button></div>
+    <div class="field"><img src="${preview}" style="width:100%;border-radius:12px;${kind==='cover'?'max-height:200px;object-fit:cover':'max-height:260px;object-fit:contain'}"></div>
+    <p class="muted" dir="auto">${safe(vyActivityHeader(kind,name))}</p>
+    <div id="vyMediaProgWrap" class="vy-upload-prog hidden">
+      <div class="vy-upload-prog-bar"><i id="vyMediaProgBar"></i></div>
+      <div class="vy-upload-prog-txt"><span id="vyMediaProgMsg"></span><b id="vyMediaProgPct">0%</b></div>
+    </div>
+    <div id="vyMediaErr" class="vy-upload-err hidden"></div>
+    <div class="field"><label>${safe(vyT('caption'))}</label><textarea id="vyMediaCaption" placeholder="${safe(vyT('caption'))}"></textarea></div>
+    <div class="field"><label>${safe(vyT('visibility'))}</label><select id="vyMediaPrivacy"><option value="public">${safe(vyT('public'))}</option><option value="friends">${safe(vyT('friends'))}</option><option value="only_me">${safe(vyT('onlyMe'))}</option></select></div>
+    <div class="modal-actions"><button type="button" class="btn secondary" id="vyMediaCancel">${safe(vyT('cancel'))}</button><button type="button" class="btn" id="vyMediaSave">${safe(vyT('save'))}</button></div>`);
+  _vyModalCleanup=()=>{try{URL.revokeObjectURL(preview)}catch{}};
+  $('vyMediaCloseX').onclick=()=>closeModal();
+  $('vyMediaCancel').onclick=()=>closeModal();
+
+  let inFlight=false;
+  let uploadedUrl='';
+  let profileUpdated=false;
+
+  const setProg=(pct,msg)=>{
+    const wrap=$('vyMediaProgWrap'),bar=$('vyMediaProgBar'),txt=$('vyMediaProgMsg'),pctEl=$('vyMediaProgPct');
+    if(wrap)wrap.classList.remove('hidden');
+    if(bar)bar.style.width=Math.max(0,Math.min(100,pct))+'%';
+    if(txt)txt.textContent=msg||'';
+    if(pctEl)pctEl.textContent=Math.round(pct)+'%';
+  };
+  const showErr=msg=>{
+    const el=$('vyMediaErr');
+    if(!el)return;
+    if(msg){el.textContent=msg;el.classList.remove('hidden')}
+    else{el.textContent='';el.classList.add('hidden')}
+  };
+
+  $('vyMediaSave').onclick=async()=>{
+    const btn=$('vyMediaSave'),cancelBtn=$('vyMediaCancel'),closeX=$('vyMediaCloseX');
+    if(inFlight||btn.dataset.busy==='1')return;
+    inFlight=true;_vyModalLocked=true;
+    btn.dataset.busy='1';btn.disabled=true;
+    if(cancelBtn)cancelBtn.disabled=true;
+    if(closeX)closeX.disabled=true;
+    showErr('');
+    const caption=$('vyMediaCaption').value.trim(),privacy=$('vyMediaPrivacy').value;
+    const base=btn.textContent;btn.textContent='…';
+    try{
+      if(!state.user?.id)throw new Error(tExtra('signInFirst'));
+      if(!uploadedUrl){
+        setProg(5,L.prep);
+        uploadedUrl=await uploadMedia(file,kind==='cover'?'covers':'avatars',pct=>{
+          setProg(pct,pct<15?L.prep:L.up);
+        });
+      }
+      if(!uploadedUrl)throw new Error('Storage did not return an image URL.');
+      if(!profileUpdated){
+        setProg(96,L.saving);
+        const col=kind==='cover'?'cover_url':'avatar_url';
+        const payload={[col]:uploadedUrl};
+        const updated=await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(state.user.id)}`,{
+          method:'PATCH',
+          headers:{Prefer:'return=representation'},
+          body:JSON.stringify(payload)
+        });
+        let savedRow=Array.isArray(updated)?updated[0]:updated;
+        if(!savedRow||!savedRow.id){
+          const fallbackName=state.profile?.full_name||state.user.user_metadata?.full_name||state.user.email?.split('@')[0]||'VYBORA User';
+          const inserted=await api('/rest/v1/profiles',{
+            method:'POST',
+            headers:{Prefer:'resolution=merge-duplicates,return=representation'},
+            body:JSON.stringify({id:state.user.id,full_name:fallbackName,[col]:uploadedUrl})
+          });
+          savedRow=Array.isArray(inserted)?inserted[0]:inserted;
+        }
+        if(!savedRow||savedRow[col]!==uploadedUrl){
+          throw new Error('Profile update could not be verified in database.');
+        }
+        profileUpdated=true;
+        state.profile={...(state.profile||{}),...savedRow,[col]:uploadedUrl};
+        vyInvalidateCache();
+        vyRefreshUserIdentityEverywhere();
+        if(kind==='cover')vyRenderOwnProfilePatch();
+      }
+      setProg(100,L.done);
+      let postOk=true;
+      try{
+        await vyPublishProfilePost(kind,uploadedUrl,caption,privacy);
+      }catch(postErr){
+        postOk=false;
+        console.warn('Profile post publish warning:',postErr);
+      }
+      _vyModalLocked=false;
+      closeModal(true);
+      playNotice();vySnd('publish');
+      const doneMsg=postOk?vyT('published'):L.postWarn;
+      vyShowPublishBanner(doneMsg);
+      toast(doneMsg);
+    }catch(e){
+      // Preserve previous avatar/cover intact on any failure
+      if(!profileUpdated&&state.profile){
+        if(kind==='cover')state.profile.cover_url=prevUrl||state.profile.cover_url;
+        else state.profile.avatar_url=prevUrl||state.profile.avatar_url;
+      }
+      const errMsg=String(e&&e.message||e||'Upload failed');
+      showErr(L.errPrefix+errMsg);
+      toast(L.errPrefix+errMsg);
+    }finally{
+      inFlight=false;_vyModalLocked=false;
+      btn.disabled=false;btn.textContent=base;delete btn.dataset.busy;
+      if(cancelBtn)cancelBtn.disabled=false;
+      if(closeX)closeX.disabled=false;
+    }
+  };
+}
 // Auto-publish a real post in `posts` after a profile/cover photo change, using a localized gender-aware header.
-async function vyPublishProfilePost(kind,url,caption,privacy){let p=state.profile||{},name=p.full_name||(state.user&&state.user.email)||'',header=vyActivityHeader(kind,name),content=caption?header+'\n'+caption:header;let payload={user_id:state.user.id,content,media_url:url,media_type:'image',image_url:url,privacy:privacy||'public'};let created=await vyResilientWrite('/rest/v1/posts','POST',payload);let row=Array.isArray(created)?created[0]:created;if(!row)throw new Error(({ar:'تعذّر النشر، حاول مرة أخرى',en:'Could not publish, please try again',fr:'Échec de la publication, réessayez',tr:'Yayınlanamadı, tekrar deneyin'}[state.lang]||'Could not publish, please try again'));vyInvalidateCache();let feed=$('feed');let full={...row,profiles:{full_name:name,avatar_url:p.avatar_url}};if(feed){let tmp=document.createElement('div');tmp.innerHTML=postCard(full).trim();let node=tmp.firstElementChild;if(node){let empty=feed.querySelector('.empty');if(empty)empty.replaceWith(node);else feed.prepend(node);bindPost(node)}}if(state.page==='profile')await loadMyPosts()}
+async function vyPublishProfilePost(kind,url,caption,privacy){let p=state.profile||{},name=p.full_name||(state.user&&state.user.email)||'',header=vyActivityHeader(kind,name),content=caption?header+'\n'+caption:header;let payload={user_id:state.user.id,content,media_url:url,media_type:'image',image_url:url,privacy:privacy||'public'};let created=await vyResilientWrite('/rest/v1/posts','POST',payload);let row=Array.isArray(created)?created[0]:created;if(!row)throw new Error(({ar:'تعذّر النشر، حاول مرة أخرى',en:'Could not publish, please try again',fr:'Échec de la publication, réessayez',tr:'Yayınlanamadı, tekrar deneyin'}[state.lang]||'Could not publish, please try again'));vyInvalidateCache();let feed=$('feed');let latestAvatar=state.profile?.avatar_url||p.avatar_url;let full={...row,profiles:{full_name:name,avatar_url:latestAvatar}};if(feed){let tmp=document.createElement('div');tmp.innerHTML=postCard(full).trim();let node=tmp.firstElementChild;if(node){let empty=feed.querySelector('.empty,.vy-feed-empty');if(empty)empty.replaceWith(node);else feed.prepend(node);bindPost(node)}}if(state.page==='profile')await loadMyPosts()}
 function vyOpenComposer(edit=null){if(edit&&(typeof edit!=='object'||edit.id==null))edit=null;const p=edit||{};const feelings={ar:['😊 سعيد','❤️ محبوب','😎 رائع','😢 حزين','🔥 متحمس','🙏 ممتن'],en:['😊 Happy','❤️ Loved','😎 Cool','😢 Sad','🔥 Excited','🙏 Grateful'],fr:['😊 Heureux','❤️ Aimé','😎 Cool','😢 Triste','🔥 Motivé','🙏 Reconnaissant'],tr:['😊 Mutlu','❤️ Sevilen','😎 Harika','😢 Üzgün','🔥 Heyecanlı','🙏 Minnettar']}[state.lang]||['😊 Happy','❤️ Loved','😎 Cool','😢 Sad','🔥 Excited','🙏 Grateful'];modal(`<div class="modal-head"><h3>${safe(edit?vyT('editPost'):vyT('whats'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div class="field"><textarea id="vyPostContent" placeholder="${safe(vyT('whats'))}">${safe(p.content||'')}</textarea></div><div class="field"><label>📷 ${safe(vyT('photo'))}</label><input id="vyPostFile" type="file" accept="image/*,video/*"><div id="vyPostPreview" class="small muted"></div></div><div class="field"><label>${safe(vyT('background'))}</label><div class="swatches" id="vyPostBg">${['','linear-gradient(135deg,#7257e8,#e64d91)','linear-gradient(135deg,#1877f2,#13a7bd)','linear-gradient(135deg,#07966f,#a5d66d)','linear-gradient(135deg,#ed7b35,#e64d91)'].map((x,i)=>`<button type="button" class="swatch" data-bg="${safe(x)}" style="background:${x||'var(--surface2)'}" title="${i===0?'—':'#'+i}"></button>`).join('')}</div></div><div class="settings-grid"><div class="field"><label>${safe(vyT('privacy'))}</label><select id="vyPostPrivacy"><option value="public">${safe(vyT('public'))}</option><option value="friends">${safe(vyT('friends'))}</option><option value="private">${safe(vyT('private'))}</option></select></div><div class="field"><label>${safe(vyT('feeling'))}</label><select id="vyFeeling"><option value="">—</option>${feelings.map(x=>`<option>${x}</option>`).join('')}</select></div></div><div class="field"><label>${safe(vyT('location'))}</label><input id="vyPostLocation" placeholder="${safe(vyT('cityPlaceholder'))}" value="${safe(p.location||'')}"></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${safe(vyT('cancel'))}</button><button class="btn" id="vyPublish">${safe(vyT('publish'))}</button></div>`);$('vyPostPrivacy').value=p.privacy||'public';$('vyFeeling').value=p.feeling||'';let bg=p.bg_style||'';$('vyPostBg').querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.bg===bg);b.onclick=()=>{$('vyPostBg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));$('vyPostContent').style.background=b.dataset.bg||'';$('vyPostContent').style.color=b.dataset.bg?'white':''}});let fileUrl=null;$('vyPostFile').onchange=()=>{let f=$('vyPostFile').files[0];if(!f)return;let url=URL.createObjectURL(f);$('vyPostPreview').innerHTML=f.type.startsWith('video/')?`<video src="${url}" controls style="max-width:100%"></video>`:`<img src="${url}" style="max-width:100%;max-height:180px;border-radius:12px">`};$('vyPublish').onclick=async()=>{let btn=$('vyPublish');if(btn.dataset.busy)return;let content=$('vyPostContent').value.trim(),file=$('vyPostFile').files[0];if(!content&&!file){toast(vyT('writeOrMedia'));return}let payload={content,privacy:$('vyPostPrivacy').value,feeling:$('vyFeeling').value||null,location:$('vyPostLocation').value.trim()||null,bg_style:$('vyPostContent').style.background||null};let base=btn.textContent;btn.dataset.busy='1';btn.disabled=true;btn.textContent='…';try{if(file){fileUrl=await uploadMedia(file,'posts');payload.media_url=fileUrl;payload.media_type=file.type.startsWith('video/')?'video':'image';if(payload.media_type==='video')payload.video_url=fileUrl;else payload.image_url=fileUrl}if(edit){await vyResilientWrite(`/rest/v1/posts?id=eq.${encodeURIComponent(edit.id)}`,'PATCH',payload);vyInvalidateCache();closeModal();playNotice();vySnd('publish');vyShowPublishBanner(vyT('published'));toast(vyT('published'));await loadFeed();if(state.page==='profile')await loadMyPosts()}else{payload.user_id=state.user.id;let created=await vyResilientWrite('/rest/v1/posts','POST',payload);let row=Array.isArray(created)?created[0]:created;if(!row)throw new Error(({ar:'تعذّر النشر، حاول مرة أخرى',en:'Could not publish, please try again',fr:'Échec de la publication, réessayez',tr:'Yayınlanamadı, tekrar deneyin'}[state.lang]||'Could not publish, please try again'));vyInvalidateCache();closeModal();playNotice();vySnd('publish');vyShowPublishBanner(vyT('published'));toast(vyT('published'));let feed=$('feed');if(feed){let full={...row,profiles:{full_name:(state.profile&&state.profile.full_name)||(state.user&&state.user.email),avatar_url:state.profile&&state.profile.avatar_url}};let tmp=document.createElement('div');tmp.innerHTML=postCard(full).trim();let node=tmp.firstElementChild;if(node){let empty=feed.querySelector('.empty,.vy-feed-empty');if(empty)empty.replaceWith(node);else feed.prepend(node);bindPost(node)}}if(state.page==='profile')await loadMyPosts()}}catch(e){btn.disabled=false;btn.textContent=base;delete btn.dataset.busy;toast(e.message);return}delete btn.dataset.busy}}
 function vyOpenSmart(){const templatesByLang={ar:['شارك إنجازاً صغيراً حققته اليوم وما تعلمته منه.','اسأل أصدقاءك عن أفضل نصيحة غيرت حياتهم.','اكتب عن هدف تعمل على تحقيقه هذا الأسبوع.','شارك تجربة أو مكاناً تنصح الآخرين باكتشافه.'],en:['Share a small win from today and what you learned.','Ask your friends for the best advice they ever received.','Write about a goal you are working toward this week.','Share an experience or place you recommend exploring.'],fr:['Partagez une petite réussite d’aujourd’hui et ce que vous avez appris.','Demandez à vos amis le meilleur conseil qu’ils aient reçu.','Parlez d’un objectif sur lequel vous travaillez cette semaine.','Partagez un lieu ou une expérience à découvrir.'],tr:['Bugün elde ettiğin küçük bir başarıyı ve öğrendiğini paylaş.','Arkadaşlarına aldıkları en iyi tavsiyeyi sor.','Bu hafta üzerinde çalıştığın bir hedeften bahset.','Keşfedilmesini önerdiğin bir yer veya deneyim paylaş.']};const templates=templatesByLang[state.lang]||templatesByLang.en;modal(`<div class="modal-head"><h3>✨ ${safe(vyT('smart'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><h4>${safe(vyT('templates'))}</h4><div class="post-menu" style="display:grid">${templates.map((t,i)=>`<button class="btn secondary vy-template" data-i="${i}">${safe(t)}</button>`).join('')}</div><div class="field"><label>${safe(vyT('customPrompt'))}</label><textarea id="vyAIPrompt" placeholder="${safe(vyT('customPrompt'))}"></textarea></div><div class="field"><label>${safe(vyT('aiDraft'))}</label><textarea id="vyAIDraft" placeholder="${safe(vyT('aiDraftPlaceholder'))}"></textarea></div><div class="modal-actions"><button class="btn secondary" id="vyGenerate">${safe(vyT('generate'))}</button><button class="btn" id="vyUseDraft">${safe(vyT('publish'))}</button></div>`);$('modalRoot').querySelectorAll('.vy-template').forEach(b=>b.onclick=()=>{$('vyAIPrompt').value=templates[Number(b.dataset.i)]});$('vyGenerate').onclick=async()=>{let prompt=$('vyAIPrompt').value.trim();if(!prompt)return toast(vyT('enterTopic'));$('vyGenerate').disabled=true;try{let r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:`Write a social media post in ${state.lang} based on this idea: ${prompt}`,language:state.lang})});let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||d.message||`AI HTTP ${r.status}`);$('vyAIDraft').value=d.reply||d.output||d.message||'';if(!$('vyAIDraft').value)throw new Error(tr('aiError'))}catch(e){toast(e.message)}finally{$('vyGenerate').disabled=false}};$('vyUseDraft').onclick=()=>{let t=$('vyAIDraft').value.trim();if(!t)return toast(vyT('enterDraft'));closeModal();vyOpenComposer({content:t})}}
 function vyOpenStory(){modal(`<div class="modal-head"><h3>${safe(vyT('storyNew'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div class="tabs"><button class="active" id="vyStoryTextTab">Aa ${safe(vyT('storyText'))}</button><button id="vyStoryMediaTab">📷 ${safe(vyT('photo'))}</button><button id="vyStoryMusicTab">🎵 ${safe(vyT('music'))}</button></div><div id="vyStoryTextPane"><div class="field"><textarea id="vyStoryText" placeholder="${safe(vyT('whats'))}"></textarea></div><div class="swatches" id="vyStoryBgs">${['linear-gradient(135deg,#7257e8,#e64d91)','linear-gradient(135deg,#1877f2,#13a7bd)','linear-gradient(135deg,#07966f,#a5d66d)','linear-gradient(135deg,#ed7b35,#e64d91)'].map((x,i)=>`<button class="swatch" data-bg="${x}" style="background:${x}"></button>`).join('')}</div></div><div id="vyStoryMediaPane" class="hidden"><div class="field"><input id="vyStoryFile" type="file" accept="image/*,video/*"><div id="vyStoryPreview"></div></div></div><div id="vyStoryMusicPane" class="hidden"><div class="field"><label>${safe(vyT('musicLabel'))}</label><input id="vyStoryMusic" placeholder="${safe(vyT('musicPlaceholder'))}"></div></div><div class="field"><label>${safe(vyT('privacy'))}</label><select id="vyStoryPrivacy"><option value="public">${safe(vyT('public'))}</option><option value="friends">${safe(vyT('friends'))}</option><option value="private">${safe(vyT('private'))}</option></select><small class="muted">${safe(vyT('storyPrivacyNote'))}</small></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${safe(vyT('cancel'))}</button><button class="btn" id="vyStoryPublish">${safe(vyT('publish'))}</button></div>`);let pane='text';const show=x=>{pane=x;['Text','Media','Music'].forEach(k=>$('vyStory'+k+'Pane').classList.toggle('hidden',k.toLowerCase()!==x));['Text','Media','Music'].forEach(k=>$('vyStory'+k+'Tab').classList.toggle('active',k.toLowerCase()===x))};$('vyStoryTextTab').onclick=()=>show('text');$('vyStoryMediaTab').onclick=()=>show('media');$('vyStoryMusicTab').onclick=()=>show('music');$('vyStoryBgs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('vyStoryText').style.background=b.dataset.bg;$('vyStoryText').style.color='white'});$('vyStoryFile').onchange=()=>{let f=$('vyStoryFile').files[0];if(f){let u=URL.createObjectURL(f);$('vyStoryPreview').innerHTML=f.type.startsWith('video/')?`<video src="${u}" controls style="max-width:100%"></video>`:`<img src="${u}" style="max-width:100%;max-height:180px">`}};$('vyStoryPublish').onclick=async()=>{try{let f=$('vyStoryFile').files[0],url=f?await uploadMedia(f,'stories'):null,kind=f?(f.type.startsWith('video/')?'video':'image'):'text';let payload={user_id:state.user.id,text_content:$('vyStoryText').value.trim(),media_url:url,media_type:kind,music_title:$('vyStoryMusic').value.trim()||null,expires_at:new Date(Date.now()+86400000).toISOString()};payload.privacy=$('vyStoryPrivacy').value;try{await api('/rest/v1/stories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)})}catch(err){if(/privacy|column/i.test(err.message)){delete payload.privacy;await api('/rest/v1/stories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)});toast(vyT('storyPrivacyNote'))}else throw err}closeModal();loadStories();toast(vyT('saved'))}catch(e){toast(e.message)}}}
-async function vyLoadProfileMap(rows){const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];if(!ids.length)return rows;try{const ps=await api(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url,is_verified`);const m=new Map(ps.map(p=>[p.id,p]));return rows.map(x=>({...x,profiles:m.get(x.user_id)||null}))}catch{return rows}}
-function postCard(p){let pr=p.profiles||{},name=pr.full_name||p.full_name||'VYBORA member',uid=p.user_id,id=p.id,mine=uid===state.user?.id,content=p.content||'',media=p.media_url||p.image_url||p.video_url||'',isVideo=p.media_type==='video'||!!p.video_url;let hidden=JSON.parse(localStorage.getItem('vybora_hidden_posts')||'[]').includes(String(id));if(hidden)return '';return `<article class="card post" data-post="${safe(id)}" data-owner="${safe(uid)}"><div class="post-head">${vyAvatar(pr.avatar_url,name,uid)}<div class="meta">${vyProfileLink(uid,`<b class="post-name">${safe(name)}</b>`)}<div class="small muted">${p.created_at?new Date(p.created_at).toLocaleString():''} · ${safe(vyT(p.privacy==='only_me'?'private':(p.privacy||'public')))}</div></div><button class="iconbtn vy-post-menu" title="Options">⋮</button></div>${content?`<div class="post-content" style="${p.bg_style?`background:${safe(p.bg_style)};color:white;padding:20px;border-radius:14px`:''}">${safe(content)}</div>`:''}${media?(isVideo?`<video class="post-image" src="${safe(media)}" controls playsinline preload="none"></video>`:`<img class="post-image" src="${safe(media)}" alt="Post media" loading="lazy">`):''}<div class="post-stats"><button class="vy-reaction-count" type="button" data-post-id="${safe(id)}">${Number(p.likes_count||0)} ${safe(vyT('like'))}</button><span>${Number(p.comments_count||0)} ${safe(vyT('comment'))}</span></div><div class="post-actions"><button class="action vy-main-react" type="button" data-current="">👍 ${safe(vyT('like'))}</button><button class="action show-comments">${svg('comment')} ${safe(vyT('comment'))}</button><button class="action share-post">${svg('share')} ${safe(tr('share'))}</button></div><div class="vy-react-pop hidden">${[['like','👍'],['love','❤️'],['haha','😂'],['wow','😮'],['sad','😢'],['angry','😡']].map(([r,e])=>`<button type="button" data-reaction="${r}" title="${safe(vyT(r))}">${e} ${safe(vyT(r))}</button>`).join('')}</div><div class="comment-area hidden"><div class="comment-list"></div><div class="comment-form"><input placeholder="${safe(tr('writeMessage'))}" class="comment-input"><button class="btn send-comment">➤</button><button class="iconbtn voice-comment" title="${safe(vyT('voice'))}">🎙</button></div><div class="small muted voice-comment-status"></div></div></article>`}
-async function vyLoadMyReaction(card){try{let rows=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(card.dataset.post)}&user_id=eq.${encodeURIComponent(state.user.id)}&select=id,reaction_type,reaction&limit=1`);let r=rows[0]?.reaction_type||rows[0]?.reaction||'';let b=card.querySelector('.vy-main-react');if(b){b.dataset.current=r;b.textContent=r?`${({like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢',angry:'😡'})[r]||'👍'} ${vyT(r)}`:`👍 ${vyT('like')}`;b.classList.toggle('selected',!!r)}}catch(e){console.warn(e)}}
-async function vySetReaction(card,reaction){const postId=card.dataset.post,userId=state.user.id;try{let existing=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,reaction_type,reaction`);let same=existing.some(x=>(x.reaction_type||x.reaction)===reaction);if(existing.length){await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&user_id=eq.${encodeURIComponent(userId)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}if(!same){await api('/rest/v1/likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:Number(postId),user_id:userId,reaction_type:reaction,reaction})})}await vyLoadMyReaction(card);let count=card.querySelector('.vy-reaction-count');if(count){let all=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&select=id`);count.textContent=`${all.length} ${vyT('like')}`}vySnd('reaction')}catch(e){toast(tExtra('reactionFailed')+e.message)}}
-async function vyShowReactors(postId){try{let rows=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&select=user_id,reaction_type,reaction&order=id.desc&limit=100`);let users=await vyLoadProfileMap(rows.map(x=>({...x,user_id:x.user_id})));modal(`<h3>${safe(vyT('like'))} · ${users.length}</h3>${users.map(x=>`<div class="person">${avatarHTML(x.profiles?.avatar_url,x.profiles?.full_name||'User')}<b>${safe(x.profiles?.full_name||tExtra('vyboraMember'))}</b><span>${safe(x.reaction_type||x.reaction||'')}</span></div>`).join('')||`<p class="muted">${safe(vyT('noReactions'))}</p>`}`)}catch(e){toast(e.message)}}
+async function vyLoadProfileMap(rows){const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];if(!ids.length)return rows;const q=ids.map(encodeURIComponent).join(',');try{const ps=await api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url,is_verified`).catch(()=>api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`));const m=new Map((ps||[]).map(p=>[p.id,p]));return rows.map(x=>({...x,profiles:m.get(x.user_id)||null}))}catch{return rows}}
+function postCard(p){let pr=p.profiles||{},name=pr.full_name||p.full_name||'VYBORA member',uid=p.user_id,id=p.id,mine=uid===state.user?.id,content=p.content||'',media=p.media_url||p.image_url||p.video_url||'',isVideo=p.media_type==='video'||!!p.video_url;let hidden=JSON.parse(localStorage.getItem('vybora_hidden_posts')||'[]').includes(String(id));if(hidden)return '';return `<article class="card post" data-post="${safe(id)}" data-owner="${safe(uid)}"><div class="post-head">${vyAvatar(pr.avatar_url,name,uid)}<div class="meta">${vyProfileLink(uid,`<b class="post-name">${safe(name)}</b>`)}<div class="small muted">${p.created_at?new Date(p.created_at).toLocaleString():''} · ${safe(vyT(p.privacy==='only_me'?'private':(p.privacy||'public')))}</div></div><button class="iconbtn vy-post-menu" title="Options">⋮</button></div>${content?`<div class="post-content" style="${p.bg_style?`background:${safe(p.bg_style)};color:white;padding:20px;border-radius:14px`:''}">${safe(content)}</div>`:''}${media?(isVideo?`<video class="post-image" src="${safe(media)}" controls playsinline preload="none"></video>`:`<img class="post-image" src="${safe(media)}" alt="Post media" loading="lazy">`):''}<div class="post-stats"><button class="vy-reaction-count" type="button" data-post-id="${safe(id)}">${Number(p.likes_count||0)} ${safe(vyT('like'))}</button><span>${Number(p.comments_count||0)} ${safe(vyT('comment'))}</span></div><div class="post-actions"><button class="action vy-main-react" type="button" data-current="">${window.VYBORA_REACTIONS?window.VYBORA_REACTIONS.renderIcon('like','sm'):'👍'} <span>${safe(vyT('like'))}</span></button><button class="action show-comments">${svg('comment')} ${safe(vyT('comment'))}</button><button class="action share-post">${svg('share')} ${safe(tr('share'))}</button></div><div class="vy-react-pop hidden">${[['like','👍'],['love','❤️'],['haha','😂'],['wow','😮'],['sad','😢'],['angry','😡']].map(([r,e])=>`<button type="button" data-reaction="${r}" title="${safe(vyT(r))}" aria-label="${safe(vyT(r))}">${window.VYBORA_REACTIONS?window.VYBORA_REACTIONS.renderIcon(r,'lg'):e}</button>`).join('')}</div><div class="comment-area hidden"><div class="comment-list"></div><div class="comment-form"><input placeholder="${safe(tr('writeMessage'))}" class="comment-input"><button class="btn send-comment">➤</button><button class="iconbtn voice-comment" title="${safe(vyT('voice'))}">🎙</button></div><div class="small muted voice-comment-status"></div></div></article>`}
+async function vyLoadMyReaction(card){try{let rows=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(card.dataset.post)}&user_id=eq.${encodeURIComponent(state.user.id)}&select=id,reaction_type,reaction&limit=1`);let r=rows[0]?.reaction_type||rows[0]?.reaction||'';let b=card.querySelector('.vy-main-react');if(b){b.dataset.current=r;const ico=window.VYBORA_REACTIONS?window.VYBORA_REACTIONS.renderIcon(r||'like','sm'):(({like:'👍',love:'❤️',haha:'😂',wow:'😮',sad:'😢',angry:'😡'})[r]||'👍');b.innerHTML=`${ico} <span>${safe(vyT(r||'like'))}</span>`;b.classList.toggle('selected',!!r)}}catch(e){console.warn(e)}}
+async function vySetReaction(card,reaction){const postId=card.dataset.post,userId=state.user.id;try{let existing=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,reaction_type,reaction`);let same=existing.some(x=>(x.reaction_type||x.reaction)===reaction);if(existing.length){await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&user_id=eq.${encodeURIComponent(userId)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}if(!same){await api('/rest/v1/likes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:Number(postId),user_id:userId,reaction_type:reaction,reaction})});window.VYBORA_REACTIONS?.burst(card.querySelector('.vy-main-react'),reaction)}await vyLoadMyReaction(card);let count=card.querySelector('.vy-reaction-count');if(count){let all=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&select=id`);count.textContent=`${all.length} ${vyT('like')}`}vySnd('reaction')}catch(e){toast(tExtra('reactionFailed')+e.message)}}
+async function vyShowReactors(postId){try{let rows=await api(`/rest/v1/likes?post_id=eq.${encodeURIComponent(postId)}&select=user_id,reaction_type,reaction&order=id.desc&limit=100`);let users=await vyLoadProfileMap(rows.map(x=>({...x,user_id:x.user_id})));modal(`<h3>${safe(vyT('like'))} · ${users.length}</h3>${users.map(x=>`<div class="person">${vyAvatar(x.profiles?.avatar_url,x.profiles?.full_name||'',x.user_id)}${vyProfileLink(x.user_id,`<b>${safe(x.profiles?.full_name||tExtra('vyboraMember'))}</b>`)}<span>${safe(x.reaction_type||x.reaction||'')}</span></div>`).join('')||`<p class="muted">${safe(vyT('noReactions'))}</p>`}`)}catch(e){toast(e.message)}}
 function vyPostMenu(card){let mine=card.dataset.owner===state.user.id,id=card.dataset.post;let html=mine?`<button class="btn secondary" id="vyEditPost">✎ ${safe(vyT('edit'))}</button><button class="btn secondary" id="vyArchivePost">📦 ${safe(vyT('archive'))}</button><button class="btn danger" id="vyDeletePost">${safe(vyT('delete'))}</button>`:`<button class="btn secondary" id="vyHidePost">${safe(vyT('hide'))}</button><button class="btn secondary" id="vySavePost">${safe(vyT('save'))}</button><button class="btn secondary" id="vyReportPost">${safe(vyT('report'))}</button>`;modal(`<h3>⋮ ${safe(vyT('options'))}</h3><div class="post-menu" style="display:grid">${html}</div>`);if(mine){$('vyEditPost').onclick=async()=>{try{let rows=await api(`/rest/v1/posts?id=eq.${encodeURIComponent(id)}&select=*`);closeModal();vyOpenComposer({...rows[0],id})}catch(e){toast(e.message)}};$('vyArchivePost').onclick=()=>{closeModal();archivePost(id)};$('vyDeletePost').onclick=async()=>{if(!await vyConfirm(vyT('confirm')))return;try{await api(`/rest/v1/posts?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});closeModal();await loadFeed();toast(vyT('delete'))}catch(e){toast(tExtra('deleteFailed')+e.message)}}}else{$('vyHidePost').onclick=()=>{let a=JSON.parse(localStorage.getItem('vybora_hidden_posts')||'[]');a.push(String(id));localStorage.setItem('vybora_hidden_posts',JSON.stringify(a));closeModal();card.remove()};$('vySavePost').onclick=()=>{let a=JSON.parse(localStorage.getItem('vybora_saved_posts')||'[]');a.push(String(id));localStorage.setItem('vybora_saved_posts',JSON.stringify(a));closeModal();toast(vyT('saved'))};$('vyReportPost').onclick=()=>{closeModal();vyReportModal('post',id)}}}
 function bindPost(card){let id=card.dataset.post;card.querySelector('.vy-post-menu').onclick=()=>vyPostMenu(card);let main=card.querySelector('.vy-main-react'),pop=card.querySelector('.vy-react-pop'),timer;main.onclick=()=>{let cur=main.dataset.current;vySetReaction(card,cur||'like')};main.onpointerdown=()=>{timer=setTimeout(()=>pop.classList.remove('hidden'),420)};['pointerup','pointerleave','pointercancel'].forEach(ev=>main.addEventListener(ev,()=>clearTimeout(timer)));pop.querySelectorAll('button').forEach(b=>b.onclick=()=>{pop.classList.add('hidden');vySetReaction(card,b.dataset.reaction)});card.querySelector('.vy-reaction-count').onclick=()=>vyShowReactors(id);card.querySelector('.show-comments').onclick=()=>{let a=card.querySelector('.comment-area');a.classList.toggle('hidden');if(!a.classList.contains('hidden'))loadComments(card,id)};card.querySelector('.send-comment').onclick=()=>sendComment(card,id);card.querySelector('.comment-input').onkeydown=e=>{if(e.key==='Enter')sendComment(card,id)};card.querySelector('.voice-comment').onclick=()=>recordVoice(card.querySelector('.voice-comment-status'),id);card.querySelector('.share-post').onclick=()=>{let u=location.href.split('#')[0]+'#post-'+id;navigator.clipboard?.writeText(u);toast(tr('linkCopied'))};vyLoadMyReaction(card)}
 async function loadFeed(){let feed=$('feed');feed.innerHTML=`<div class="empty">${safe(tr('loadingPosts'))}</div>`;try{let rows=await api('/rest/v1/posts?select=*&order=created_at.desc&limit=60');let fids=await vyFriendIds();rows=rows.filter(p=>vyPostVisible(p,fids));rows=await vyLoadProfileMap(rows);feed.innerHTML=rows.map(postCard).join('')||`<div class="card empty">${safe(tr('noPosts'))}</div>`;feed.querySelectorAll('.post').forEach(bindPost)}catch(e){feed.innerHTML=`<div class="card empty">${safe(e.message)}</div>`}}
@@ -1158,9 +1517,9 @@ vySettingsUI=function(){vyOldSettingsUI();let area=$('swatches')?.parentElement;
 const vyLoadArchive=loadArchive;
 loadArchive=async function(kind='conversations'){let box=$('archiveList');if(!box)return;box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let rows=await api(`/rest/v1/vy_archive?user_id=eq.${encodeURIComponent(state.user.id)}&select=*&order=created_at.desc`);rows=rows.filter(x=>kind==='posts'?['post','posts'].includes(x.item_type):x.item_type===kind);box.innerHTML=rows.map(a=>`<div class="person" data-archive="${safe(a.id)}"><div class="meta"><b>${safe(a.title||a.item_type||vyT('archive'))}</b><span>${safe(a.created_at||'')}</span></div><button class="btn secondary" data-restore="${safe(a.id)}">${safe(vyT('restore'))}</button><button class="btn danger" data-purge="${safe(a.id)}">${safe(vyT('deleteForever'))}</button></div>`).join('')||`<div class="empty">${safe(vyT('noArchived'))}</div>`;box.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{let item=rows.find(x=>x.id===b.dataset.restore);try{let payload=typeof item.payload==='string'?JSON.parse(item.payload||'{}'):(item.payload||{});if(['post','posts'].includes(item.item_type)){await api('/rest/v1/rpc/vybora_restore_archived_post_v2',{method:'POST',body:JSON.stringify({p_archive_id:item.id})})}else if(item.item_type==='stories'){await api('/rest/v1/stories',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)})}else if(item.item_type==='conversations'){await api('/rest/v1/conversations',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload.conversation)});if(payload.members?.length)await api('/rest/v1/conversation_members',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload.members)});if(payload.messages?.length)await api('/rest/v1/messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload.messages)})}await api(`/rest/v1/vy_archive?id=eq.${encodeURIComponent(item.id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});toast(vyT('restore'));loadArchive(kind)}catch(e){toast(tExtra('restoreFailed')+e.message)}});box.querySelectorAll('[data-purge]').forEach(b=>b.onclick=async()=>{if(!await vyConfirm(vyT('confirm')))return;try{await api(`/rest/v1/vy_archive?id=eq.${encodeURIComponent(b.dataset.purge)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});loadArchive(kind)}catch(e){toast(e.message)}})}catch(e){box.textContent=tExtra('archiveErr')+e.message}};
 // Conversation archive button and snapshot restore support.
-loadChats=async function(){let box=$('chatList');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let memberships=await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(state.user.id)}&select=conversation_id`);if(!memberships.length){box.innerHTML=`<div class="empty">${safe(tr('noChats'))}</div>`;return}let ids=memberships.map(x=>x.conversation_id).filter(Boolean);let rows=await api(`/rest/v1/conversations?id=in.(${ids.join(',')})&select=*&order=created_at.desc`);box.innerHTML=rows.map(c=>`<div class="chat-row" data-id="${safe(c.id)}"><div class="avatar">💬</div><div style="flex:1"><b>${safe(c.title||tExtra('conversationTitle'))}</b><div class="small muted">${safe(c.last_message||tExtra('openConversation'))}</div></div><button class="iconbtn vy-archive-chat" data-id="${safe(c.id)}" title="${safe(vyT('archive'))}">📦</button></div>`).join('');box.querySelectorAll('.chat-row').forEach(b=>b.onclick=e=>{if(e.target.closest('.vy-archive-chat'))return;openChat(b.dataset.id,b.querySelector('b').textContent)});box.querySelectorAll('.vy-archive-chat').forEach(b=>b.onclick=async e=>{e.stopPropagation();let id=b.dataset.id;try{let [cs,ms,mem]=await Promise.all([api(`/rest/v1/conversations?id=eq.${encodeURIComponent(id)}&select=*`),api(`/rest/v1/messages?conversation_id=eq.${encodeURIComponent(id)}&select=*`),api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(id)}&select=*`)]);let snapshot={conversation:cs[0],messages:ms,members:mem};await vyArchiveGeneric('conversations',id,cs[0]?.title||tExtra('conversationTitle'),snapshot);try{await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}catch(delErr){await api(`/rest/v1/vy_archive?user_id=eq.${encodeURIComponent(state.user.id)}&item_type=eq.conversations&original_id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});throw delErr}loadChats();toast(vyT('archive'))}catch(e){toast(tExtra('archiveChatFailed')+e.message)}})}catch(e){box.innerHTML=`<div class="empty">${safe(e.message)}</div>`}};
+loadChats=async function(){let box=$('chatList');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let memberships=await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(state.user.id)}&select=conversation_id`);if(!memberships.length){box.innerHTML=`<div class="empty">${safe(tr('noChats'))}</div>`;return}let ids=memberships.map(x=>x.conversation_id).filter(Boolean);let rows=await api(`/rest/v1/conversations?id=in.(${ids.join(',')})&select=*&order=created_at.desc`);box.innerHTML=rows.map(c=>{const nm=String(c.__peer_name||c.title||tExtra('conversationTitle')||'').trim(); const init=((nm.charAt(0)||'V').toUpperCase()); const av=(c.__avatar_url||''); const avHtml=av?`<div class="avatar" data-vy-fallback="${safe(nm)}"><img src="${safe(av)}" alt="" loading="lazy" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>`:`<div class="avatar" data-vy-fallback="${safe(nm)}">${safe(init)}</div>`; return `<div class="chat-row" data-id="${safe(c.id)}">${avHtml}<div style="flex:1"><b>${safe(nm)}</b><div class="small muted">${safe(c.last_message||tExtra('openConversation'))}</div></div><button class="iconbtn vy-archive-chat" data-id="${safe(c.id)}" title="${safe(vyT('archive'))}">??</button></div>`;}).join('');box.querySelectorAll('.chat-row').forEach(b=>b.onclick=e=>{if(e.target.closest('.vy-archive-chat'))return;openChat(b.dataset.id,b.querySelector('b').textContent)});box.querySelectorAll('.vy-archive-chat').forEach(b=>b.onclick=async e=>{e.stopPropagation();let id=b.dataset.id;try{let [cs,ms,mem]=await Promise.all([api(`/rest/v1/conversations?id=eq.${encodeURIComponent(id)}&select=*`),api(`/rest/v1/messages?conversation_id=eq.${encodeURIComponent(id)}&select=*`),api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(id)}&select=*`)]);let snapshot={conversation:cs[0],messages:ms,members:mem};await vyArchiveGeneric('conversations',id,cs[0]?.title||tExtra('conversationTitle'),snapshot);try{await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}catch(delErr){await api(`/rest/v1/vy_archive?user_id=eq.${encodeURIComponent(state.user.id)}&item_type=eq.conversations&original_id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});throw delErr}loadChats();toast(vyT('archive'))}catch(e){toast(tExtra('archiveChatFailed')+e.message)}})}catch(e){box.innerHTML=`<div class="empty">${safe(e.message)}</div>`}};
 // Stories have their own archive action. Restore uses the stored JSON snapshot.
-loadStories=async function(){try{let rows=await api(`/rest/v1/stories?select=*&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=created_at.desc&limit=30`);let box=$('stories');box.querySelectorAll('.story:not(#addStory)').forEach(x=>x.remove());let users=await vyLoadProfileMap(rows.map(x=>({...x,user_id:x.user_id})));rows.forEach((s,i)=>{let u=users[i]?.profiles||{},b=document.createElement('div');b.className='story';b.style.backgroundImage=s.media_type==='image'&&s.media_url?`linear-gradient(transparent,#0009),url("${s.media_url}")`:'';b.innerHTML=`<button class="vy-story-archive" title="${safe(vyT('archive'))}" style="position:absolute;z-index:4;top:7px;right:7px;background:#0008;color:white;border-radius:9px;padding:5px">📦</button><span class="story-avatar">${u.avatar_url?`<img src="${safe(u.avatar_url)}" style="width:100%;height:100%;border-radius:50%">`:safe((u.full_name||'V')[0])}</span><span>${safe(u.full_name||s.text_content||tExtra('storyTitle'))}</span>`;b.querySelector('.vy-story-archive').onclick=async e=>{e.stopPropagation();try{await vyArchiveGeneric('stories',s.id,s.text_content||tExtra('storyTitle'),s);await api(`/rest/v1/stories?id=eq.${encodeURIComponent(s.id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});b.remove();toast(vyT('archive'))}catch(err){toast(tExtra('storyArchiveFailed')+err.message)}};b.onclick=()=>modal(`<h3>${safe(u.full_name||tExtra('storyTitle'))}</h3>${s.text_content?`<p dir="auto">${safe(s.text_content)}</p>`:''}${s.music_url?`<audio controls src="${safe(s.music_url)}" style="width:100%"></audio>`:''}${s.media_type==='video'&&s.media_url?`<video src="${safe(s.media_url)}" controls style="width:100%"></video>`:s.media_url?`<img src="${safe(s.media_url)}" style="width:100%;border-radius:12px">`:''}`);box.append(b)})}catch(e){console.warn('Stories:',e)}};
+loadStories=async function(){try{let rows=await api(`/rest/v1/stories?select=*&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=created_at.desc&limit=30`);let box=$('stories');box.querySelectorAll('.story:not(#addStory)').forEach(x=>x.remove());let users=await vyLoadProfileMap(rows.map(x=>({...x,user_id:x.user_id})));rows.forEach((s,i)=>{let u=users[i]?.profiles||{},b=document.createElement('div');b.className='story';b.style.backgroundImage=s.media_type==='image'&&s.media_url?`linear-gradient(transparent,#0009),url("${s.media_url}")`:'';b.innerHTML=`<button class="vy-story-archive" title="${safe(vyT('archive'))}" style="position:absolute;z-index:4;top:7px;right:7px;background:#0008;color:white;border-radius:9px;padding:5px">📦</button><span class="story-avatar" data-vy-fallback="${safe(u.full_name||'')}">${u.avatar_url?`<img src="${safe(u.avatar_url)}" style="width:100%;height:100%;border-radius:50%" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)">`:vyFallbackAvatarContent(u.full_name||'')}</span><span>${safe(u.full_name||s.text_content||tExtra('storyTitle'))}</span>`;b.querySelector('.vy-story-archive').onclick=async e=>{e.stopPropagation();try{await vyArchiveGeneric('stories',s.id,s.text_content||tExtra('storyTitle'),s);await api(`/rest/v1/stories?id=eq.${encodeURIComponent(s.id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});b.remove();toast(vyT('archive'))}catch(err){toast(tExtra('storyArchiveFailed')+err.message)}};b.onclick=()=>modal(`<h3>${safe(u.full_name||tExtra('storyTitle'))}</h3>${s.text_content?`<p dir="auto">${safe(s.text_content)}</p>`:''}${s.music_url?`<audio controls src="${safe(s.music_url)}" style="width:100%"></audio>`:''}${s.media_type==='video'&&s.media_url?`<video src="${safe(s.media_url)}" controls style="width:100%"></video>`:s.media_url?`<img src="${safe(s.media_url)}" style="width:100%;border-radius:12px">`:''}`);box.append(b)})}catch(e){console.warn('Stories:',e)}};
 // Keep the selected reaction button available on hover as well as long press.
 document.addEventListener('pointerover',e=>{let b=e.target.closest('.vy-main-react');if(!b)return;let card=b.closest('.post'),pop=card?.querySelector('.vy-react-pop');if(pop){clearTimeout(b._hoverTimer);b._hoverTimer=setTimeout(()=>pop.classList.remove('hidden'),350)}});
 document.addEventListener('pointerout',e=>{let b=e.target.closest('.vy-main-react');if(b)clearTimeout(b._hoverTimer)});
@@ -1208,9 +1567,9 @@ const vySettingsRenderBase=vySettingsUI;
 vySettingsUI=function(){vySettingsRenderBase();let save=$('vySavePersonal');if(save){let old=save.onclick;save.onclick=async()=>{await old();let phone=$('vyNewPhone')?.value.trim();if(phone&&phone!==state.user?.phone){try{let r=await fetch(SUPABASE_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({phone})});let d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||'Phone update failed');state.user.phone=phone;toast('Phone update submitted; verify the SMS if requested')}catch(e){toast('Phone update: '+e.message)}}}}};
 
 // Open the actual profile page when a post/comment author name or avatar is clicked.
-const vyProfileClickCapture=async e=>{let a=e.target.closest('[data-profile-id]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();let uid=a.dataset.profileId;if(uid===state.user.id){state.viewingProfile=null;navigate('profile');return}try{let rows=await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,bio,cover_url,location,hometown,work,education,relationship_status,username,is_verified`);let p=rows[0];if(!p)return toast(tExtra('profileUnavailable'));state.viewingProfile=p;navigate('profile');vyRenderViewedProfile()}catch(err){toast(err.message)}};
+const vyProfileClickCapture=async e=>{let a=e.target.closest('[data-profile-id]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();let uid=a.dataset.profileId;if(uid===state.user.id){state.viewingProfile=null;navigate('profile');return}try{let rows=await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,bio,cover_url,location,hometown,work,education,relationship_status,username,is_verified`,{noCache:true}).catch(()=>api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,full_name,avatar_url,bio,cover_url`,{noCache:true}));let p=rows[0];if(!p)return toast(tExtra('profileUnavailable'));state.viewingProfile=p;navigate('profile');vyRenderViewedProfile()}catch(err){toast(err.message)}};
 document.addEventListener('click',vyProfileClickCapture,true);
-function vyRenderViewedProfile(){let p=state.viewingProfile;if(!p)return;$('profileCover').innerHTML=p.cover_url?`<img src="${safe(p.cover_url)}">`:'';$('profileAvatar').innerHTML=p.avatar_url?`<img src="${safe(p.avatar_url)}">`:safe((p.full_name||'V')[0]);$('profileName').innerHTML=safe(p.full_name||tExtra('vyboraMember'))+vyBadgeIf(p);$('profileBio').textContent=p.bio||'';['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>{if($(id))$(id).classList.add('hidden')});let c=$('profileCover').querySelector('.vy-cover-edit');if(c)c.classList.add('hidden');let back=$('vyBackToOwnProfile');if(!back){back=document.createElement('button');back.id='vyBackToOwnProfile';back.className='btn secondary';back.textContent='← '+vyT('yourProfile');$('profilePage').querySelector('.profile-info').append(back)}back.classList.remove('hidden');back.onclick=()=>{state.viewingProfile=null;navigate('profile');$('profileAvatar').innerHTML=state.profile?.avatar_url?`<img src="${safe(state.profile.avatar_url)}">`:safe((state.profile?.full_name||'V')[0]);$('profileName').textContent=state.profile?.full_name||'';$('profileBio').textContent=state.profile?.bio||'';['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('profileCover').querySelector('.vy-cover-edit')?.classList.remove('hidden');loadMyPosts()};loadMyPosts()}
+function vyRenderViewedProfile(){let p=state.viewingProfile;if(!p)return;$('profileCover').innerHTML=p.cover_url?`<img src="${safe(p.cover_url)}" onerror="this.style.display='none'">`:'';vySetAvatarElement($('profileAvatar'),p.avatar_url,p.full_name||'');$('profileName').innerHTML=safe(p.full_name||tExtra('vyboraMember'))+vyBadgeIf(p);$('profileBio').textContent=p.bio||'';['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>{if($(id))$(id).classList.add('hidden')});let c=$('profileCover').querySelector('.vy-cover-edit');if(c)c.classList.add('hidden');let back=$('vyBackToOwnProfile');if(!back){back=document.createElement('button');back.id='vyBackToOwnProfile';back.className='btn secondary';back.textContent='← '+vyT('yourProfile');$('profilePage').querySelector('.profile-info').append(back)}back.classList.remove('hidden');back.onclick=()=>{state.viewingProfile=null;navigate('profile');vyRenderOwnProfilePatch();['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('profileCover').querySelector('.vy-cover-edit')?.classList.remove('hidden');loadMyPosts()};loadMyPosts()}
 const vyOpenChatBase=openChat;
 openChat=async function(id,title){
  await vyOpenChatBase(id,title);
@@ -1227,11 +1586,11 @@ openChat=async function(id,title){
 };
 const vyLoadMyPostsBase=loadMyPosts;
 loadMyPosts=async function(){if(!state.viewingProfile)return vyLoadMyPostsBase();let box=$('myPosts');box.innerHTML=`<div class="empty">${safe(tr('loading'))}</div>`;try{let rows=await api(`/rest/v1/posts?user_id=eq.${encodeURIComponent(state.viewingProfile.id)}&select=*&order=created_at.desc`);rows=await vyLoadProfileMap(rows);box.innerHTML=rows.map(postCard).join('')||`<div class="card empty">${safe(tr('noPosts'))}</div>`;box.querySelectorAll('.post').forEach(bindPost)}catch(e){box.innerHTML=`<div class="card empty">${safe(e.message)}</div>`}};
-$('topAvatar').onclick=()=>{state.viewingProfile=null;navigate('profile');$('profileName').textContent=state.profile?.full_name||'';$('profileBio').textContent=state.profile?.bio||'';$('profileAvatar').innerHTML=state.profile?.avatar_url?`<img src="${safe(state.profile.avatar_url)}">`:safe((state.profile?.full_name||'V')[0]);['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.classList.add('hidden');loadMyPosts()};
+$('topAvatar').onclick=()=>{state.viewingProfile=null;navigate('profile');vyRenderOwnProfilePatch();['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.classList.add('hidden');loadMyPosts()};
 
 // Restore owner-only profile controls whenever the signed-in user's own profile is opened.
 const vyNavigateBeforeOwnProfile=navigate;
-navigate=function(page){vyNavigateBeforeOwnProfile(page);if(page==='profile'&&!state.viewingProfile){['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.classList.add('hidden');if(state.profile){$('profileName').textContent=state.profile.full_name||'';$('profileBio').textContent=state.profile.bio||'';$('profileAvatar').innerHTML=state.profile.avatar_url?`<img src="${safe(state.profile.avatar_url)}">`:safe((state.profile.full_name||'V')[0]);$('profileCover').innerHTML=state.profile.cover_url?`<img src="${safe(state.profile.cover_url)}"><button class="btn secondary vy-cover-edit" onclick="window.vyChooseImage('cover')">${safe(vyT('editCover'))}</button>`:''}}};
+navigate=function(page){vyNavigateBeforeOwnProfile(page);if(page==='profile'&&!state.viewingProfile){['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.classList.add('hidden');if(state.profile)vyRenderOwnProfilePatch()}};
 
 
 /* VYBORA incremental repair pack — preserves the existing application */
@@ -1247,6 +1606,7 @@ api = async function(path, opts={}) {
     return VYBORA_BASE_API(path,opts);
   }
   const key=String(path);
+  if(opts.noCache||opts.fresh) return VYBORA_BASE_API(path,opts);
   const cached=VYBORA_GET_CACHE.get(key);
   if(cached && Date.now()-cached.at<VYBORA_CACHE_TTL) return cached.data;
   if(VYBORA_PENDING_GETS.has(key)) return VYBORA_PENDING_GETS.get(key);
@@ -1298,8 +1658,8 @@ function vyRenderOwnProfilePatch(){
  const p=state.profile||{};
  if($('profileName')){$('profileName').textContent=p.full_name||'';$('profileName').style.whiteSpace='nowrap';$('profileName').style.overflow='hidden';$('profileName').style.textOverflow='ellipsis'}
  if($('profileBio'))$('profileBio').textContent=p.bio||'';
- if($('profileAvatar'))$('profileAvatar').innerHTML=p.avatar_url?`<img src="${safe(p.avatar_url)}" loading="lazy">`:safe((p.full_name||'V')[0]||'V');
- if($('profileCover'))$('profileCover').innerHTML=(p.cover_url?`<img src="${safe(p.cover_url)}" loading="lazy">`:'')+`<button type="button" class="btn secondary vy-cover-edit">${safe('📷 '+vyS('appearance'))}</button>`;
+ vySetAvatarElement($('profileAvatar'),p.avatar_url,p.full_name||state.user?.email?.split('@')[0]||'');
+ if($('profileCover'))$('profileCover').innerHTML=(p.cover_url?`<img src="${safe(p.cover_url)}" loading="lazy" onerror="this.style.display='none'">`:'')+`<button type="button" class="btn secondary vy-cover-edit">${safe('📷 '+vyS('appearance'))}</button>`;
  vyEnsureProfilePhotoButtons();
 }
 function vyEnsureProfilePhotoButtons(){
@@ -1431,7 +1791,7 @@ async function vyLogout(){
  localStorage.removeItem('vybora_session');
  vyInvalidateCache();state.session=null;state.user=null;state.profile=null;showAuth();toast(vyS('logout'));
 }
-function vyCommentReactBar(c){return `<button type="button" class="vy-creact" data-cid="${safe(c.id)}">👍 <span class="vy-creact-n">0</span></button>`}
+function vyCommentReactBar(c){const ico=window.VYBORA_REACTIONS?window.VYBORA_REACTIONS.renderIcon('like','sm'):'👍';return `<span class="vy-creact-wrap"><button type="button" class="vy-creact" data-cid="${safe(c.id)}" aria-label="${safe(vyT('like'))}"><span class="vy-creact-ico">${ico}</span> <span class="vy-creact-n">0</span></button></span>`}
 function vyRenderRepliesMarkup(parent,children){
  const count=children.length;
  return `<div class="comment" data-comment="${safe(parent.id)}" data-owner="${safe(parent.user_id)}">${vyAvatar(parent.profiles?.avatar_url,parent.profiles?.full_name||'User',parent.user_id)}<div class="comment-bubble"><div>${vyProfileLink(parent.user_id,`<b>${safe(parent.profiles?.full_name||'VYBORA member')}</b>`)}${vyBadgeIf(parent.profiles)}<button class="comment-menu" type="button">•••</button></div>${safe(parent.content||'')}${parent.audio_url?`<audio controls preload="none" src="${safe(parent.audio_url)}"></audio>`:''}<div class="vy-reply-actions">${vyCommentReactBar(parent)}<button type="button" class="vy-reply-btn">${safe(vyS('reply'))}</button>${count?`<button type="button" class="vy-show-replies">${safe(vyS('showReplies'))} (${count})</button>`:''}</div><div class="vy-replies hidden">${children.map(c=>`<div class="comment vy-child-comment" data-comment="${safe(c.id)}" data-owner="${safe(c.user_id)}">${vyAvatar(c.profiles?.avatar_url,c.profiles?.full_name||'User',c.user_id)}<div class="comment-bubble"><div>${vyProfileLink(c.user_id,`<b>${safe(c.profiles?.full_name||'VYBORA member')}</b>`)}${vyBadgeIf(c.profiles)}</div>${safe(c.content||'')}${c.audio_url?`<audio controls preload="none" src="${safe(c.audio_url)}"></audio>`:''}<div class="vy-reply-actions">${vyCommentReactBar(c)}</div></div></div>`).join('')}</div></div></div>`;
@@ -1452,28 +1812,48 @@ loadComments=async function(card,id){
   list.querySelectorAll('.comment').forEach(row=>{
    row.querySelector('.comment-menu')?.addEventListener('click',()=>vyCommentMenu(row,card,id,row.dataset.owner===state.user.id,card.dataset.owner===state.user.id));
   });
-  list.querySelectorAll('.vy-creact').forEach(b=>b.addEventListener('click',()=>vyCommentReact(b,card,id)));
+  list.querySelectorAll('.vy-creact').forEach(b=>{
+   b.addEventListener('click',()=>vyCommentReact(b,card,id));
+   let ht=null;
+   b.addEventListener('pointerdown',()=>{ht=setTimeout(()=>vyOpenCommentReactPop(b,card,id),380)});
+   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(ht)));
+   b.addEventListener('contextmenu',e=>{e.preventDefault();vyOpenCommentReactPop(b,card,id)});
+  });
   vyLoadCommentReactions(list,[...new Set(rows.map(r=>r.id))]);
  }catch(e){list.innerHTML=`<div class="small muted">${safe(e.message)}</div>`}
 };
+function vyOpenCommentReactPop(btn,card,postId){
+ const wrap=btn.closest('.vy-creact-wrap');if(!wrap)return;
+ document.querySelectorAll('.vy-creact-pop').forEach(x=>x.remove());
+ const pop=document.createElement('div');pop.className='vy-creact-pop';
+ const keys=['like','love','haha','wow','sad','angry'];
+ pop.innerHTML=keys.map(k=>`<button type="button" data-cr="${k}" title="${safe(vyT(k))}" aria-label="${safe(vyT(k))}">${window.VYBORA_REACTIONS?window.VYBORA_REACTIONS.renderIcon(k,'sm'):k}</button>`).join('');
+ wrap.append(pop);
+ pop.querySelectorAll('button').forEach(p=>p.onclick=e=>{e.stopPropagation();pop.remove();vyCommentReact(btn,card,postId,p.dataset.cr)});
+ setTimeout(()=>{document.addEventListener('click',function out(ev){if(!pop.contains(ev.target)){pop.remove();document.removeEventListener('click',out)}})},0);
+}
 // Per-comment reactions: fetch counts + highlight the reactions made by the current user.
 async function vyLoadCommentReactions(list,ids){
  const clean=[...new Set((ids||[]).filter(Boolean))];if(!list||!clean.length)return;
  try{
-  const rows=await api(`/rest/v1/comment_reactions?comment_id=in.(${clean.map(encodeURIComponent).join(',')})&select=comment_id,user_id`);
-  const counts=new Map(),mine=new Set();
-  rows.forEach(r=>{counts.set(r.comment_id,(counts.get(r.comment_id)||0)+1);if(r.user_id===state.user.id)mine.add(r.comment_id)});
-  list.querySelectorAll('.vy-creact').forEach(b=>{const cid=b.dataset.cid;const n=b.querySelector('.vy-creact-n');if(n)n.textContent=String(counts.get(cid)||0);b.classList.toggle('active',mine.has(cid))});
+  const rows=await api(`/rest/v1/comment_reactions?comment_id=in.(${clean.map(encodeURIComponent).join(',')})&select=comment_id,user_id,reaction_type`).catch(()=>api(`/rest/v1/comment_reactions?comment_id=in.(${clean.map(encodeURIComponent).join(',')})&select=comment_id,user_id`));
+  const counts=new Map(),mine=new Map();
+  rows.forEach(r=>{counts.set(r.comment_id,(counts.get(r.comment_id)||0)+1);if(r.user_id===state.user.id)mine.set(r.comment_id,r.reaction_type||'like')});
+  list.querySelectorAll('.vy-creact').forEach(b=>{const cid=b.dataset.cid;const n=b.querySelector('.vy-creact-n');if(n)n.textContent=String(counts.get(cid)||0);const rt=mine.get(cid);b.classList.toggle('active',!!rt);b.dataset.current=rt||'';const icoBox=b.querySelector('.vy-creact-ico');if(icoBox&&window.VYBORA_REACTIONS)icoBox.innerHTML=window.VYBORA_REACTIONS.renderIcon(rt||'like','sm')});
  }catch(e){console.warn('Comment reactions:',e.message)}
 }
-// Toggle a comment reaction: delete when the same user already reacted (toggle-off, no duplicates).
-async function vyCommentReact(btn,card,postId){
+// Toggle or change a comment/reply reaction (no duplicates).
+async function vyCommentReact(btn,card,postId,chosenType){
  if(!btn||btn.dataset.busy)return;const cid=btn.dataset.cid,uid=state.user.id;
  btn.dataset.busy='1';
  try{
-  const existing=await api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(uid)}&select=id`);
-  if(existing.length){await api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(uid)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});vySnd('toggle_off')}
-  else{await api('/rest/v1/comment_reactions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({comment_id:cid,user_id:uid,reaction_type:'like'})});vySnd('reaction')}
+  const existing=await api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(uid)}&select=id,reaction_type`).catch(()=>api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(uid)}&select=id`));
+  const curType=existing[0]?.reaction_type||(existing.length?'like':'');
+  const nextType=chosenType||(curType?'':'like');
+  const removeOnly=!chosenType&&existing.length>0||(chosenType&&curType===chosenType);
+  if(existing.length){await api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(uid)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
+  if(!removeOnly&&nextType){await api('/rest/v1/comment_reactions',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({comment_id:cid,user_id:uid,reaction_type:nextType})});window.VYBORA_REACTIONS?.burst(btn,nextType);vySnd('reaction')}
+  else vySnd('toggle_off');
   const list=card.querySelector('.comment-list');
   await vyLoadCommentReactions(list,[...new Set([...list.querySelectorAll('.vy-creact')].map(b=>b.dataset.cid))]);
  }catch(e){toast(e.message)}finally{delete btn.dataset.busy}
@@ -1785,6 +2165,7 @@ const bridge={
  renderLangSelectorUI,
  getAiGreeting:l=>VY_LANG_GREETING[l]||VY_LANG_GREETING.en,
  vyAvatar,vyProfileLink,vyLoadProfileMap,vyIsVerifiedRow,vyBadgeHTML,vyBadgeIf,vyVerifiedIdSet,
+ avatarHTML,vyFallbackAvatarContent,vyOnAvatarError,vyRefreshUserIdentityEverywhere,
  themeApply,colorApply,playNotice,vyConfirm,isAdmin,vyLogout,showAuth,enterApp,auth,vyRenderOwnProfilePatch,
  uploadMedia,invalidateCache:vyInvalidateCache,
  get openChat(){return openChat},
@@ -1815,6 +2196,7 @@ if(window.VYBORA_CHAT_UI)window.VYBORA_CHAT_UI.install(bridge);
 if(window.VYBORA_CHAT_DETAILS)window.VYBORA_CHAT_DETAILS.install(bridge);
 if(window.VYBORA_CHAT)window.VYBORA_CHAT.install(bridge);
 if(window.VYBORA_MSG_INTERACTIONS)window.VYBORA_MSG_INTERACTIONS.install(bridge);
+if(window.VYBORA_MOBILE_NAV)window.VYBORA_MOBILE_NAV.install(bridge);
 if(window.VYBORA_LAYOUT)window.VYBORA_LAYOUT.applyFixes();
 document.addEventListener('DOMContentLoaded',()=>{setupPages();navBuild();if(state.user)addMascot();window.VYBORA_LAYOUT?.applyFixes()});
 setupPages();navBuild();if(state.user)addMascot();

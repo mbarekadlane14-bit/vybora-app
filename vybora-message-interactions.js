@@ -351,8 +351,16 @@
     const list = (EXT?.state?.reactions?.get(mid)) || [];
     const box = document.createElement('div');
     box.className = 'vy-mi-viewers';
+    const profMap = EXT?.state?.profiles;
     box.innerHTML = `<div class="vy-mi-viewer-head">${esc(S('viewers'))}</div>` + (list.length
-      ? `<div class="vy-mi-viewer-row"><span class="vy-mi-vemoji">${[...new Set(list.map(r => r.emoji))].join(' ')}</span><span>${esc(list.map(r => EXT.displayNameFor(r.user_id)).filter(Boolean).join(', '))}</span></div>`
+      ? list.map(r => {
+          const p = profMap && profMap.get(r.user_id);
+          const name = EXT.displayNameFor(r.user_id) || p?.full_name || '';
+          const av = p?.avatar_url
+            ? `<img src="${esc(p.avatar_url)}" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none" onerror="this.style.display='none'">`
+            : `<span style="width:24px;height:24px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:800;flex:none">${BR?.vyFallbackAvatarContent ? BR.vyFallbackAvatarContent(name) : esc((name || '•').slice(0, 1).toUpperCase())}</span>`;
+          return `<div class="vy-mi-viewer-row">${av}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span><span class="vy-mi-vemoji">${esc(r.emoji)}</span></div>`;
+        }).join('')
       : `<div class="vy-mi-viewer-row" style="opacity:.7">${esc(S('noViewers'))}</div>`);
     document.body.append(box);
     const x = (pt && pt.x) || window.innerWidth / 2;
@@ -505,9 +513,25 @@
     const chosen = new Set();
 
     let convos = [];
+    const dmOtherByConv = new Map();
     try {
       const rows = await EXT.api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(uid)}&select=conversation_id,conversations(id,title,is_group,avatar_url,last_message)`);
       convos = rows.map(r => r.conversations || { id: r.conversation_id }).filter(c => c && c.id);
+      const dmIds = convos.filter(c => !c.is_group).map(c => c.id);
+      if (dmIds.length) {
+        const mems = await EXT.api(`/rest/v1/conversation_members?conversation_id=in.(${dmIds.map(encodeURIComponent).join(',')})&select=conversation_id,user_id`).catch(() => []);
+        const otherIds = [...new Set((mems || []).map(m => m.user_id).filter(id => id && id !== uid))];
+        let pMap = new Map();
+        if (otherIds.length) {
+          const ps = await EXT.api(`/rest/v1/profiles?id=in.(${otherIds.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url`).catch(() => []);
+          pMap = new Map((ps || []).map(p => [p.id, p]));
+        }
+        (mems || []).forEach(m => {
+          if (m.user_id !== uid && !dmOtherByConv.has(m.conversation_id)) {
+            dmOtherByConv.set(m.conversation_id, pMap.get(m.user_id) || null);
+          }
+        });
+      }
     } catch { convos = []; }
 
     if (!convos.length) {
@@ -517,8 +541,11 @@
     }
 
     listEl.innerHTML = convos.map(c => {
-      const title = c.title || (c.is_group ? S('groupChat') : '') || (c.last_message ? String(c.last_message).slice(0, 34) : 'VYBORA');
-      const av = c.avatar_url ? `<img src="${esc(c.avatar_url)}" alt="">` : esc(String(title)[0] || 'V');
+      const other = !c.is_group ? dmOtherByConv.get(c.id) : null;
+      const title = c.is_group ? (c.title || S('groupChat')) : (other?.full_name || c.title || (c.last_message ? String(c.last_message).slice(0, 34) : S('groupChat')));
+      const avUrl = c.is_group ? (c.avatar_url || '') : (other?.avatar_url || '');
+      const fallback = BR?.vyFallbackAvatarContent ? BR.vyFallbackAvatarContent(title) : esc(String(title)[0] || '•');
+      const av = avUrl ? `<img src="${esc(avUrl)}" alt="" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, '&#39;')}'">` : fallback;
       return `<button type="button" class="vy-mi-fwd-row" data-cid="${esc(c.id)}">
         <span class="vy-mi-fwd-av">${av}</span>
         <span class="vy-mi-fwd-meta"><b>${esc(title)}</b><small>${esc(c.is_group ? '👥' : '💬')}</small></span>

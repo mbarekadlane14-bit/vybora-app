@@ -217,45 +217,108 @@ create table if not exists public.vy_call_signals (
   id              uuid primary key default gen_random_uuid(),
   conversation_id uuid,
   caller_id       uuid not null references auth.users (id) on delete cascade,
+  receiver_id     uuid references auth.users (id) on delete cascade,
   kind            text not null default 'audio',   -- audio | video
-  status          text not null default 'ringing', -- ringing | active | ended
+  status          text not null default 'ringing', -- ringing | active | ended | rejected | missed
   offer           text,
   answer          text,
   caller_ice      text,
   callee_ice      text,
+  ended_by        uuid references auth.users (id) on delete set null,
+  ended_at        timestamptz,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
 
+alter table public.vy_call_signals add column if not exists receiver_id uuid references auth.users (id) on delete cascade;
+alter table public.vy_call_signals add column if not exists ended_by    uuid references auth.users (id) on delete set null;
+alter table public.vy_call_signals add column if not exists ended_at    timestamptz;
+
 create index if not exists idx_vy_call_signals_conversation_id
   on public.vy_call_signals (conversation_id);
-
+create index if not exists idx_vy_call_signals_caller_id
+  on public.vy_call_signals (caller_id);
+create index if not exists idx_vy_call_signals_receiver_id
+  on public.vy_call_signals (receiver_id);
 create index if not exists idx_vy_call_signals_status
   on public.vy_call_signals (status);
 
 alter table public.vy_call_signals enable row level security;
 
--- Choice: SELECT and UPDATE are intentionally permissive for `authenticated`.
--- Incoming-ring detection must read `status = 'ringing'` rows authored by
--- ANOTHER user (the caller), and the callee — who is not tracked by a column
--- on this table — must be able to write back `answer` / `callee_ice`.
--- INSERT is the only strictly restricted action (must be the caller).
 drop policy if exists vy_call_signals_select on public.vy_call_signals;
 create policy vy_call_signals_select on public.vy_call_signals
   for select to authenticated
-  using (true);
+  using (
+    auth.uid() = caller_id
+    or auth.uid() = receiver_id
+    or (
+      conversation_id is not null
+      and exists (
+        select 1 from public.conversation_members cm
+        where cm.conversation_id = vy_call_signals.conversation_id
+          and cm.user_id = auth.uid()
+      )
+    )
+  );
 
 drop policy if exists vy_call_signals_insert on public.vy_call_signals;
 create policy vy_call_signals_insert on public.vy_call_signals
   for insert to authenticated
-  with check (auth.uid() = caller_id);
+  with check (
+    auth.uid() = caller_id
+    and (
+      conversation_id is null
+      or exists (
+        select 1 from public.conversation_members cm
+        where cm.conversation_id = vy_call_signals.conversation_id
+          and cm.user_id = auth.uid()
+      )
+    )
+  );
 
--- Restricted to caller OR any authenticated participant (see note above).
 drop policy if exists vy_call_signals_update on public.vy_call_signals;
 create policy vy_call_signals_update on public.vy_call_signals
   for update to authenticated
-  using (true)
-  with check (true);
+  using (
+    auth.uid() = caller_id
+    or auth.uid() = receiver_id
+    or (
+      conversation_id is not null
+      and exists (
+        select 1 from public.conversation_members cm
+        where cm.conversation_id = vy_call_signals.conversation_id
+          and cm.user_id = auth.uid()
+      )
+    )
+  )
+  with check (
+    auth.uid() = caller_id
+    or auth.uid() = receiver_id
+    or (
+      conversation_id is not null
+      and exists (
+        select 1 from public.conversation_members cm
+        where cm.conversation_id = vy_call_signals.conversation_id
+          and cm.user_id = auth.uid()
+      )
+    )
+  );
+
+drop policy if exists vy_call_signals_delete on public.vy_call_signals;
+create policy vy_call_signals_delete on public.vy_call_signals
+  for delete to authenticated
+  using (
+    auth.uid() = caller_id
+    or auth.uid() = receiver_id
+    or (
+      conversation_id is not null
+      and exists (
+        select 1 from public.conversation_members cm
+        where cm.conversation_id = vy_call_signals.conversation_id
+          and cm.user_id = auth.uid()
+      )
+    )
+  );
 
 
 -- ============================================================

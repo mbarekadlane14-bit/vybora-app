@@ -380,10 +380,16 @@
   async function profilesByIds(ids) {
     const clean = [...new Set((ids || []).filter(Boolean))];
     if (!clean.length) return new Map();
+    const q = clean.map(encodeURIComponent).join(',');
     try {
-      const ps = await BR.api(`/rest/v1/profiles?id=in.(${clean.map(encodeURIComponent).join(',')})&select=id,${F}`);
-      return new Map(ps.map(p => [p.id, p]));
-    } catch (e) { return new Map(); }
+      const ps = await BR.api(`/rest/v1/profiles?id=in.(${q})&select=id,${F}`);
+      return new Map((ps || []).map(p => [p.id, p]));
+    } catch (e) {
+      try {
+        const ps = await BR.api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`);
+        return new Map((ps || []).map(p => [p.id, p]));
+      } catch { return new Map(); }
+    }
   }
 
   async function friendRows() {
@@ -409,8 +415,10 @@
     const existing = await relationBetween(uid);
     if (Array.isArray(existing) && existing.length) return false;
     await BR.api('/rest/v1/friend_requests', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ sender_id: me, receiver_id: uid, status: 'pending' }) });
-    // Notify the recipient (best-effort — the notifications table is optional).
-    BR.api('/rest/v1/notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recipient_id: uid, notification_type: 'friend_request', message: 'New friend request' }) }).catch(() => {});
+    // Notify the recipient (best-effort — include actor_id when supported by schema).
+    BR.api('/rest/v1/notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recipient_id: uid, actor_id: me, notification_type: 'friend_request', message: 'New friend request' }) })
+      .catch(() => BR.api('/rest/v1/notifications', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ recipient_id: uid, notification_type: 'friend_request', message: 'New friend request' }) }))
+      .catch(() => {});
     return true;
   }
   async function acceptFriend(id) {
@@ -1009,7 +1017,7 @@
       const rows = await BR.api(`/rest/v1/blocked_users?blocker_id=eq.${encodeURIComponent(ME())}&select=id,blocked_id`);
       if (!rows.length) { box.innerHTML = `<span class="muted">${esc(S('none'))}</span>`; return; }
       const map = await profilesByIds(rows.map(x => x.blocked_id));
-      box.innerHTML = rows.map(x => `<div class="vy-social-row">${BR.vyAvatar(map.get(x.blocked_id)?.avatar_url, map.get(x.blocked_id)?.full_name || 'User')}<div class="meta"><b>${esc(map.get(x.blocked_id)?.full_name || 'VYBORA user')}</b></div><div class="vy-social-actions"><button type="button" class="btn secondary" data-vx-unblock="${esc(x.id)}">${esc(S('unblock'))}</button></div></div>`).join('');
+      box.innerHTML = rows.map(x => `<div class="vy-social-row">${BR.vyAvatar(map.get(x.blocked_id)?.avatar_url, map.get(x.blocked_id)?.full_name || '', x.blocked_id)}<div class="meta"><b>${esc(map.get(x.blocked_id)?.full_name || 'VYBORA user')}</b></div><div class="vy-social-actions"><button type="button" class="btn secondary" data-vx-unblock="${esc(x.id)}">${esc(S('unblock'))}</button></div></div>`).join('');
       box.querySelectorAll('[data-vx-unblock]').forEach(b => b.onclick = async () => {
         try { await BR.api(`/rest/v1/blocked_users?id=eq.${encodeURIComponent(b.dataset.vxUnblock)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); renderBlocked(); } catch (e) { toast(e.message); }
       });

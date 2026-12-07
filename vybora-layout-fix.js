@@ -182,6 +182,23 @@
         gap: 8px;
         animation: vyPubSlide .25s ease-out;
       }
+      /* Accessibility & UX polish: comfortable touch targets, modal fit, pressed/disabled states */
+      .btn, .action, .vy-main-react, .vy-settings-tile, .vx-menu-tile {
+        min-height: 40px;
+      }
+      .btn:active, .iconbtn:active, .action:active {
+        transform: scale(0.97);
+      }
+      button:disabled, .btn:disabled {
+        opacity: 0.58;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+      .modal {
+        max-height: 90dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
       @keyframes vyPubSlide { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
     `;
     document.head.appendChild(style);

@@ -681,137 +681,229 @@
     $('vyCallEnd').onclick = () => { try { pc.close(); } catch { } stream.getTracks().forEach(t => t.stop()); clearInterval(callPoller); BR.closeModal(); BR.toast(T('callEnded')); };
   }
 
-  async function startCall(kind) {
-    const conv = BR.state.activeChat;
-    if (!conv) { BR.toast(T('needChat')); return; }
-    if (!navigator.mediaDevices || !window.RTCPeerConnection) { BR.toast(T('callUnavailable')); return; }
-    let stream;
-    try { stream = await getMedia(kind); }
-    catch { BR.toast(T('callFailed')); return; }
+  async function resolvePeer(convId) {
+    try {
+      const mems = await api('/rest/v1/conversation_members?conversation_id=eq.' + encodeURIComponent(convId) + '&select=user_id');
+      const other = (mems || []).map(m => m.user_id).find(id => id && me() && id !== me().id);
+      if (!other) return { id: null, name: T('caller'), avatar: '' };
+      const ps = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(other) + '&select=id,full_name,avatar_url&limit=1');
+      const p = (ps && ps[0]) || {};
+      return { id: other, name: p.full_name || T('caller'), avatar: p.avatar_url || '' };
+    } catch { return { id: null, name: T('caller'), avatar: '' }; }
+  }
 
-    BR.modal(callModalHTML(kind, ($('chatTitle') && $('chatTitle').textContent) || T('caller')));
+  function callErrMessage(e) {
+    const msg = String((e && (e.message || e.error_description || e.msg)) || e || '');
+    const low = msg.toLowerCase();
+    if ((e && e.isNetwork) || low.includes('failed to fetch') || low.includes('networkerror') || low.includes('load failed') || low.includes('network')) return T('callFailed') + ': ' + msg;
+    if (low.includes('vy_call_signals') || (low.includes('relation') && low.includes('does not exist'))) return T('callUnavailable');
+    if (low.includes('notallowederror') || (low.includes('permission') && low.includes('denied')) || low.includes('permission dismissed')) return T('callFailed') + ': ' + (msg || 'permission denied');
+    if (low.includes('jwt') || low.includes('policy') || low.includes('rls') || low.includes('401') || low.includes('403')) return T('callFailed') + ': ' + msg;
+    return T('callFailed') + (msg ? (': ' + msg) : '');
+  }
+
+  function wireCallUi(pc, stream, kind, sigId, peer) {
+    let muted = false, facing = 'user';
+    const local = $('vyCallLocal');
+    if (local && kind === 'video') local.srcObject = stream;
+    const nameEl = $('vyCallPeerName'); if (nameEl && peer && peer.name) nameEl.textContent = peer.name;
+    const muteBtn = $('vyCallMute');
+    if (muteBtn) muteBtn.onclick = () => {
+      muted = !muted;
+      stream.getAudioTracks().forEach(t => t.enabled = !muted);
+      muteBtn.textContent = muted ? T('unmute') : T('mute');
+    };
+    const camBtn = $('vyCallCam');
+    if (camBtn && kind === 'video') {
+      camBtn.onclick = async () => {
+        try {
+          const cur = stream.getVideoTracks()[0];
+          facing = (facing === 'user') ? 'environment' : 'user';
+          const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+          const nt = ns.getVideoTracks()[0];
+          if (!nt) return;
+          if (cur) { stream.removeTrack(cur); cur.stop(); }
+          stream.addTrack(nt);
+          const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (sender) await sender.replaceTrack(nt);
+          if (local) local.srcObject = stream;
+        } catch (e) { BR.toast(callErrMessage(e)); }
+      };
+    }
+    const timerEl = $('vyCallTimer');
+    let startedAt = null; let timerIv = null;
+    function startTimer() {
+      if (timerIv) return;
+      startedAt = Date.now();
+      timerIv = setInterval(() => {
+        const s = Math.floor((Date.now() - startedAt) / 1000);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        if (timerEl) timerEl.textContent = mm + ':' + ss;
+      }, 1000);
+    }
+    function stopTimer() { if (timerIv) { clearInterval(timerIv); timerIv = null; } }
+    return { startTimer, stopTimer };
+  }
+
+  let activeCall = null; // {sigId, pc, stream, poller}
+
+  async function cleanupCall(sigId, pc, stream, poller, status, ui) {
+    try { if (poller) clearInterval(poller); } catch {}
+    if (ui && ui.stopTimer) try { ui.stopTimer(); } catch {}
+    try { if (pc) pc.close(); } catch {}
+    try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch {}
+    if (sigId) {
+      try { await signalPatch(sigId, { status: status || 'ended' }); } catch {}
+    }
+    if (activeCall && (!sigId || activeCall.sigId === sigId)) activeCall = null;
+  }
+
+  function renderPeerPhoto(peer, kind) {
+    const name = (peer && peer.name) || T('caller');
+    const avatar = (peer && peer.avatar) || '';
+    const initial = esc(String(name).trim().charAt(0).toUpperCase() || 'V');
+    const kindLabel = kind === 'video' ? esc(T('videoCall')) : esc(T('voiceCall'));
+    const img = avatar
+      ? '<img src="' + esc(avatar) + '" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.5);background:#fff" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'grid\'">' +
+        '<div class="avatar" style="width:92px;height:92px;font-size:34px;display:none">' + initial + '</div>'
+      : '<div class="avatar" style="width:92px;height:92px;font-size:34px;display:grid">' + initial + '</div>';
+    return '<div style="display:grid;justify-items:center;gap:10px;text-align:center;padding:16px">' + img +
+      '<div id="vyCallPeerName" style="font-size:18px;font-weight:800">' + esc(name) + '</div>' +
+      '<div style="font-size:12px;opacity:.85">' + kindLabel + '</div></div>';
+  }
+
+  async function startCall(kind) {
+    const conv = currentConv();
+    if (!conv) { BR.toast(T('openFirst')); return; }
+    if (!navigator.mediaDevices || !window.RTCPeerConnection) { BR.toast(T('callUnavailable')); return; }
+    if (activeCall) { BR.toast('Call already in progress'); return; }
+    const peer = await resolvePeer(conv);
+    BR.modal(callModal(kind));
+    const ph0 = $('vyCallPhoto'); if (ph0) ph0.innerHTML = renderPeerPhoto(peer, kind);
+    const controls = document.querySelector('.vy-call-controls');
+    if (controls && !$('vyCallTimer')) { const t = document.createElement('div'); t.id = 'vyCallTimer'; t.style.cssText = 'text-align:center;font-size:12px;opacity:.8;margin-top:6px'; controls.parentNode.insertBefore(t, controls.nextSibling); }
+
+    let stream;
+    try { stream = await getMedia(kind); } catch (e) { BR.toast(callErrMessage(e)); BR.closeModal(); return; }
     const pc = new RTCPeerConnection({ iceServers: ICE });
     stream.getTracks().forEach(t => pc.addTrack(t, stream));
-    pc.ontrack = e => {
-      const remote = $('vyCallRemote');
-      if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; }
-      const st = $('vyCallStatus'); if (st) st.textContent = T('connected');
-    };
-    attachCallControls(pc, stream, kind);
+    const ui = wireCallUi(pc, stream, kind, null, peer);
+    pc.ontrack = e => { const remote = $('vyCallRemote'); if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; } const st = $('vyCallStatus'); if (st) st.textContent = T('connected'); ui.startTimer(); };
 
+    let sigId = null; let done = false; let poller = null;
     const iceBuf = [];
-    let sigId = null;
-    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate); if (sigId) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate); if (sigId) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
 
+    $('vyCallEnd').onclick = async () => { if (done) return; done = true; const st = $('vyCallStatus'); if (st) st.textContent = T('callEnded'); await cleanupCall(sigId, pc, stream, poller, 'ended', ui); BR.closeModal(); BR.toast(T('callEnded')); };
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       const rows = await signalInsert({ conversation_id: conv, caller_id: me().id, kind, status: 'ringing', offer: JSON.stringify(offer) });
-      sigId = rows && rows[0] && rows[0].id;
-      if (!sigId) throw new Error('no-signal-id');
+      sigId = rows[0].id;
+      activeCall = { sigId, pc, stream, poller: null };
       if (iceBuf.length) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { });
     } catch (e) {
-      BR.toast(T('callUnavailable'));
-      try { pc.close(); } catch { } stream.getTracks().forEach(t => t.stop());
-      const st = $('vyCallStatus'); if (st) st.textContent = T('callUnavailable');
+      await cleanupCall(sigId, pc, stream, null, 'ended', ui);
+      const st = $('vyCallStatus'); if (st) st.textContent = callErrMessage(e);
+      BR.toast(callErrMessage(e));
       return;
     }
 
-    let done = false;
-    callPoller = setInterval(async () => {
-      if (done || !sigId) return;
+    let lastAnswerIceLen = 0;
+    poller = setInterval(async () => {
+      if (!sigId || done) return;
       try {
         const row = await signalGet(sigId);
         if (!row) return;
-        if (row.answer && !pc.currentRemoteDescription) {
+        if (row.status === 'accepted' && row.answer && !pc.currentRemoteDescription) {
           await pc.setRemoteDescription(JSON.parse(row.answer));
           const st = $('vyCallStatus'); if (st) st.textContent = T('connected');
+          ui.startTimer();
         }
         if (row.callee_ice) {
           const list = JSON.parse(row.callee_ice || '[]');
-          for (const c of list) { try { await pc.addIceCandidate(c); } catch { } }
-          row.callee_ice = '';
+          for (let i = lastAnswerIceLen; i < list.length; i++) { try { await pc.addIceCandidate(list[i]); } catch { } }
+          lastAnswerIceLen = list.length;
         }
-        if (row.status === 'ended') { done = true; clearInterval(callPoller); try { pc.close(); } catch { } stream.getTracks().forEach(t => t.stop()); BR.closeModal(); }
-      } catch { }
-    }, 2500);
-  }
-
-  function incomingHTML(kind, name) {
-    return `<div class="modal-head"><h3>${kind === 'video' ? '🎥' : '📞'} ${esc(T('incoming'))}</h3></div>
-      <p style="text-align:center;font-weight:800">${esc(name || T('caller'))}</p>
-      <div class="modal-actions"><button class="btn secondary" id="vyInDecline">${esc(T('decline'))}</button><button class="btn" id="vyInAccept">${esc(T('accept'))}</button></div>`;
+        if (row.status === 'ended' || row.status === 'rejected' || row.status === 'declined') { done = true; clearInterval(poller); try { pc.close(); } catch { } try { stream.getTracks().forEach(t => t.stop()); } catch {} ui.stopTimer(); activeCall = null; BR.closeModal(); BR.toast(T('callEnded')); }
+      } catch (e) { console.warn('call poll', e); }
+    }, 1800);
+    if (activeCall) activeCall.poller = poller;
+    setTimeout(async () => { if (!done) { done = true; await cleanupCall(sigId, pc, stream, poller, 'ended', ui); BR.closeModal(); } }, 90000);
   }
 
   async function answerCall(row) {
     if (!navigator.mediaDevices || !window.RTCPeerConnection) { BR.toast(T('callUnavailable')); return; }
+    if (activeCall) { BR.toast('Call already in progress'); return; }
+    let peer = { name: T('caller'), avatar: '' };
+    try { const ps = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(row.caller_id) + '&select=full_name,avatar_url&limit=1'); if (ps && ps[0]) peer = { name: ps[0].full_name || T('caller'), avatar: ps[0].avatar_url || '' }; } catch {}
+    BR.modal(callModal(row.kind || 'audio'));
+    const ph0 = $('vyCallPhoto'); if (ph0) ph0.innerHTML = renderPeerPhoto(peer, row.kind || 'audio');
+    const controls = document.querySelector('.vy-call-controls');
+    if (controls && !$('vyCallTimer')) { const t = document.createElement('div'); t.id = 'vyCallTimer'; t.style.cssText = 'text-align:center;font-size:12px;opacity:.8;margin-top:6px'; controls.parentNode.insertBefore(t, controls.nextSibling); }
     let stream;
-    try { stream = await getMedia(row.kind); } catch { BR.toast(T('callFailed')); return; }
-    BR.modal(callModalHTML(row.kind, T('incoming')));
+    try { stream = await getMedia(row.kind || 'audio'); } catch (e) { BR.toast(callErrMessage(e)); BR.closeModal(); return; }
     const pc = new RTCPeerConnection({ iceServers: ICE });
     stream.getTracks().forEach(t => pc.addTrack(t, stream));
-    pc.ontrack = e => { const remote = $('vyCallRemote'); if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); } const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; const st = $('vyCallStatus'); if (st) st.textContent = T('connected'); };
-    attachCallControls(pc, stream, row.kind);
+    const ui = wireCallUi(pc, stream, row.kind || 'audio', row.id, peer);
+    pc.ontrack = e => { const remote = $('vyCallRemote'); if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); } const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; const st = $('vyCallStatus'); if (st) st.textContent = T('connected'); ui.startTimer(); };
     const iceBuf = [];
-    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate); signalPatch(row.id, { callee_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate); signalPatch(row.id, { callee_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+    let done = false; let poller = null;
+    $('vyCallEnd').onclick = async () => { if (done) return; done = true; await cleanupCall(row.id, pc, stream, poller, 'ended', ui); BR.closeModal(); BR.toast(T('callEnded')); };
     try {
       await pc.setRemoteDescription(JSON.parse(row.offer));
+      if (row.caller_ice) { const list = JSON.parse(row.caller_ice || '[]'); for (const c of list) { try { await pc.addIceCandidate(c); } catch {} } }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      await signalPatch(row.id, { answer: JSON.stringify(answer), status: 'active' });
-    } catch { BR.toast(T('callFailed')); }
-    let done = false;
-    callPoller = setInterval(async () => {
+      await signalPatch(row.id, { answer: JSON.stringify(answer), status: 'accepted', callee_ice: JSON.stringify(iceBuf) });
+      activeCall = { sigId: row.id, pc, stream, poller: null };
+      const st = $('vyCallStatus'); if (st) st.textContent = T('connected');
+      ui.startTimer();
+    } catch (e) {
+      await cleanupCall(row.id, pc, stream, null, 'ended', ui);
+      BR.toast(callErrMessage(e));
+      return;
+    }
+    let lastCallerIceLen = 0; try { lastCallerIceLen = JSON.parse(row.caller_ice || '[]').length; } catch {}
+    poller = setInterval(async () => {
       if (done) return;
       try {
-        const r2 = await signalGet(row.id);
-        if (!r2 || r2.status === 'ended') { done = true; clearInterval(callPoller); try { pc.close(); } catch { } stream.getTracks().forEach(t => t.stop()); BR.closeModal(); }
-        if (r2.caller_ice) { const list = JSON.parse(r2.caller_ice || '[]'); for (const c of list) { try { await pc.addIceCandidate(c); } catch { } } r2.caller_ice = ''; }
-      } catch { }
-    }, 2500);
+        const cur = await signalGet(row.id);
+        if (!cur) return;
+        if (cur.caller_ice) { const list = JSON.parse(cur.caller_ice || '[]'); for (let i = lastCallerIceLen; i < list.length; i++) { try { await pc.addIceCandidate(list[i]); } catch {} } lastCallerIceLen = list.length; }
+        if (cur.status === 'ended' || cur.status === 'declined' || cur.status === 'rejected') { done = true; clearInterval(poller); try { pc.close(); } catch {} try { stream.getTracks().forEach(t => t.stop()); } catch {} ui.stopTimer(); activeCall = null; BR.closeModal(); BR.toast(T('callEnded')); }
+      } catch {}
+    }, 1800);
+    if (activeCall) activeCall.poller = poller;
   }
 
   async function checkIncoming() {
-    if (signalingOk === false) return;
-    if (!me() || BR.state.page === 'messages') return;
+    if (!me() || activeCall) return;
     try {
       const mem = await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(me().id)}&select=conversation_id`);
-      const ids = mem.map(x => x.conversation_id).filter(Boolean);
-      const rows = ids.length ? await api(`/rest/v1/vy_call_signals?status=eq.ringing&conversation_id=in.(${ids.join(',')})&caller_id=neq.${encodeURIComponent(me().id)}&select=*&order=created_at.desc&limit=1`) : [];
-      signalingOk = true;
+      const ids = (mem || []).map(x => x.conversation_id).filter(Boolean);
+      if (!ids.length) return;
+      const rows = await api(`/rest/v1/vy_call_signals?status=eq.ringing&conversation_id=in.(${ids.join(',')})&caller_id=neq.${encodeURIComponent(me().id)}&select=*&order=created_at.desc&limit=1`).catch(() => []);
       const row = rows[0];
-      if (row && new Date(row.created_at || 0).getTime() > lastSeenCall && (Date.now() - new Date(row.created_at || 0).getTime()) < 45000) {
-        if ($('vyInAccept')) return;
-        lastSeenCall = Date.now();
-        playVySound();
-        BR.modal(incomingHTML(row.kind, ''));
-        $('vyInDecline').onclick = () => { signalPatch(row.id, { status: 'ended' }).catch(() => { }); BR.closeModal(); };
-        $('vyInAccept').onclick = () => { BR.closeModal(); answerCall(row); };
-      }
-    } catch { signalingOk = false; }
+      if (!row || $('modalRoot')?.children.length) return;
+      let peerName = T('caller'); let peerAvatar = '';
+      try { const ps = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(row.caller_id) + '&select=full_name,avatar_url&limit=1'); if (ps && ps[0]) { peerName = ps[0].full_name || peerName; peerAvatar = ps[0].avatar_url || ''; } } catch {}
+      const initial = esc((peerName || 'V').trim().charAt(0).toUpperCase() || 'V');
+      const avHtml = peerAvatar
+        ? '<img src="' + esc(peerAvatar) + '" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'grid\'"><div class="avatar" style="width:72px;height:72px;font-size:28px;display:none">' + initial + '</div>'
+        : '<div class="avatar" style="width:72px;height:72px;font-size:28px;display:grid">' + initial + '</div>';
+      BR.modal('<div class="modal-head"><h3>' + esc((row.kind || 'audio') === 'video' ? T('videoCall') : T('voiceCall')) + '</h3><button class="iconbtn" onclick="closeModal()">X</button></div>' +
+        '<div style="display:grid;justify-items:center;gap:10px;padding:10px 0">' + avHtml +
+        '<p style="margin:0;font-weight:800">' + esc(peerName) + '</p>' +
+        '<p class="muted" style="margin:0">' + esc(T('incoming')) + '</p></div>' +
+        '<div class="modal-actions"><button class="btn secondary" id="vyDecline">' + esc(T('decline')) + '</button><button class="btn" id="vyAccept">' + esc(T('accept')) + '</button></div>');
+      $('vyDecline').onclick = async () => { try { await signalPatch(row.id, { status: 'ended' }); } catch { } BR.closeModal(); };
+      $('vyAccept').onclick = async () => { BR.closeModal(); await answerCall(row); };
+    } catch (e) { /* table may not exist yet */ }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* Floating chat heads                                                */
-  /* ------------------------------------------------------------------ */
-  function headShapeSVG(shape, id) {
-    switch (shape) {
-      case 'heart': return `<path d="M28 47C12 36 5 27 5 19a10.5 10.5 0 0 1 18.6-6.5l2.4 2.8 2.4-2.8A10.5 10.5 0 0 1 51 19c0 8-7 17-23 28Z" clip-path="url(#${id})"/>`;
-      case 'cloud': return `<path d="M17 42a11 11 0 0 1 .6-21.7A13 13 0 0 1 44 20a9.5 9.5 0 0 1 3.5 18.4Z" clip-path="url(#${id})"/>`;
-      case 'square': return `<rect x="4" y="4" width="48" height="48" rx="13" clip-path="url(#${id})"/>`;
-      default: return `<circle cx="28" cy="28" r="25" clip-path="url(#${id})"/>`;
-    }
-  }
-  function headSVG(shape, avatar, initial) {
-    const id = 'vyHeadClip' + Math.random().toString(36).slice(2, 8);
-    const inner = avatar
-      ? `<image href="${esc(avatar)}" x="0" y="0" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`
-      : `<rect x="0" y="0" width="56" height="56" fill="var(--accent)" clip-path="url(#${id})"/><text x="28" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${esc(initial || 'V')}</text>`;
-    return `<svg viewBox="0 0 56 56"><defs><clipPath id="${id}">${headShapeSVG(shape, id).replace(` clip-path="url(#${id})"`, '')}</clipPath></defs>
-      <g>${headShapeSVG(shape, id)}</g>${inner}</svg>`;
-  }
-
-  let headCount = 0;
   async function showChatHead(msg) {
     if (isConvMuted(msg.conversation_id)) return;
     if ($('vyChatHeads') && $('vyChatHeads').children.length >= 3) return;
