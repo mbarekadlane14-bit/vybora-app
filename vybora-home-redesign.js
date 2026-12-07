@@ -81,9 +81,10 @@
     .top-actions .avatar{width:34px;height:34px}
   }
 
-  /* ---- Pull-to-refresh: circular ring (arrow removed in JS) ---- */
-  .vy-pull-ind{width:42px;height:42px;padding:0;overflow:hidden;border-radius:50%;
+  /* ---- Pull-to-refresh: hidden completely at rest; circular ring while pulling ---- */
+  .vy-pull-ind{display:none;opacity:0;visibility:hidden;pointer-events:none;width:42px;height:42px;padding:0;overflow:hidden;border-radius:50%;
     background:var(--surface);color:var(--accent);border:1px solid var(--line)}
+  .vy-pull-ind.show,.vy-pull-ind.spin{display:grid;opacity:1;visibility:visible}
   .vy-pull-ind>svg{width:28px;height:28px;display:block}
   .vy-ring-fill{stroke-dashoffset:calc(88px - 88px * var(--vy-pull,0));
     transition:stroke .18s ease, stroke-dashoffset .06s linear}
@@ -207,24 +208,25 @@
   }
   function bindPullProgress() {
     document.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) return;
-      if (window.scrollY > 0.5 || overlayOpen()) return;
+      if (e.touches.length !== 1 || !isHome()) return;
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 1 || overlayOpen()) return;
+      if (e.target && e.target.closest && e.target.closest('.stories,.modal,.vy-list-scroll,#chatMessages,input,textarea,select')) return;
       pStart = e.touches[0].clientY; pActive = false; pDist = 0;
     }, { passive: true });
     document.addEventListener('touchmove', e => {
-      if (overlayOpen()) { setPullProgress(0); return; }
+      if (overlayOpen() || !isHome()) { setPullProgress(0); return; }
       if (pStart == null) return;
-      if (window.scrollY > 0.5 || e.touches.length !== 1) { setPullProgress(0); return; }
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 1 || e.touches.length !== 1) { setPullProgress(0); return; }
       const dy = e.touches[0].clientY - pStart;
       if (dy <= 0) { setPullProgress(0); return; }
-      if (!pActive && dy > 10) pActive = true;
+      if (!pActive && dy > 18) pActive = true;
       if (!pActive) return;
       pDist = Math.min(dy * 0.5, 90);
       setPullProgress(pDist / 55);
     }, { passive: true });
     document.addEventListener('touchend', () => {
       const shouldRefresh = pActive && pDist >= 55;
-      const atTop = window.scrollY <= 0.5;
+      const atTop = (window.scrollY || document.documentElement.scrollTop || 0) <= 1;
       pStart = null; pActive = false; pDist = 0;
       if (shouldRefresh && atTop && isHome()) refreshStories();
       setTimeout(() => setPullProgress(0), 220);

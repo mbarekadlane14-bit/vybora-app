@@ -132,6 +132,20 @@
   }
   function setPrefs(p) { try { localStorage.setItem(PKEY, JSON.stringify(Object.assign(prefs(), p))); } catch { } }
 
+  function convMetaGet(conv) {
+    if (!conv) return {};
+    try { return JSON.parse(localStorage.getItem('vybora_conv_prefs_' + conv) || '{}') || {}; }
+    catch { return {}; }
+  }
+  function isConvMuted(conv) {
+    const m = convMetaGet(conv);
+    if (m.restricted) return true;
+    if (!m.mutedUntil) return false;
+    if (m.mutedUntil === 'forever') return true;
+    const t = new Date(m.mutedUntil).getTime();
+    return Number.isFinite(t) && t > Date.now();
+  }
+
   /* ------------------------------------------------------------------ */
   /* Unique VYBORA notification sounds (WebAudio)                       */
   /* ------------------------------------------------------------------ */
@@ -202,17 +216,24 @@
   function applyChatTheme() {
     const box = $('chatMessages'); if (!box) return;
     const r = themeResolve(themeGet(BR.state.activeChat));
+    const view = $('chatView');
     if (!r) {
       box.removeAttribute('data-vy-theme');
       ['--vy-bub-in', '--vy-bub-in-txt', '--vy-bub-out', '--vy-bub-out-txt', '--vy-chat-bg'].forEach(v => box.style.removeProperty(v));
+      if (view) {
+        view.removeAttribute('data-vy-theme');
+        ['--vy-bub-in', '--vy-bub-in-txt', '--vy-bub-out', '--vy-bub-out-txt', '--vy-chat-bg'].forEach(v => view.style.removeProperty(v));
+      }
       return;
     }
-    box.setAttribute('data-vy-theme', '1');
-    box.style.setProperty('--vy-bub-in', r.in || 'var(--surface2)');
-    box.style.setProperty('--vy-bub-in-txt', r.inTxt || 'var(--text)');
-    box.style.setProperty('--vy-bub-out', r.out || 'var(--accent)');
-    box.style.setProperty('--vy-bub-out-txt', r.outTxt || '#ffffff');
-    if (r.bg) box.style.setProperty('--vy-chat-bg', r.bg); else box.style.removeProperty('--vy-chat-bg');
+    [box, view].filter(Boolean).forEach(el => {
+      el.setAttribute('data-vy-theme', '1');
+      el.style.setProperty('--vy-bub-in', r.in || 'var(--surface2)');
+      el.style.setProperty('--vy-bub-in-txt', r.inTxt || 'var(--text)');
+      el.style.setProperty('--vy-bub-out', r.out || 'var(--accent)');
+      el.style.setProperty('--vy-bub-out-txt', r.outTxt || '#ffffff');
+      if (r.bg) el.style.setProperty('--vy-chat-bg', r.bg); else el.style.removeProperty('--vy-chat-bg');
+    });
   }
 
   function openThemePicker() {
@@ -400,6 +421,9 @@
   /* Sending helpers                                                    */
   /* ------------------------------------------------------------------ */
   async function postMessage(fields) {
+    if (window.VYBORA_CHAT_UI && typeof window.VYBORA_CHAT_UI.sendPayload === 'function') {
+      return window.VYBORA_CHAT_UI.sendPayload(fields);
+    }
     const conv = BR.state.activeChat;
     if (!conv || !me()) { BR.toast(T('needChat')); return false; }
     await api('/rest/v1/messages', {
@@ -549,6 +573,7 @@
   /* Chat compose enhancements                                          */
   /* ------------------------------------------------------------------ */
   function enhanceCompose() {
+    if (window.VYBORA_CHAT_UI) return;
     const view = $('chatView');
     if (!view) return;
     const compose = view.querySelector('.chat-compose');
@@ -788,8 +813,10 @@
 
   let headCount = 0;
   async function showChatHead(msg) {
+    if (isConvMuted(msg.conversation_id)) return;
     if ($('vyChatHeads') && $('vyChatHeads').children.length >= 3) return;
-    playVySound();
+    const convSound = convMetaGet(msg.conversation_id).sound;
+    playVySound(convSound || undefined);
     const wrap = (() => {
       let w = $('vyChatHeads');
       if (!w) { w = document.createElement('div'); w.id = 'vyChatHeads'; (document.getElementById('appView') || document.body).append(w); }
@@ -810,7 +837,7 @@
     b.innerHTML = `${headSVG(prefs().shape, avatar, (name || 'V')[0])}<span class="vy-head-badge">1</span><span class="vy-head-x">×</span><span class="vy-head-tip">${esc(name || T('headTitle'))}: ${esc(String(preview).slice(0, 24))}</span>`;
     const remove = () => { b.remove(); headCount = Math.max(0, headCount - 1); };
     b.querySelector('.vy-head-x').onclick = e => { e.stopPropagation(); remove(); };
-    b.onclick = () => { const conv = msg.conversation_id; remove(); BR.navigate('messages'); setTimeout(() => { try { BR.openChat(conv, ''); } catch { } renderMessages(); }, 350); };
+    b.onclick = () => { const conv = msg.conversation_id; remove(); BR.navigate('messages'); setTimeout(() => { try { BR.openChat(conv, ''); } catch { } if (!window.VYBORA_CHAT_UI) renderMessages(); }, 350); };
     wrap.append(b);
     setTimeout(() => { try { remove(); } catch { } }, 12000);
   }
@@ -860,22 +887,27 @@
     bridge._chatInstalled = true;
     BR = bridge;
     injectStyles();
-    enhanceCompose();
+    if (!window.VYBORA_CHAT_UI) enhanceCompose();
 
     const base = bridge.navigate;
     bridge.navigate = function (...args) {
       base.apply(null, args);
       const page = bridge.state.page;
-      if (page === 'messages') { setTimeout(() => { enhanceCompose(); renderMessages(); applyChatTheme(); }, 120); }
+      if (page === 'messages' && !window.VYBORA_CHAT_UI) { setTimeout(() => { enhanceCompose(); renderMessages(); applyChatTheme(); }, 120); }
       if (page === 'settings') settingsCard();
     };
 
-    setInterval(() => { try { enhanceCompose(); } catch { } }, 3000);
+    setInterval(() => { try { if (!window.VYBORA_CHAT_UI) enhanceCompose(); } catch { } }, 3000);
     setInterval(checkNewMessages, 12000);
     setInterval(checkIncoming, 5000);
   }
 
-  window.VYBORA_CHAT = { install, prefs, setPrefs, playVySound, openThemePicker, applyChatTheme };
+  window.VYBORA_CHAT = {
+    install, prefs, setPrefs, playVySound, SOUND_BANK, SOUND_NAMES,
+    THEMES, THEME_ORDER, themeName, themeGet, themeSave, themeResolve,
+    applyChatTheme, openThemePicker, openHandwriting, strokeSVG, startCall,
+    isConvMuted, convMetaGet
+  };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

@@ -150,7 +150,8 @@
       soundPresetComment: 'Comment', soundPresetPublish: 'Post published', soundPresetFriend: 'Friend request',
       soundPresetNotif: 'Notification', soundPresetSuccess: 'Success',
       notifMaster: 'Push notifications', commentNotifs: 'Comment notifications', languageNote: 'Choose your interface language. Arabic and Urdu switch to right-to-left automatically.',
-      appearanceNote: 'Theme, accent color and the Crystal / Diamond mode.'
+      appearanceNote: 'Theme, accent color and the Crystal / Diamond mode.',
+      savedOk: 'Saved successfully ✓', saving: 'Saving…'
     },
     ar: {
       back: 'رجوع', settingsHome: 'الإعدادات', appearance: 'المظهر', sound: 'الصوت',
@@ -164,7 +165,8 @@
       soundPresetComment: 'تعليق', soundPresetPublish: 'نشر منشور', soundPresetFriend: 'طلب صداقة',
       soundPresetNotif: 'إشعار', soundPresetSuccess: 'نجاح',
       notifMaster: 'الإشعارات الفورية', commentNotifs: 'إشعارات التعليقات', languageNote: 'اختر لغة الواجهة. العربية والأردية تتحولان تلقائياً إلى الاتجاه من اليمين لليسار.',
-      appearanceNote: 'المظهر واللون الرئيسي ووضع الكريستال / الألماس.'
+      appearanceNote: 'المظهر واللون الرئيسي ووضع الكريستال / الألماس.',
+      savedOk: 'تم الحفظ بنجاح ✓', saving: 'جارٍ الحفظ…'
     },
     fr: {
       back: 'Retour', settingsHome: 'Paramètres', appearance: 'Apparence', sound: 'Son',
@@ -178,7 +180,8 @@
       soundPresetComment: 'Commentaire', soundPresetPublish: 'Publication publiée', soundPresetFriend: "Demande d'ami",
       soundPresetNotif: 'Notification', soundPresetSuccess: 'Succès',
       notifMaster: 'Notifications push', commentNotifs: 'Notifications de commentaires', languageNote: "Choisissez la langue de l'interface. L'arabe et l'ourdou passent automatiquement en droite à gauche.",
-      appearanceNote: 'Thème, couleur principale et mode Cristal / Diamant.'
+      appearanceNote: 'Thème, couleur principale et mode Cristal / Diamant.',
+      savedOk: 'Enregistré avec succès ✓', saving: 'Enregistrement…'
     },
     tr: {
       back: 'Geri', settingsHome: 'Ayarlar', appearance: 'Görünüm', sound: 'Ses',
@@ -192,7 +195,8 @@
       soundPresetComment: 'Yorum', soundPresetPublish: 'Gönderi paylaşıldı', soundPresetFriend: 'Arkadaşlık isteği',
       soundPresetNotif: 'Bildirim', soundPresetSuccess: 'Başarılı',
       notifMaster: 'Anlık bildirimler', commentNotifs: 'Yorum bildirimleri', languageNote: 'Arayüz dilinizi seçin. Arapça ve Urduca otomatik olarak sağdan sola geçer.',
-      appearanceNote: 'Tema, vurgu rengi ve Kristal / Elmas modu.'
+      appearanceNote: 'Tema, vurgu rengi ve Kristal / Elmas modu.',
+      savedOk: 'Başarıyla kaydedildi ✓', saving: 'Kaydediliyor…'
     }
   };
   Object.keys(EXTRA_TEXT).forEach(l => { TEXT[l] = { ...(TEXT[l] || {}), ...EXTRA_TEXT[l] }; });
@@ -723,16 +727,59 @@
   }
   function rerender(sub) { const page = $('settingsPage'); if (page) page.dataset.subpage = sub; vySettingsUI(); }
 
+  function bindSaveButton(btn, fn) {
+    if (!btn) return;
+    btn.onclick = async () => {
+      if (btn.disabled) return;
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = S('saving');
+      try {
+        await fn();
+        playSnd('success');
+        toast(S('savedOk'));
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    };
+  }
+
+  async function patchProfileResilient(payload) {
+    if (!ME() || !Object.keys(payload).length) return;
+    let bodyObj = { ...payload };
+    for (let i = 0; i < 6; i++) {
+      try {
+        await BR.api(`/rest/v1/profiles?id=eq.${encodeURIComponent(ME())}`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(bodyObj)
+        });
+        BR.state.profile = { ...(BR.state.profile || {}), ...bodyObj };
+        if (typeof BR.invalidateCache === 'function') BR.invalidateCache();
+        return;
+      } catch (err) {
+        const msg = String(err && err.message || '');
+        const m = msg.match(/column\s+"?([a-zA-Z0-9_]+)"?\s+of|Could not find the '([a-zA-Z0-9_]+)' column/i);
+        const col = m && (m[1] || m[2]);
+        if (col && col in bodyObj) { delete bodyObj[col]; if (!Object.keys(bodyObj).length) return; continue; }
+        throw err;
+      }
+    }
+  }
+
   function renderSub(sub, body) {
     if (!body) return;
     if (sub === 'language') {
       body.innerHTML = `<p class="small muted">${esc(S('languageNote'))}</p>
-        <div class="vy-lang-grid">${LANG_LIST.map(([c, n]) => `<button type="button" class="vy-lang-btn ${c === BR.state.lang ? 'active' : ''}" data-lang="${c}"><span class="vy-lang-native">${esc(n)}</span><small>${esc(c.toUpperCase())}</small></button>`).join('')}</div>`;
+        <div class="vy-lang-grid">${LANG_LIST.map(([c, n]) => `<button type="button" class="vy-lang-btn ${c === BR.state.lang ? 'active' : ''}" data-lang="${c}"><span class="vy-lang-native">${esc(n)}</span><small>${esc(c.toUpperCase())}</small></button>`).join('')}</div>
+        <div style="margin-top:14px"><button type="button" class="btn" id="vyLangSave" style="width:100%">${esc(S('save'))}</button></div>`;
       body.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
         localStorage.setItem('vybora_lang_manual', '1');
         if (BR.setLanguage) BR.setLanguage(b.dataset.lang);
         rerender('language');
       });
+      bindSaveButton($('vyLangSave'), () => patchProfileResilient({ preferred_lang: BR.state.lang }));
       return;
     }
     if (sub === 'appearance') {
@@ -748,7 +795,8 @@
         <div class="field"><select id="vySetTheme"><option value="light">${esc(S('light'))}</option><option value="dark">${esc(S('dark'))}</option><option value="system">${esc(S('auto'))}</option></select></div>
         <h4>${esc(S('accent'))}</h4>
         <div class="swatches" id="vySetSwatches"></div>
-        <input type="color" id="vySetColor" class="color-input" value="${esc(BR.state.accent)}">`;
+        <input type="color" id="vySetColor" class="color-input" value="${esc(BR.state.accent)}">
+        <div style="margin-top:14px"><button type="button" class="btn" id="vyAppSaveBtn" style="width:100%">${esc(S('save'))}</button></div>`;
       body.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
         const want = b.dataset.mode === 'crystal';
         if (window.VYBORA_CRYSTAL) window.VYBORA_CRYSTAL.toggle(want);
@@ -761,13 +809,20 @@
       $('vySetSwatches').innerHTML = colors.map(c => `<button type="button" class="swatch ${c === BR.state.accent ? 'active' : ''}" data-color="${c}" style="background:${c}"></button>`).join('');
       $('vySetSwatches').querySelectorAll('button').forEach(b => b.onclick = () => { BR.colorApply(b.dataset.color); $('vySetColor').value = b.dataset.color; $('vySetSwatches').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b)); });
       $('vySetColor').oninput = e => BR.colorApply(e.target.value);
+      bindSaveButton($('vyAppSaveBtn'), async () => {
+        localStorage.setItem('vybora_theme', BR.state.theme);
+        localStorage.setItem('vybora_accent', BR.state.accent);
+        await patchProfileResilient({ theme_mode: BR.state.theme, accent_color: BR.state.accent, crystal_mode: crystalOn() });
+      });
       return;
     }
     if (sub === 'notifications') {
       body.innerHTML = `${toggle('notifications_enabled', S('notifMaster'), localStorage.getItem('vy_notifications_enabled') !== '0')}
         ${toggle('comment_notifications_enabled', S('commentNotifs'), localStorage.getItem('vy_comment_notifications_enabled') !== '0')}
-        ${toggle('notification_sounds_enabled', S('soundTone'), localStorage.getItem('vy_notification_sounds_enabled') !== '0')}`;
+        ${toggle('notification_sounds_enabled', S('soundTone'), localStorage.getItem('vy_notification_sounds_enabled') !== '0')}
+        <div style="margin-top:14px"><button type="button" class="btn" id="vyNotifSaveBtn" style="width:100%">${esc(S('save'))}</button></div>`;
       bindPrefs(body);
+      bindSaveButton($('vyNotifSaveBtn'), () => syncPrefs(true));
       return;
     }
     if (sub === 'sound') {
@@ -778,17 +833,21 @@
         <div class="field"><label>${esc(S('volume'))}</label><input type="range" id="vySoundVol" min="0" max="100" value="${vols}" style="width:100%"></div>
         <div class="vy-sound-pack ${pack ? 'on' : ''}"><b>💎 ${esc(S('crystalPack'))}</b><span>${esc(S('crystalPackNote'))}</span><i>${pack ? 'ON' : 'AUTO'}</i></div>
         <h4>${esc(S('presets'))}</h4>
-        <div class="vy-sound-presets">${SOUND_PRESETS.map(([k, label]) => `<button type="button" class="btn secondary" data-snd="${k}">▶ ${esc(S(label))}</button>`).join('')}</div>`;
+        <div class="vy-sound-presets">${SOUND_PRESETS.map(([k, label]) => `<button type="button" class="btn secondary" data-snd="${k}">▶ ${esc(S(label))}</button>`).join('')}</div>
+        <div style="margin-top:14px"><button type="button" class="btn" id="vySoundSaveBtn" style="width:100%">${esc(S('save'))}</button></div>`;
       bindPrefs(body, x => { if (x.dataset.vxPref === 'sounds_enabled') playSnd(x.checked ? 'toggle_on' : 'toggle_off'); });
       if ($('vySoundVol')) $('vySoundVol').oninput = e => { if (window.VYBORA_SOUNDS) window.VYBORA_SOUNDS.setVolume(Number(e.target.value) / 100); };
       body.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => playSnd(b.dataset.snd));
+      bindSaveButton($('vySoundSaveBtn'), () => syncPrefs(true));
       return;
     }
     if (sub === 'privacy') {
       body.innerHTML = `${toggle('account_locked', S('lockProfile'), localStorage.getItem('vy_account_locked') === '1')}
         ${toggle('show_activity', S('showActivity'), localStorage.getItem('vy_show_activity') !== '0')}
-        <h4>${esc(S('blocked'))}</h4><div id="vyPrivBlocked" class="small muted">${esc(S('loading'))}</div>`;
+        <div style="margin-top:14px"><button type="button" class="btn" id="vyPrivPrefsSaveBtn" style="width:100%">${esc(S('save'))}</button></div>
+        <h4 style="margin-top:16px">${esc(S('blocked'))}</h4><div id="vyPrivBlocked" class="small muted">${esc(S('loading'))}</div>`;
       bindPrefs(body);
+      bindSaveButton($('vyPrivPrefsSaveBtn'), () => syncPrefs(true));
       renderBlocked();
       return;
     }
@@ -868,33 +927,64 @@
     renderSub(sub, $('vySubBody'));
   }
 
-  async function syncPrefs() {
+  async function syncPrefs(throwOnError = false) {
+    const account_locked = localStorage.getItem('vy_account_locked') === '1';
+    const show_activity = localStorage.getItem('vy_show_activity') !== '0';
+    const notifications_enabled = localStorage.getItem('vy_notifications_enabled') !== '0';
+    const notification_sounds_enabled = localStorage.getItem('vy_notification_sounds_enabled') !== '0';
+    const comment_notifications_enabled = localStorage.getItem('vy_comment_notifications_enabled') !== '0';
     const prefs = {
-      p_account_locked: localStorage.getItem('vy_account_locked') === '1',
-      p_show_activity: localStorage.getItem('vy_show_activity') !== '0',
-      p_notifications_enabled: localStorage.getItem('vy_notifications_enabled') !== '0',
-      p_notification_sounds_enabled: localStorage.getItem('vy_notification_sounds_enabled') !== '0'
+      p_account_locked: account_locked,
+      p_show_activity: show_activity,
+      p_notifications_enabled: notifications_enabled,
+      p_notification_sounds_enabled: notification_sounds_enabled
     };
-    try { await BR.api('/rest/v1/rpc/vybora_set_my_preferences', { method: 'POST', body: JSON.stringify(prefs) }); } catch (e) { /* optional */ }
+    try { await BR.api('/rest/v1/rpc/vybora_set_my_preferences', { method: 'POST', body: JSON.stringify(prefs) }); } catch (e) { /* optional RPC */ }
+    try {
+      await patchProfileResilient({ account_locked, show_activity, notifications_enabled, notification_sounds_enabled, comment_notifications_enabled });
+    } catch (e) {
+      if (throwOnError) throw e;
+    }
   }
 
   async function savePersonal() {
+    const btn = $('vyPrivSave');
+    const orig = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = S('saving'); }
     const p = BR.state.profile || {};
     const payload = {};
-    const nm = $('vyPrivName').value.trim();
-    if (nm && nm !== p.full_name) {
-      const last = p.name_updated_at ? new Date(p.name_updated_at).getTime() : 0;
-      if (last && Date.now() - last < 30 * 86400000) return toast(S('nameLocked'));
-      payload.full_name = nm;
-    }
+    const nm = $('vyPrivName')?.value.trim() || '';
+    const em = $('vyPrivEmail')?.value.trim() || '';
+    const ph = $('vyPrivPhone')?.value.trim() || '';
     try {
+      if (nm && nm !== p.full_name) {
+        const last = p.name_updated_at ? new Date(p.name_updated_at).getTime() : 0;
+        if (last && Date.now() - last < 30 * 86400000) throw new Error(S('nameLocked'));
+        payload.full_name = nm;
+        payload.name_updated_at = new Date().toISOString();
+      }
       if (Object.keys(payload).length) {
-        await BR.api(`/rest/v1/profiles?id=eq.${encodeURIComponent(ME())}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
-        BR.state.profile = { ...p, ...payload };
+        await patchProfileResilient(payload);
         if (BR.vyRenderOwnProfilePatch) BR.vyRenderOwnProfilePatch();
       }
-      toast(S('save'));
-    } catch (e) { toast(e.message); }
+      if (em && em !== BR.state.user?.email) {
+        const r = await fetch(SUPABASE_URL + '/auth/v1/user', { method: 'PUT', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + BR.state.session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.msg || d.message || 'Email update failed');
+      }
+      if (ph && ph !== (BR.state.user?.phone || '')) {
+        const r = await fetch(SUPABASE_URL + '/auth/v1/user', { method: 'PUT', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + BR.state.session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: ph }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.msg || d.message || 'Phone update failed');
+        if (BR.state.user) BR.state.user.phone = ph;
+      }
+      playSnd('success');
+      toast(S('savedOk'));
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = orig; }
+    }
   }
 
   async function changePassword() {

@@ -560,6 +560,7 @@ alter table public.posts add column if not exists location    text;
 alter table public.posts add column if not exists feeling     text;
 alter table public.posts add column if not exists privacy     text not null default 'public';
 alter table public.posts add column if not exists is_archived boolean not null default false;
+alter table public.posts add column if not exists bg_style    text;
 
 create index if not exists idx_posts_user_id    on public.posts (user_id);
 create index if not exists idx_posts_created_at on public.posts (created_at desc);
@@ -703,6 +704,272 @@ begin
         where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
      ) then
     alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
+
+
+-- ============================================================
+-- 9e. Phase 2 Messaging Redesign — rich chat & conversation details
+-- ============================================================
+-- Preserves all existing conversations and messages; every column
+-- and policy below is idempotent and safe to re-run.
+
+-- ---- 9e-1. profiles activity & settings columns -----------
+alter table public.profiles add column if not exists last_seen timestamptz;
+alter table public.profiles add column if not exists show_activity boolean not null default true;
+alter table public.profiles add column if not exists account_locked boolean not null default false;
+alter table public.profiles add column if not exists notifications_enabled boolean not null default true;
+alter table public.profiles add column if not exists notification_sounds_enabled boolean not null default true;
+alter table public.profiles add column if not exists comment_notifications_enabled boolean not null default true;
+alter table public.profiles add column if not exists theme_mode text;
+alter table public.profiles add column if not exists accent_color text;
+alter table public.profiles add column if not exists crystal_mode boolean not null default false;
+alter table public.profiles add column if not exists preferred_lang text;
+
+-- ---- 9e-2. conversations optional metadata & policies ------
+alter table public.conversations add column if not exists is_group boolean not null default false;
+alter table public.conversations add column if not exists avatar_url text;
+alter table public.conversations add column if not exists last_message text;
+alter table public.conversations add column if not exists last_message_at timestamptz;
+alter table public.conversations add column if not exists settings jsonb not null default '{}'::jsonb;
+
+create index if not exists idx_conversations_last_message_at
+  on public.conversations (last_message_at desc nulls last);
+
+drop policy if exists conversations_update on public.conversations;
+create policy conversations_update on public.conversations
+  for update to authenticated
+  using (
+    exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = id and cm.user_id = auth.uid()
+    )
+    or created_by = auth.uid()
+  )
+  with check (
+    exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = id and cm.user_id = auth.uid()
+    )
+    or created_by = auth.uid()
+  );
+
+drop policy if exists conversations_delete on public.conversations;
+create policy conversations_delete on public.conversations
+  for delete to authenticated
+  using (
+    created_by = auth.uid()
+    or exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = id and cm.user_id = auth.uid()
+    )
+  );
+
+-- ---- 9e-3. conversation_members optional metadata & policies
+alter table public.conversation_members add column if not exists role text not null default 'member';
+alter table public.conversation_members add column if not exists nickname text;
+alter table public.conversation_members add column if not exists last_read_at timestamptz;
+alter table public.conversation_members add column if not exists muted_until timestamptz;
+alter table public.conversation_members add column if not exists is_restricted boolean not null default false;
+alter table public.conversation_members add column if not exists notification_sound text;
+
+drop policy if exists conversation_members_update on public.conversation_members;
+create policy conversation_members_update on public.conversation_members
+  for update to authenticated
+  using (
+    exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = conversation_members.conversation_id
+         and cm.user_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = conversation_members.conversation_id
+         and cm.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists conversation_members_delete_own on public.conversation_members;
+create policy conversation_members_delete_own on public.conversation_members
+  for delete to authenticated
+  using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from public.conversations c
+       where c.id = conversation_members.conversation_id and c.created_by = auth.uid()
+    )
+    or exists (
+      select 1 from public.conversation_members cm
+       where cm.conversation_id = conversation_members.conversation_id
+         and cm.user_id = auth.uid()
+         and cm.role = 'admin'
+    )
+  );
+
+-- ---- 9e-4. messages rich attachments, replies, edits, deletes, forwarding
+alter table public.messages add column if not exists media_url text;
+alter table public.messages add column if not exists file_name text;
+alter table public.messages add column if not exists file_size bigint;
+alter table public.messages add column if not exists mime_type text;
+alter table public.messages add column if not exists reply_to_id uuid;
+alter table public.messages add column if not exists reactions jsonb not null default '{}'::jsonb;
+alter table public.messages add column if not exists metadata jsonb not null default '{}'::jsonb;
+alter table public.messages add column if not exists delivered_at timestamptz;
+alter table public.messages add column if not exists read_at timestamptz;
+alter table public.messages add column if not exists expires_at timestamptz;
+alter table public.messages add column if not exists is_edited boolean not null default false;
+alter table public.messages add column if not exists edited_at timestamptz;
+alter table public.messages add column if not exists is_deleted boolean not null default false;
+alter table public.messages add column if not exists deleted_at timestamptz;
+alter table public.messages add column if not exists is_forwarded boolean not null default false;
+alter table public.messages add column if not exists forwarded_from_id uuid;
+
+create index if not exists idx_messages_reply_to_id
+  on public.messages (reply_to_id);
+create index if not exists idx_messages_expires_at
+  on public.messages (expires_at) where expires_at is not null;
+
+-- Only the original sender may edit or delete-for-everyone their own message.
+-- Read receipts use conversation_members.last_read_at (secured per user).
+drop policy if exists messages_update_participant on public.messages;
+drop policy if exists messages_update_own on public.messages;
+create policy messages_update_own on public.messages
+  for update to authenticated
+  using (auth.uid() = sender_id)
+  with check (auth.uid() = sender_id);
+
+-- ---- 9e-4b. message_deletions ("Delete for Me" per user) ---
+create table if not exists public.message_deletions (
+  id         uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (message_id, user_id)
+);
+
+create index if not exists idx_message_deletions_user_id
+  on public.message_deletions (user_id);
+
+alter table public.message_deletions enable row level security;
+
+drop policy if exists message_deletions_select_own on public.message_deletions;
+create policy message_deletions_select_own on public.message_deletions
+  for select to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists message_deletions_insert_own on public.message_deletions;
+create policy message_deletions_insert_own on public.message_deletions
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists message_deletions_delete_own on public.message_deletions;
+create policy message_deletions_delete_own on public.message_deletions
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- ---- 9e-5. message_reactions -------------------------------
+create table if not exists public.message_reactions (
+  id         uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  emoji      text not null,
+  created_at timestamptz not null default now(),
+  unique (message_id, user_id)
+);
+
+create index if not exists idx_message_reactions_message_id
+  on public.message_reactions (message_id);
+
+alter table public.message_reactions enable row level security;
+
+drop policy if exists message_reactions_select on public.message_reactions;
+create policy message_reactions_select on public.message_reactions
+  for select to authenticated
+  using (true);
+
+drop policy if exists message_reactions_insert on public.message_reactions;
+create policy message_reactions_insert on public.message_reactions
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists message_reactions_update on public.message_reactions;
+create policy message_reactions_update on public.message_reactions
+  for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists message_reactions_delete_own on public.message_reactions;
+create policy message_reactions_delete_own on public.message_reactions
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- ---- 9e-6. blocked_users & reports (idempotent safety) -----
+create table if not exists public.blocked_users (
+  id         uuid primary key default gen_random_uuid(),
+  blocker_id uuid not null references auth.users (id) on delete cascade,
+  blocked_id uuid not null references auth.users (id) on delete cascade,
+  block_type text not null default 'user',
+  created_at timestamptz not null default now(),
+  unique (blocker_id, blocked_id)
+);
+
+alter table public.blocked_users enable row level security;
+
+drop policy if exists blocked_users_select on public.blocked_users;
+create policy blocked_users_select on public.blocked_users
+  for select to authenticated
+  using (auth.uid() = blocker_id or auth.uid() = blocked_id);
+
+drop policy if exists blocked_users_insert on public.blocked_users;
+create policy blocked_users_insert on public.blocked_users
+  for insert to authenticated
+  with check (auth.uid() = blocker_id);
+
+drop policy if exists blocked_users_delete on public.blocked_users;
+create policy blocked_users_delete on public.blocked_users
+  for delete to authenticated
+  using (auth.uid() = blocker_id);
+
+create table if not exists public.reports (
+  id          uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users (id) on delete cascade,
+  target_type text not null,
+  target_id   text not null,
+  reason      text not null,
+  status      text not null default 'pending',
+  reviewed_by uuid references auth.users (id) on delete set null,
+  reviewed_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.reports enable row level security;
+
+drop policy if exists reports_select on public.reports;
+create policy reports_select on public.reports
+  for select to authenticated
+  using (auth.uid() = reporter_id);
+
+drop policy if exists reports_insert on public.reports;
+create policy reports_insert on public.reports
+  for insert to authenticated
+  with check (auth.uid() = reporter_id);
+
+-- ---- 9e-7. Realtime publication for Phase 2 tables ---------
+do $$
+declare
+  t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['conversations', 'conversation_members', 'message_reactions'] loop
+      if not exists (
+        select 1 from pg_publication_tables
+         where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
   end if;
 end $$;
 

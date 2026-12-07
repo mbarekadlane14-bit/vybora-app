@@ -127,6 +127,62 @@
         #chatView .chat-compose #recordVoice { order: 3 !important; }
         #chatView .chat-compose #sendMessage { order: 4 !important; }
       }
+      /* Unblock vertical scrolling on mobile across #appView, Settings, Profile, and Menus */
+      html, body {
+        overflow-x: hidden;
+        overflow-y: auto !important;
+        height: auto !important;
+        min-height: 100%;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+      }
+      body.vy-chat-open {
+        overflow: hidden !important;
+      }
+      #appView, .layout, .main, .page.active,
+      #settingsPage, #profilePage, #morePage, #friendsPage, #notificationsPage {
+        overflow-y: visible !important;
+        height: auto !important;
+        max-height: none !important;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+      }
+      @media (max-width: 900px) {
+        .main { padding-bottom: calc(94px + env(safe-area-inset-bottom)) !important; }
+      }
+      /* Hide pull-to-refresh spinner completely at rest */
+      .vy-pull-ind {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+      .vy-pull-ind.show,
+      .vy-pull-ind.spin {
+        display: grid !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+      /* Clear publish success banner */
+      .vy-pub-banner {
+        position: fixed;
+        top: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 180;
+        background: linear-gradient(135deg, #16a34a, #0d9488);
+        color: #fff;
+        font-weight: 800;
+        font-size: 14px;
+        padding: 11px 20px;
+        border-radius: 999px;
+        box-shadow: 0 10px 28px rgba(13, 148, 136, .35);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        animation: vyPubSlide .25s ease-out;
+      }
+      @keyframes vyPubSlide { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
     `;
     document.head.appendChild(style);
   }
