@@ -1180,16 +1180,20 @@ $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDe
 $('loginTab').onclick=()=>showAuth('login');$('signupTab').onclick=()=>showAuth('signup');
 $('loginForm').onsubmit=async e=>{e.preventDefault();
   const pw=$('loginPassword').value, rawId=$('loginEmail').value.trim(), email=rawId.toLowerCase();
+  const noAcctMsg=({ar:'الحساب غير موجود. يرجى إنشاء حساب جديد أولاً.',fr:'Compte introuvable. Veuillez d’abord créer un nouveau compte.',tr:'Hesap bulunamadı. Lütfen önce yeni bir hesap oluşturun.',en:'Account not found. Please create a new account first.'}[state.lang]||'Account not found. Please create a new account first.');
   const at=email.indexOf('@');
   let cands=(at<0||email.includes('+'))?[email]:[email,email.slice(0,at)+'+acc2'+email.slice(at),email.slice(0,at)+'+acc3'+email.slice(at)];
   try{
+    let rpcChecked=false;
     try{
       const r=await api('/rest/v1/rpc/vybora_resolve_login_candidates',{method:'POST',body:JSON.stringify({p_identifier:rawId})});
-      if(Array.isArray(r)&&r.length){const resolved=r.map(x=>x.auth_email).filter(Boolean);if(resolved.length)cands=resolved;}
+      if(Array.isArray(r)){rpcChecked=true;cands=r.map(x=>x.auth_email).filter(Boolean);}
     }catch{}
+    if(rpcChecked&&!cands.length)throw new Error(noAcctMsg);
+    if(!rawId.includes('@')&&!cands.some(c=>c&&c.includes('@')))throw new Error(noAcctMsg);
     let d=null,lastErr=null;
     for(const c of cands){if(!c||!c.includes('@'))continue;try{d=await auth('token?grant_type=password',{email:c,password:pw});break}catch(err){lastErr=err}}
-    if(!d)throw lastErr||new Error('Login failed');
+    if(!d)throw lastErr||new Error(noAcctMsg);
     const savedList=(()=>{try{return JSON.parse(localStorage.getItem('vybora_saved_accounts')||'[]')}catch{return []}})();
     const alreadySaved=savedList.some(a=>String(a.id||'')===String(d.user?.id||'')&&!a.disabled&&a.refresh_token);
     if(!alreadySaved&&window.VYBORA_AUTH_RECOVERY?.askSaveLogin){

@@ -683,15 +683,17 @@
       (loginForm || card).append(box);
     }
     box.innerHTML = `<div class="small muted" style="margin:0 0 10px;text-align:center;font-weight:600">${esc(T('saTitle'))}</div>` +
-      accounts.map((a, i) => `
+      accounts.map((a, i) => {
+        const displayName = (a.name && !String(a.name).includes('@')) ? a.name : ((a.username && !String(a.username).includes('@')) ? a.username : 'VYBORA User');
+        return `
         <div class="vy-saved-account" data-i="${i}" style="display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line,#e7e7ef);border-radius:14px;margin-bottom:8px;cursor:pointer;background:var(--surface2,rgba(255,255,255,.04));transition:transform .12s ease">
-          ${a.avatar ? `<div class="avatar" data-vy-fallback="${esc(a.name || a.email || '')}"><img src="${esc(a.avatar)}" alt="" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>` : `<div class="avatar">${BR?.vyFallbackAvatarContent ? BR.vyFallbackAvatarContent(a.name || a.email || '') : esc((a.name || a.email || 'U')[0].toUpperCase())}</div>`}
+          ${a.avatar ? `<div class="avatar" data-vy-fallback="${esc(displayName)}"><img src="${esc(a.avatar)}" alt="" onerror="window.vyOnAvatarError&&window.vyOnAvatarError(this)"></div>` : `<div class="avatar">${BR?.vyFallbackAvatarContent ? BR.vyFallbackAvatarContent(displayName) : esc(displayName[0].toUpperCase())}</div>`}
           <div style="flex:1;min-width:0;text-align:start">
-            <b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name || a.username || a.base || a.email)}</b>
-            <span class="small muted" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.disabled || !a.refresh_token ? T('saDisabled') : (a.username ? '@' + a.username : (a.base || baseOf(a.email))))}</span>
+            <b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(displayName)}</b>
           </div>
           <button type="button" class="iconbtn vy-saved-manage" data-i="${i}" aria-label="${esc(T('saManage'))}" title="${esc(T('saManage'))}" style="flex:none;font-size:18px;width:34px;height:34px;border-radius:50%">⋮</button>
-        </div>`).join('');
+        </div>`;
+      }).join('');
 
     box.querySelectorAll('.vy-saved-account').forEach(row => {
       row.onclick = e => {
@@ -711,8 +713,8 @@
   /* Dedicated Password Entry Screen for Expired / Disabled Account     */
   /* ------------------------------------------------------------------ */
   function openAccountPasswordModal(a, noticeMsg) {
-    const label = a.name || a.username || a.base || a.email;
-    const sub = a.username ? ('@' + a.username) : (a.base || baseOf(a.email));
+    const label = (a.name && !String(a.name).includes('@')) ? a.name : (a.username || 'VYBORA User');
+    const sub = a.username ? ('@' + a.username) : '';
     overlay(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
         <h3 style="margin:0">${esc(T('pwdScreenTitle'))}</h3>
@@ -818,9 +820,10 @@
   }
 
   function openManage(a) {
+    const titleName = (a.name && !String(a.name).includes('@')) ? a.name : (a.username || 'VYBORA User');
     overlay(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h3 style="margin:0">${esc(a.name || a.username || a.base || a.email)}</h3>
+        <h3 style="margin:0">${esc(titleName)}</h3>
         <button type="button" id="vySaClose" style="border:0;background:none;font-size:20px;cursor:pointer;color:inherit">✕</button>
       </div>
       <button id="vySaRemove" class="btn danger" style="width:100%">${esc(T('saRemove'))}</button>
