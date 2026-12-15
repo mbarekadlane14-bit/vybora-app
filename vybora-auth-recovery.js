@@ -32,6 +32,10 @@
       errNet: '⚠️ تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مجدداً.', okSent: '✅ تم إرسال رمز/رابط التحقق إلى بريدك.',
       okResent: '✅ تم إرسال رمز جديد.', okSaved: '✅ تم تحديث كلمة المرور. تم تسجيل دخولك.',
       noAcctFound: 'لم يتم العثور على حساب مطابق. تأكد من البريد الإلكتروني أو اسم المستخدم.',
+      noEmailAcctBanner: 'هذا البريد الإلكتروني غير مرتبط بأي حساب في VYBORA.',
+      createWithEmail: 'إنشاء حساب بهذا البريد',
+      rateLimitErr: 'تم إرسال عدد كبير جداً من الطلبات (429). يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
+      serverErr: 'حدث خطأ في الخادم أثناء إرسال رمز الاستعادة. يرجى المحاولة لاحقاً.',
       pickAcctTitle: 'اختر الحساب المراد استعادته',
       pickAcctHint: 'هذا البريد مرتبط بأكثر من حساب فيبورا. اختر الحساب المطلوب:',
       saTitle: 'الحسابات المحفوظة على هذا الجهاز', saManage: 'خيارات الحساب',
@@ -72,6 +76,10 @@
       errNet: '⚠️ Unable to reach the server. Check your connection and try again.', okSent: '✅ Verification code / recovery email sent.',
       okResent: '✅ A new code has been sent.', okSaved: '✅ Password updated. You are signed in.',
       noAcctFound: 'No matching account found. Check your email or username.',
+      noEmailAcctBanner: 'This email address is not associated with any VYBORA account.',
+      createWithEmail: 'Create an account with this email',
+      rateLimitErr: 'Too many requests (429). Please wait a moment and try again.',
+      serverErr: 'Server error while sending recovery email. Please try again later.',
       pickAcctTitle: 'Choose account to recover',
       pickAcctHint: 'Multiple VYBORA accounts share this email. Select the one you want to recover:',
       saTitle: 'Saved accounts on this device', saManage: 'Account options',
@@ -112,6 +120,10 @@
       errNet: '⚠️ Serveur injoignable. Vérifiez votre connexion.', okSent: '✅ Code de vérification envoyé.',
       okResent: '✅ Un nouveau code a été envoyé.', okSaved: '✅ Mot de passe mis à jour. Vous êtes connecté.',
       noAcctFound: 'Aucun compte correspondant trouvé.',
+      noEmailAcctBanner: "Cette adresse e-mail n'est associée à aucun compte VYBORA.",
+      createWithEmail: 'Créer un compte avec cet e-mail',
+      rateLimitErr: 'Trop de tentatives (429). Veuillez patienter avant de réessayer.',
+      serverErr: 'Erreur serveur lors de l’envoi. Veuillez réessayer plus tard.',
       pickAcctTitle: 'Choisir le compte à récupérer',
       pickAcctHint: 'Plusieurs comptes VYBORA partagent cet e-mail. Sélectionnez celui à récupérer :',
       saTitle: 'Comptes enregistrés sur cet appareil', saManage: 'Options du compte',
@@ -152,6 +164,10 @@
       errNet: '⚠️ Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.', okSent: '✅ Doğrulama kodu gönderildi.',
       okResent: '✅ Yeni bir kod gönderildi.', okSaved: '✅ Şifre güncellendi. Giriş yapıldı.',
       noAcctFound: 'Eşleşen hesap bulunamadı.',
+      noEmailAcctBanner: 'Bu e-posta adresi hiçbir VYBORA hesabıyla ilişkili değil.',
+      createWithEmail: 'Bu e-postayla hesap oluştur',
+      rateLimitErr: 'Çok fazla istek (429). Lütfen biraz bekleyip tekrar deneyin.',
+      serverErr: 'Kurtarma e-postası gönderilirken sunucu hatası oluştu.',
       pickAcctTitle: 'Kurtarılacak hesabı seçin',
       pickAcctHint: 'Bu e-posta birden fazla VYBORA hesabıyla ilişkili. Kurtarmak istediğinizi seçin:',
       saTitle: 'Bu cihazdaki kayıtlı hesaplar', saManage: 'Hesap seçenekleri',
@@ -187,6 +203,9 @@
     catch { return 'en'; }
   }
   function T(k) { const l = lang(); return (TEXT[l] && TEXT[l][k]) || TEXT.en[k] || k; }
+  const SVG_EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SVG_EYE_SLASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-4 4.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 3-.5"/></svg>';
+
   function esc(v) { return BR && BR.safe ? BR.safe(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function toast(msg) { if (BR && BR.toast) BR.toast(msg); }
 
@@ -322,6 +341,35 @@
       });
     }
 
+    function showStep1Alert(message, enteredIdentifier) {
+      const box = $('vyRecAlert');
+      if (!box) { toast(message); return; }
+      const isEmail = String(enteredIdentifier || '').includes('@');
+      box.innerHTML = `
+        <div role="alert" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);color:var(--text,#111);border-radius:14px;padding:12px 14px;margin-bottom:14px">
+          <p style="margin:0 0 10px;font-size:13.5px;font-weight:600;line-height:1.45">${esc(message)}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${isEmail ? `<button type="button" id="vyRecCreateAcct" class="btn" style="flex:1;min-width:150px;padding:9px 12px;font-size:13px">${esc(T('createWithEmail'))}</button>` : ''}
+            <button type="button" id="vyRecAlertBack" class="btn secondary" style="flex:0 0 auto;padding:9px 14px;font-size:13px">${esc(T('back'))}</button>
+          </div>
+        </div>`;
+      if ($('vyRecCreateAcct')) {
+        $('vyRecCreateAcct').onclick = () => {
+          const cleanEmail = String(enteredIdentifier || '').trim();
+          close();
+          if (typeof BR?.showAuth === 'function') BR.showAuth('signup');
+          const suEmail = $('signupEmail');
+          if (suEmail) { suEmail.value = cleanEmail; suEmail.focus(); }
+        };
+      }
+      if ($('vyRecAlertBack')) {
+        $('vyRecAlertBack').onclick = () => {
+          box.innerHTML = '';
+          $('vyRecId')?.focus();
+        };
+      }
+    }
+
     function step1() {
       const initVal = typeof prefill === 'string' ? prefill : (prefill && (prefill.username || prefill.base || prefill.email) ? (prefill.username || prefill.base || prefill.email) : '');
       overlay(`
@@ -331,6 +379,7 @@
         </div>
         <p class="small" style="color:var(--muted);margin:0 0 8px">${esc(T('stage1'))}</p>
         <p class="small" style="color:var(--muted);margin:0 0 12px">${esc(T('s1Prompt'))}</p>
+        <div id="vyRecAlert"></div>
         <input id="vyRecId" autocomplete="username" value="${esc(initVal)}" placeholder="${esc(T('identifier'))}" style="width:100%;padding:12px;border:1px solid var(--line,#ccc);border-radius:12px;margin-bottom:14px;background:var(--surface2,#fff);color:inherit">
         <button id="vyRecContinue" class="btn" style="width:100%">${esc(T('cont'))}</button>`);
       $('vyRecClose').onclick = close;
@@ -345,29 +394,34 @@
       $('vyRecContinue').onclick = async () => {
         const id = $('vyRecId').value.trim();
         if (!id) { toast(T('errId')); return; }
+        if ($('vyRecAlert')) $('vyRecAlert').innerHTML = '';
         const btn = $('vyRecContinue');
         btn.disabled = true; const base = btn.textContent; btn.textContent = T('sending');
         try {
           if (prefill && typeof prefill === 'object' && prefill.email && (id === prefill.base || id === prefill.email || id === prefill.username)) {
             email = prefill.email;
             displayMask = maskEmail(email);
-            await send(email);
+            await send(email, id);
             return;
           }
 
-          // Use secure multi-account lookup RPC first
+          // Verify account existence via secure multi-account lookup RPCs first
           let rows = null;
-          try {
-            rows = await BR.api('/rest/v1/rpc/vybora_lookup_recovery_accounts', {
-              method: 'POST',
-              body: JSON.stringify({ p_identifier: id })
-            });
-          } catch { rows = null; }
+          let lookupOk = false;
+          for (const rpc of ['vybora_lookup_recovery_accounts', 'vybora_resolve_login_candidates', 'vybora_resolve_login_account']) {
+            try {
+              const r = await BR.api('/rest/v1/rpc/' + rpc, {
+                method: 'POST',
+                body: JSON.stringify({ p_identifier: id })
+              });
+              if (Array.isArray(r)) { rows = r; lookupOk = true; break; }
+            } catch {}
+          }
 
-          if (Array.isArray(rows) && rows.length === 1) {
-            email = rows[0].auth_email;
+          if (Array.isArray(rows) && rows.length === 1 && (rows[0].auth_email || rows[0].email)) {
+            email = rows[0].auth_email || rows[0].email;
             displayMask = rows[0].masked_email || maskEmail(email);
-            await send(email);
+            await send(email, id);
             return;
           }
           if (Array.isArray(rows) && rows.length > 1) {
@@ -375,6 +429,27 @@
             stepPickAccount(rows);
             return;
           }
+          if (lookupOk && (!rows || rows.length === 0)) {
+            btn.disabled = false; btn.textContent = base;
+            showStep1Alert(id.includes('@') ? T('noEmailAcctBanner') : T('noAcctFound'), id);
+            return;
+          }
+
+          // Fallback: check profiles table directly when RPCs are unavailable
+          try {
+            const clean = id.toLowerCase().replace(/^@/, '');
+            const enc = encodeURIComponent(clean);
+            const profs = await BR.api(
+              id.includes('@')
+                ? `/rest/v1/profiles?base_email=ilike.${enc}&select=id&limit=1`
+                : `/rest/v1/profiles?username=ilike.${enc}&select=id&limit=1`
+            );
+            if (Array.isArray(profs) && profs.length === 0) {
+              btn.disabled = false; btn.textContent = base;
+              showStep1Alert(id.includes('@') ? T('noEmailAcctBanner') : T('noAcctFound'), id);
+              return;
+            }
+          } catch {}
 
           // Fallback for username-only legacy RPC or direct email
           if (!id.includes('@')) {
@@ -384,27 +459,27 @@
               if (found && String(found).includes('@')) {
                 email = String(found);
                 displayMask = maskEmail(email);
-                await send(email);
+                await send(email, id);
                 return;
               }
             } catch {}
-            toast(T('noAcctFound'));
             btn.disabled = false; btn.textContent = base;
+            showStep1Alert(T('noAcctFound'), id);
             return;
           }
 
-          // Direct email fallback
+          // Direct email fallback (only if neither RPC nor profiles check could run)
           email = id.toLowerCase();
           displayMask = maskEmail(email);
-          await send(email);
+          await send(email, id);
         } catch (e) {
           btn.disabled = false; btn.textContent = base;
-          toast(String(e.message || e));
+          showStep1Alert(String(e.message || e), id);
         }
       };
     }
 
-    async function send(addr) {
+    async function send(addr, rawId) {
       const btns = [$('vyRecContinue')].filter(Boolean);
       btns.forEach(b => { b.disabled = true; });
       try {
@@ -415,7 +490,11 @@
         step2();
       } catch (e) {
         btns.forEach(b => { b.disabled = false; b.textContent = T('cont'); });
-        toast(String(e.message || e));
+        const msg = String(e.message || e);
+        const friendly = /429|rate|too many/i.test(msg)
+          ? T('rateLimitErr')
+          : (/500|502|503|server/i.test(msg) ? T('serverErr') : msg);
+        showStep1Alert(friendly, rawId || addr);
       }
     }
 
@@ -493,11 +572,11 @@
         </div>
         <div class="field"><div style="position:relative">
           <input id="vyRecP1" type="password" autocomplete="new-password" placeholder="${esc(T('newPass'))}" style="width:100%;padding:12px;padding-inline-end:44px;border:1px solid var(--line,#ccc);border-radius:12px;background:var(--surface2,#fff);color:inherit">
-          <button type="button" class="vy-rec-eye" data-for="vyRecP1" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted)">👁</button>
+          <button type="button" class="vy-rec-eye" data-for="vyRecP1" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center">${SVG_EYE_SLASH}</button>
         </div></div>
         <div class="field"><div style="position:relative">
           <input id="vyRecP2" type="password" autocomplete="new-password" placeholder="${esc(T('confirmPass'))}" style="width:100%;padding:12px;padding-inline-end:44px;border:1px solid var(--line,#ccc);border-radius:12px;background:var(--surface2,#fff);color:inherit">
-          <button type="button" class="vy-rec-eye" data-for="vyRecP2" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted)">👁</button>
+          <button type="button" class="vy-rec-eye" data-for="vyRecP2" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center">${SVG_EYE_SLASH}</button>
         </div></div>
         <button id="vyRecSave" class="btn" style="width:100%">${esc(T('savePass'))}</button>`);
       $('vyRecClose').onclick = close;
@@ -506,7 +585,7 @@
           const inp = $(b.dataset.for); if (!inp) return;
           const show = inp.type === 'password';
           inp.type = show ? 'text' : 'password';
-          b.textContent = show ? '🙈' : '👁';
+          b.innerHTML = show ? SVG_EYE_OPEN : SVG_EYE_SLASH;
         };
       });
       $('vyRecSave').onclick = async () => {
@@ -730,7 +809,7 @@
         <div class="field" style="margin-bottom:12px">
           <div style="position:relative">
             <input id="vyAcctPwdInput" type="password" autocomplete="current-password" placeholder="${esc(T('pwdEnter'))}" required style="width:100%;padding:12px;padding-inline-end:44px;border:1px solid var(--line,#ccc);border-radius:12px;background:var(--surface2,#fff);color:inherit">
-            <button type="button" id="vyAcctPwdEye" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted)">👁</button>
+            <button type="button" id="vyAcctPwdEye" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center">${SVG_EYE_SLASH}</button>
           </div>
         </div>
         <button id="vyAcctPwdSubmit" class="btn" style="width:100%">${esc(T('pwdLogin'))}</button>
@@ -746,7 +825,7 @@
       const inp = $('vyAcctPwdInput');
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
-      $('vyAcctPwdEye').textContent = show ? '🙈' : '👁';
+      $('vyAcctPwdEye').innerHTML = show ? SVG_EYE_OPEN : SVG_EYE_SLASH;
     };
     setTimeout(() => $('vyAcctPwdInput')?.focus(), 50);
 
