@@ -420,6 +420,11 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
     const m = document.createElement('div'); m.id = 'vyOfficialSignup';
     m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:99998;padding:16px';
     document.body.appendChild(m);
+    try {
+      if (!window.__vyFromBack && (!history.state || history.state.vyModal !== 'signup')) {
+        history.pushState({ vyModal: 'signup' }, '', '#signup');
+      }
+    } catch {}
 
     function renderStep() {
       let body = '';
@@ -540,7 +545,15 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
             if (!ok) throw new Error(d.msg || d.error_description || aT('checkEmail'));
           } else {
             let created = null;
-            for (const cand of cands) {
+            let slotCands = cands;
+            try {
+              const slotRes = await post('/rest/v1/rpc/vybora_check_email_slots', { p_email: base });
+              if (slotRes.ok && slotRes.d) {
+                if (slotRes.d.can_create === false) { slotCands = []; }
+                else if (slotRes.d.next_auth_email) { slotCands = [slotRes.d.next_auth_email]; }
+              }
+            } catch {}
+            for (const cand of slotCands) {
               const { ok, d } = await post('/auth/v1/signup', {
                 email: cand, password: 'Vy#' + Math.random().toString(36).slice(2, 10) + '9A!',
                 data: { full_name: fullName, first_name: state.first, last_name: state.last, birth_date: state.dob, gender: state.gender, base_email: base }
@@ -628,6 +641,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
         }
       };
     }
+    window.vyOpenOfficialSignupModal = openOfficialSignupModal;
     renderStep();
   }
   window.vyOpenOfficialSignupModal = openOfficialSignupModal;
@@ -706,7 +720,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
   <div style="display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted" data-i18n="language">Language</span><select id="languageSelect" style="max-width:170px;padding:7px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text)"></select><button type="button" class="btn ghost" id="openLangSelectorBtn" style="padding:6px 10px;font-size:12px" title="Language">🌐</button></div>
   <h1 data-i18n="welcome">Welcome to VYBORA</h1><p class="muted small" style="text-align:center" data-i18n="authIntro">Connect, share and discover.</p>
   <div class="auth-tabs"><button id="loginTab" class="active" data-i18n="login">Log in</button><button id="signupTab" data-i18n="signup">Create account</button></div>
-  <form id="loginForm"><div class="field"><label data-i18n="email">Email</label><input id="loginEmail" type="email" autocomplete="username" required></div><div class="field"><label data-i18n="password">Password</label><div class="password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" required><button class="eye" type="button" data-toggle="loginPassword" aria-label="Show password"></button></div></div><button class="btn" style="width:100%" data-i18n="login">Log in</button><div class="field"><button class="tool" type="button" id="forgotBtn" data-i18n="forgot">Forgot password?</button></div></form>
+  <form id="loginForm"><div class="field"><label data-i18n="email">Email</label><input id="loginEmail" type="text" autocomplete="username" required></div><div class="field"><label data-i18n="password">Password</label><div class="password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" required><button class="eye" type="button" data-toggle="loginPassword" aria-label="Show password"></button></div></div><button class="btn" style="width:100%" data-i18n="login">Log in</button><div class="field"><button class="tool" type="button" id="forgotBtn" data-i18n="forgot">Forgot password?</button></div></form>
   <form id="signupForm" class="hidden">
    <div class="field"><label data-i18n="firstName">First name</label><input id="firstName" required></div>
    <div class="field"><label data-i18n="lastName">Last name</label><input id="lastName" required></div>
@@ -1165,16 +1179,26 @@ $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDe
 
 $('loginTab').onclick=()=>showAuth('login');$('signupTab').onclick=()=>showAuth('signup');
 $('loginForm').onsubmit=async e=>{e.preventDefault();
-  const pw=$('loginPassword').value, email=$('loginEmail').value.trim().toLowerCase();
-  // Transparently try the +acc2 / +acc3 aliases so any of the 3 accounts that
-  // share one base email can log in with the clean address + its password.
+  const pw=$('loginPassword').value, rawId=$('loginEmail').value.trim(), email=rawId.toLowerCase();
   const at=email.indexOf('@');
-  const cands=(at<0||email.includes('+'))?[email]:[email,email.slice(0,at)+'+acc2'+email.slice(at),email.slice(0,at)+'+acc3'+email.slice(at)];
-  try{let d=null,lastErr=null;
-    for(const c of cands){try{d=await auth('token?grant_type=password',{email:c,password:pw});break}catch(err){lastErr=err}}
+  let cands=(at<0||email.includes('+'))?[email]:[email,email.slice(0,at)+'+acc2'+email.slice(at),email.slice(0,at)+'+acc3'+email.slice(at)];
+  try{
+    try{
+      const r=await api('/rest/v1/rpc/vybora_resolve_login_candidates',{method:'POST',body:JSON.stringify({p_identifier:rawId})});
+      if(Array.isArray(r)&&r.length){const resolved=r.map(x=>x.auth_email).filter(Boolean);if(resolved.length)cands=resolved;}
+    }catch{}
+    let d=null,lastErr=null;
+    for(const c of cands){if(!c||!c.includes('@'))continue;try{d=await auth('token?grant_type=password',{email:c,password:pw});break}catch(err){lastErr=err}}
     if(!d)throw lastErr||new Error('Login failed');
-    saveSession(d);await enterApp(d);toast(tr('welcomeBack'))}catch(err){toast(err.message)}};
-$('signupForm').onsubmit=async e=>{e.preventDefault();if($('signupPassword').value!==$('confirmPassword').value)return toast(tr('passMismatch'));let email=$('signupEmail').value.trim(),full_name=$('firstName').value.trim()+' '+$('lastName').value.trim();try{let d=await auth('signup',{email,password:$('signupPassword').value,data:{full_name,first_name:$('firstName').value.trim(),last_name:$('lastName').value.trim(),birth_date:$('birthDate').value,gender:$('gender').value}});state.pendingEmail=email;if(d.access_token){saveSession(d);await enterApp(d);return}showAuth('verify');toast(tr('checkEmailCode'))}catch(err){toast(err.message)}};
+    const savedList=(()=>{try{return JSON.parse(localStorage.getItem('vybora_saved_accounts')||'[]')}catch{return []}})();
+    const alreadySaved=savedList.some(a=>String(a.id||'')===String(d.user?.id||'')&&!a.disabled&&a.refresh_token);
+    if(!alreadySaved&&window.VYBORA_AUTH_RECOVERY?.askSaveLogin){
+      window.VYBORA_AUTH_RECOVERY.askSaveLogin(d);
+    }else{
+      saveSession(d);await enterApp(d);toast(tr('welcomeBack'));
+    }
+  }catch(err){toast(err.message)}};
+$('signupForm').onsubmit=async e=>{e.preventDefault();if($('signupPassword').value!==$('confirmPassword').value)return toast(tr('passMismatch'));let base=$('signupEmail').value.trim().toLowerCase(),full_name=$('firstName').value.trim()+' '+$('lastName').value.trim();const at=base.indexOf('@'),local=at>0?base.slice(0,at):base,domain=at>0?base.slice(at):'';let cands=at>0&&!local.includes('+')?[base,local+'+acc2'+domain,local+'+acc3'+domain]:[base];try{try{const slot=await api('/rest/v1/rpc/vybora_check_email_slots',{method:'POST',body:JSON.stringify({p_email:base})});if(slot&&slot.can_create===false)throw new Error('Maximum of 3 accounts per email reached.');if(slot&&slot.next_auth_email)cands=[slot.next_auth_email];}catch(se){if(String(se.message||'').includes('Maximum'))throw se;}let d=null,usedEmail=null;for(const cand of cands){try{const res=await auth('signup',{email:cand,password:$('signupPassword').value,data:{full_name,first_name:$('firstName').value.trim(),last_name:$('lastName').value.trim(),birth_date:$('birthDate').value,gender:$('gender').value,base_email:base}});const fake=res&&Array.isArray(res.identities)&&res.identities.length===0;if(!fake){d=res;usedEmail=cand;break}}catch{}}if(!d)throw new Error('Maximum of 3 accounts per email reached.');state.pendingEmail=usedEmail||base;if(d.access_token){saveSession(d);await enterApp(d);return}showAuth('verify');toast(tr('checkEmailCode'))}catch(err){toast(err.message)}};
 $('verifyForm').onsubmit=async e=>{e.preventDefault();try{let d=await auth('verify',{email:state.pendingEmail||$('signupEmail').value.trim(),token:$('verifyCode').value.trim(),type:'signup'});saveSession(d);await enterApp(d)}catch(err){toast(err.message)}};
 $('forgotBtn').onclick=async()=>{let email=$('loginEmail').value.trim();if(!email)return toast(tr('enterEmailFirst'));try{await auth('recover',{email});toast(tr('resetEmailSent'))}catch(e){toast(e.message)}};
 document.querySelectorAll('[data-toggle]').forEach(b=>{let eyeOpen='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',eyeClosed='<svg viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-4 4.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 3-.5"/></svg>';b.innerHTML=eyeOpen;b.onclick=()=>{let i=$(b.dataset.toggle);i.type=i.type==='password'?'text':'password';b.innerHTML=i.type==='password'?eyeOpen:eyeClosed}});
@@ -1929,14 +1953,7 @@ enterApp=async function(d){
 };
 const vyBaseShowAuth=showAuth;
 function vyRenderQuickLogin(){
- const saved=(()=>{try{return JSON.parse(localStorage.getItem('vybora_quick_login')||'null')}catch{return null}})();
- const card=document.querySelector('#authView .auth-card');
- if(!card||!saved?.refresh_token||localStorage.getItem('vy_quick_login_consent')!=='yes')return;
- if($('vyQuickLoginBtn'))return;
- const b=document.createElement('button');b.id='vyQuickLoginBtn';b.className='btn secondary';b.style.cssText='width:100%;margin-top:10px';
- b.textContent=tExtra('oneTapLogin')+(saved.email?' · '+saved.email:'');
- b.onclick=async()=>{b.disabled=true;try{const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:saved.refresh_token})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw new Error(d.msg||d.message||tExtra('savedLoginExpired'));await enterApp(d)}catch(e){toast(e.message);localStorage.removeItem('vybora_quick_login');localStorage.removeItem('vy_quick_login_consent')}finally{b.disabled=false}};
- card.append(b);
+ if(window.VYBORA_AUTH_RECOVERY?.renderSavedAccounts){window.VYBORA_AUTH_RECOVERY.renderSavedAccounts();return;}
 }
 showAuth=function(){vyBaseShowAuth();vyRenderQuickLogin()};
 // Preserve and invoke the original application initializer before adding quick-login UI.

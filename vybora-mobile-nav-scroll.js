@@ -112,8 +112,20 @@
   /* 2. Android hardware Back button + internal navigation history      */
   /* ------------------------------------------------------------------ */
   let vyFromBack = false;
+  window.__vyFromBack = false;
   let exitTimer = null;
+  const navStack = ['home'];
 
+  const isAuthVisible = () => {
+    const av = $('authView');
+    return !!(av && !av.classList.contains('hidden'));
+  };
+  const isLangVisible = () => {
+    const lv = $('langSelectView');
+    return !!(lv && !lv.classList.contains('hidden'));
+  };
+  const isRecoveryOpen = () => !!$('vyRecoveryBox');
+  const isOfficialSignupOpen = () => !!$('vyOfficialSignup');
   const isModalOpen = () => {
     const mr = $('modalRoot');
     return !!(mr && mr.children.length);
@@ -130,13 +142,32 @@
 
   function pushHistory(page, sub) {
     const cur = history.state || {};
-    if (cur.vyPage === page && cur.vySub === (sub || null)) return; // no duplicates
+    if (cur.vyPage === page && cur.vySub === (sub || null)) return;
     history.pushState({ vyPage: page, vySub: sub || null }, '', '#' + (sub ? page + '/' + sub : page));
   }
 
+  function pushGuardIfNeeded() {
+    if (vyFromBack) return;
+    const st = history.state || {};
+    if (!st.vyGuard && !st.vyModal && !st.vyPage) {
+      history.pushState({ vyGuard: true, vyPage: (BR && BR.state && BR.state.page) || 'home' }, '', '#home');
+    }
+  }
+
+  function pushModalState(tag) {
+    if (vyFromBack) return;
+    const st = history.state || {};
+    if (st.vyModal === tag) return;
+    history.pushState({ vyModal: tag }, '', '#' + tag);
+  }
+
   function restoreState() {
-    // After handling a back action (modal/chat close), push a fresh history
-    // entry so the next Back press navigates the page instead of exiting.
+    if (isAuthVisible()) {
+      const which = !$('verifyForm')?.classList.contains('hidden') ? 'verify'
+        : (!$('signupForm')?.classList.contains('hidden') ? 'signup' : 'login');
+      history.pushState({ vyAuth: which }, '', '#auth-' + which);
+      return;
+    }
     const page = (BR && BR.state && BR.state.page) || 'home';
     history.pushState({ vyPage: page }, '', '#' + page);
   }
@@ -154,87 +185,156 @@
 
   function handleBack() {
     vyFromBack = true;
+    window.__vyFromBack = true;
     try {
-    // (1) Close the topmost modal first.
-    if (isModalOpen()) {
-      try { (window.closeModal || BR.closeModal)(); } catch { /* noop */ }
-      restoreState();
-      return;
-    }
-    // (2) Close any media / image viewer.
-    if (isLightboxOpen()) {
-      const lb = document.querySelector('.modal-back') || document.querySelector('.vy-lightbox');
-      if (lb) lb.remove();
-      restoreState();
-      return;
-    }
-    // (3) Chat open -> return to the conversation list.
-    if (isChatOpen()) {
-      try { window.VYBORA_CHAT_UI?.closeActiveChat?.(); } catch { /* noop */ }
-      restoreState();
-      return;
-    }
-    // (4) Settings sub-page -> go to its parent.
-    if (BR.state.page === 'settings' && settingsSubpage() !== 'root') {
-      const sp = $('settingsPage');
-      const sub = sp.dataset.subpage;
-      const parent = ['personal', 'password', 'privacy', 'account'].includes(sub) ? 'private' : 'root';
-      sp.dataset.subpage = parent;
-      try { (window.vySettingsUI || BR.vySettingsUI)?.(); } catch { /* noop */ }
-      restoreState();
-      return;
-    }
-    // (5) On the home page with no internal target: confirm exit (double-tap).
-    const st = history.state || {};
-    if (BR.state.page === 'home' && (!st.vyPage || st.vyPage === 'home')) {
+      // (0a) Close recovery / saved-account password / switcher overlay first (or step back inside it).
+      if (isRecoveryOpen()) {
+        const ov = $('vyRecoveryBox');
+        if (ov && typeof ov._vyBack === 'function') ov._vyBack();
+        else if (ov) ov.remove();
+        if (isRecoveryOpen()) pushModalState('recovery');
+        return;
+      }
+      // (0b) Close official multi-step signup modal if open.
+      if (isOfficialSignupOpen()) {
+        const su = $('vyOfficialSignup');
+        const backBtn = su && su.querySelector('#suBack');
+        if (backBtn) backBtn.click();
+        else if (su) su.remove();
+        if (isOfficialSignupOpen()) pushModalState('signup');
+        return;
+      }
+      // (1) Close the topmost modal first.
+      if (isModalOpen()) {
+        try { (window.closeModal || BR.closeModal)(); } catch { /* noop */ }
+        if (isModalOpen()) pushModalState('modal');
+        return;
+      }
+      // (2) Close any media / image viewer.
+      if (isLightboxOpen()) {
+        const lb = document.querySelector('.modal-back') || document.querySelector('.vy-lightbox');
+        if (lb) lb.remove();
+        restoreState();
+        return;
+      }
+      // (2b) Handle authentication screens (nested auth tabs vs root login screen).
+      if (isLangVisible()) {
+        restoreState();
+        return;
+      }
+      if (isAuthVisible()) {
+        if ($('verifyForm') && !$('verifyForm').classList.contains('hidden')) {
+          try { BR.showAuth('signup'); } catch { /* noop */ }
+          restoreState();
+          return;
+        }
+        if ($('signupForm') && !$('signupForm').classList.contains('hidden')) {
+          try { BR.showAuth('login'); } catch { /* noop */ }
+          restoreState();
+          return;
+        }
+        // Root login entry point: never exit immediately on first Back press.
+        if (exitTimer) {
+          exitTimer = null;
+          try { window.close(); } catch { /* noop */ }
+          return;
+        }
+        exitTimer = setTimeout(() => { exitTimer = null; }, 2200);
+        restoreState();
+        return;
+      }
+      // (3) Chat open -> return to the conversation list.
+      if (isChatOpen()) {
+        try { window.VYBORA_CHAT_UI?.closeActiveChat?.(); } catch { /* noop */ }
+        restoreState();
+        return;
+      }
+      // (4) Settings sub-page -> go to its parent.
+      if (BR.state.page === 'settings' && settingsSubpage() !== 'root') {
+        const sp = $('settingsPage');
+        const sub = sp.dataset.subpage;
+        const parent = ['personal', 'password', 'privacy', 'account'].includes(sub) ? 'private' : 'root';
+        sp.dataset.subpage = parent;
+        try { (window.vySettingsUI || BR.vySettingsUI)?.(); } catch { /* noop */ }
+        restoreState();
+        return;
+      }
+      // (5) Normal in-app back navigation via navStack.
+      if (navStack.length > 1) {
+        navStack.pop();
+        const prev = navStack[navStack.length - 1] || 'home';
+        if (prev !== BR.state.page) {
+          try { BR.navigate(prev); } catch { /* noop */ }
+          return;
+        }
+      }
+      if (BR.state.page && BR.state.page !== 'home') {
+        try { BR.navigate('home'); } catch { /* noop */ }
+        return;
+      }
+      // (6) On the main home page with no internal target: confirm exit (double-tap).
       if (exitTimer) {
         exitTimer = null;
-        // Let the host (browser / TWA) exit naturally; we cannot force-close.
         try { window.close(); } catch { /* noop */ }
         return;
       }
       BR.toast?.(exitMessage());
       exitTimer = setTimeout(() => { exitTimer = null; }, 2200);
-      // Push a sentinel so the next Back can exit the app.
       history.pushState({ vyPage: 'home', vyExit: true }, '', '#home');
-      return;
-    }
-    // (6) Normal in-app back navigation.
-    const target = st.vyPage || 'home';
-    try {
-      BR.navigate(target);
-    } catch { /* noop */ }
     } finally {
-      setTimeout(() => { vyFromBack = false; }, 60);
+      setTimeout(() => { vyFromBack = false; window.__vyFromBack = false; }, 60);
     }
   }
 
   function wireBackNavigation() {
-    // Seed the initial history entry.
     if (!history.state) {
-      history.replaceState({ vyPage: 'home' }, '', '#home');
+      history.replaceState({ vyRoot: true, vyPage: 'home' }, '', '#home');
     }
+
+    // Ensure a navigable guard entry is pushed on the first user gesture
+    // so Chromium's History Manipulation Intervention never skips it.
+    const armGuard = () => pushGuardIfNeeded();
+    document.addEventListener('pointerdown', armGuard, { passive: true, capture: true });
+    document.addEventListener('keydown', armGuard, { passive: true, capture: true });
+
+    // Push a history entry whenever a modal/overlay (#vyRecoveryBox, #vyOfficialSignup, #modalRoot) opens.
+    try {
+      const mo = new MutationObserver(() => {
+        if (vyFromBack) return;
+        if (isRecoveryOpen()) pushModalState('recovery');
+        else if (isOfficialSignupOpen()) pushModalState('signup');
+        else if (isModalOpen()) pushModalState('modal');
+      });
+      mo.observe(document.body, { childList: true });
+      const mr = $('modalRoot');
+      if (mr) mo.observe(mr, { childList: true });
+    } catch { /* noop */ }
 
     window.addEventListener('popstate', () => {
       handleBack();
     });
 
-    // Wrap bridge.navigate so every in-app navigation pushes a history entry.
     if (!BR._navBackWrapped) {
       const base = BR.navigate;
       BR.navigate = function (page) {
-        if (!vyFromBack) {
+        if (!vyFromBack && page) {
+          if (navStack[navStack.length - 1] !== page) navStack.push(page);
           const sub = (page === 'settings') ? settingsSubpage() : null;
           pushHistory(page, sub);
         }
         return base.apply(this, arguments);
       };
+      const baseAuth = BR.showAuth;
+      if (typeof baseAuth === 'function') {
+        BR.showAuth = function (which) {
+          if (!vyFromBack && which) {
+            history.pushState({ vyAuth: which }, '', '#auth-' + which);
+          }
+          return baseAuth.apply(this, arguments);
+        };
+      }
       BR._navBackWrapped = true;
     }
-    // Note: we intentionally do NOT push history when a modal opens. Instead,
-    // the popstate handler closes an open modal and re-pushes a page entry,
-    // so the next Back press navigates the underlying page. This avoids the
-    // duplicate-pop / navigation-loop problems of push-on-modal-open.
   }
 
   /* ------------------------------------------------------------------ */
