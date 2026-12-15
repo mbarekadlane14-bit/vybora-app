@@ -125,6 +125,9 @@
       html, body {
         overscroll-behavior-y: contain !important;
       }
+      .vy-pull-ind {
+        z-index: 2147483000 !important;
+      }
       @media (max-width: 560px) {
         #chatView .chat-compose { gap: 5px !important; padding-inline: 6px !important; }
         #chatView .chat-compose .iconbtn { width: 36px !important; height: 36px !important; border-radius: 11px !important; }

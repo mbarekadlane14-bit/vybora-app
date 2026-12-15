@@ -402,8 +402,7 @@
       dist = Math.min(dy * 0.5, 90);
       const el = ind();
       if (el) { el.classList.add('show'); el.classList.toggle('ready', dist >= 55); }
-      if (e.cancelable && dy > 28) e.preventDefault();
-    }, { passive: false });
+    }, { passive: true });
 
     document.addEventListener('touchend', () => {
       if (!active) { reset(); return; }
