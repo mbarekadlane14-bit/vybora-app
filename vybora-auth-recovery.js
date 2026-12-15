@@ -28,9 +28,10 @@
       s5Note: 'نعم = تبقى مسجّلاً الدخول لاحقاً · لا = جلسة لهذا الوقت فقط.', yes: 'نعم، احفظني', no: 'لا، هذه المرة فقط',
       back: 'رجوع', cancel: 'إلغاء', saving: 'جارٍ الحفظ…', verifying: 'جارٍ التحقق…', sending: 'جارٍ الإرسال…',
       errId: 'يرجى إدخال بريد إلكتروني أو اسم مستخدم صحيح', errCode: '❌ الرمز غير صحيح أو منتهي الصلاحية.',
-      errPassLen: 'يجب أن تكون كلمة المرور 8 أحرف على الأقل', errPassMatch: 'كلمتا المرور غير متطابقتين',
+      errPassLen: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل', errPassMatch: 'كلمتا المرور غير متطابقتين',
       errNet: '⚠️ تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مجدداً.', okSent: '✅ تم إرسال رمز/رابط التحقق إلى بريدك.',
       okResent: '✅ تم إرسال رمز جديد.', okSaved: '✅ تم تحديث كلمة المرور. تم تسجيل دخولك.',
+      okSavedAuto: '✅ تم تحديث كلمة المرور بنجاح! جاري الدخول إلى حسابك...',
       noAcctFound: 'لم يتم العثور على حساب مطابق. تأكد من البريد الإلكتروني أو اسم المستخدم.',
       noEmailAcctBanner: 'هذا البريد الإلكتروني غير مرتبط بأي حساب في VYBORA.',
       createWithEmail: 'إنشاء حساب بهذا البريد',
@@ -75,6 +76,7 @@
       errPassLen: 'Password must be at least 8 characters', errPassMatch: 'Passwords do not match',
       errNet: '⚠️ Unable to reach the server. Check your connection and try again.', okSent: '✅ Verification code / recovery email sent.',
       okResent: '✅ A new code has been sent.', okSaved: '✅ Password updated. You are signed in.',
+      okSavedAuto: '✅ Password updated successfully! Signing you into your account...',
       noAcctFound: 'No matching account found. Check your email or username.',
       noEmailAcctBanner: 'This email address is not associated with any VYBORA account.',
       createWithEmail: 'Create an account with this email',
@@ -119,6 +121,7 @@
       errPassLen: 'Le mot de passe doit contenir au moins 8 caractères', errPassMatch: 'Les mots de passe ne correspondent pas',
       errNet: '⚠️ Serveur injoignable. Vérifiez votre connexion.', okSent: '✅ Code de vérification envoyé.',
       okResent: '✅ Un nouveau code a été envoyé.', okSaved: '✅ Mot de passe mis à jour. Vous êtes connecté.',
+      okSavedAuto: '✅ Mot de passe mis à jour avec succès ! Connexion en cours...',
       noAcctFound: 'Aucun compte correspondant trouvé.',
       noEmailAcctBanner: "Cette adresse e-mail n'est associée à aucun compte VYBORA.",
       createWithEmail: 'Créer un compte avec cet e-mail',
@@ -163,6 +166,7 @@
       errPassLen: 'Şifre en az 8 karakter olmalıdır', errPassMatch: 'Şifreler eşleşmiyor',
       errNet: '⚠️ Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.', okSent: '✅ Doğrulama kodu gönderildi.',
       okResent: '✅ Yeni bir kod gönderildi.', okSaved: '✅ Şifre güncellendi. Giriş yapıldı.',
+      okSavedAuto: '✅ Şifre başarıyla güncellendi! Hesabınıza giriş yapılıyor...',
       noAcctFound: 'Eşleşen hesap bulunamadı.',
       noEmailAcctBanner: 'Bu e-posta adresi hiçbir VYBORA hesabıyla ilişkili değil.',
       createWithEmail: 'Bu e-postayla hesap oluştur',
@@ -522,6 +526,7 @@
         </div>
         <p class="small" style="color:var(--muted);margin:0 0 10px">${esc(T('s3Prompt'))}</p>
         <input id="vyRecOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••" dir="ltr" style="width:100%;padding:12px;font-size:22px;letter-spacing:6px;text-align:center;border:2px solid var(--accent,#7257e8);border-radius:12px;background:var(--surface2,#fff);color:inherit;margin-bottom:12px">
+        <div id="vyRecS3Msg" style="display:none;margin-bottom:12px"></div>
         <button id="vyRecConfirm" class="btn" style="width:100%">${esc(T('confirm'))}</button>
         <button id="vyRecResend" type="button" style="width:100%;margin-top:10px;background:none;border:0;color:var(--accent,#7257e8);font-size:13px;cursor:pointer">${esc(T('resend'))}</button>
         <button id="vyRecBack1" type="button" style="width:100%;margin-top:6px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer">${esc(T('back'))}</button>`, () => step2());
@@ -529,9 +534,21 @@
       $('vyRecOtp').focus();
       $('vyRecBack1').onclick = () => step2();
 
+      const showStep3Msg = (type, msg) => {
+        const box = $('vyRecS3Msg');
+        if (!box) return;
+        if (!msg) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const isOk = type === 'success';
+        box.style.display = 'block';
+        box.innerHTML = `<div role="${isOk ? 'status' : 'alert'}" style="background:${isOk ? 'rgba(16,185,129,.14)' : 'rgba(239,68,68,.12)'};border:1px solid ${isOk ? 'rgba(16,185,129,.5)' : 'rgba(239,68,68,.45)'};color:${isOk ? '#10b981' : 'var(--text,#111)'};border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.45">${esc(msg)}</div>`;
+      };
+
+      $('vyRecOtp')?.addEventListener('input', () => showStep3Msg(null, ''));
+
       $('vyRecConfirm').onclick = async () => {
+        showStep3Msg(null, '');
         const token = ($('vyRecOtp').value || '').replace(/\s+/g, '').trim();
-        if (!/^\d{6,8}$/.test(token)) { toast(T('errCode')); return; }
+        if (!/^\d{6,8}$/.test(token)) { showStep3Msg('error', T('errCode')); return; }
         const btn = $('vyRecConfirm'); btn.disabled = true; const base = btn.textContent; btn.textContent = T('verifying');
         try {
           const d = await rawAuth('verify', { type: 'recovery', email, token });
@@ -539,7 +556,7 @@
           session = d;
           step4();
         } catch (e) {
-          toast(String(e.message || e) || T('errCode'));
+          showStep3Msg('error', String(e.message || e) || T('errCode'));
         } finally {
           if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = base; }
         }
@@ -548,17 +565,18 @@
       $('vyRecResend').onclick = async () => {
         const btn = $('vyRecResend');
         if (btn._vyTimer) return;
+        showStep3Msg(null, '');
         btn.disabled = true; const base = btn.textContent; btn.textContent = T('sending');
         try {
           const redir = redirectUrl();
           const qs = redir ? `?redirect_to=${encodeURIComponent(redir)}` : '';
           await rawAuth('recover' + qs, { email });
           btn.textContent = base;
-          toast(T('okResent'));
+          showStep3Msg('success', T('okResent'));
           startCountdown(btn, 60);
         } catch (e) {
           btn.textContent = base; btn.disabled = false;
-          toast(String(e.message || e));
+          showStep3Msg('error', String(e.message || e));
         }
       };
     }
@@ -578,8 +596,23 @@
           <input id="vyRecP2" type="password" autocomplete="new-password" placeholder="${esc(T('confirmPass'))}" style="width:100%;padding:12px;padding-inline-end:44px;border:1px solid var(--line,#ccc);border-radius:12px;background:var(--surface2,#fff);color:inherit">
           <button type="button" class="vy-rec-eye" data-for="vyRecP2" aria-label="Show password" style="position:absolute;top:0;inset-inline-end:0;height:100%;width:42px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center">${SVG_EYE_SLASH}</button>
         </div></div>
+        <div id="vyRecP4Msg" style="display:none;margin-bottom:12px"></div>
         <button id="vyRecSave" class="btn" style="width:100%">${esc(T('savePass'))}</button>`);
       $('vyRecClose').onclick = close;
+
+      const showStep4Msg = (type, msg) => {
+        const box = $('vyRecP4Msg');
+        if (!box) return;
+        if (!msg) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const isOk = type === 'success';
+        box.style.display = 'block';
+        box.innerHTML = `<div role="${isOk ? 'status' : 'alert'}" style="background:${isOk ? 'rgba(16,185,129,.14)' : 'rgba(239,68,68,.12)'};border:1px solid ${isOk ? 'rgba(16,185,129,.5)' : 'rgba(239,68,68,.45)'};color:${isOk ? '#10b981' : 'var(--text,#111)'};border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:600;line-height:1.45">${esc(msg)}</div>`;
+      };
+
+      ['vyRecP1', 'vyRecP2'].forEach(id => {
+        $(id)?.addEventListener('input', () => showStep4Msg(null, ''));
+      });
+
       document.querySelectorAll('#vyRecoveryBox .vy-rec-eye').forEach(b => {
         b.onclick = () => {
           const inp = $(b.dataset.for); if (!inp) return;
@@ -589,9 +622,10 @@
         };
       });
       $('vyRecSave').onclick = async () => {
+        showStep4Msg(null, '');
         const p1 = $('vyRecP1').value, p2 = $('vyRecP2').value;
-        if (p1.length < 8) { toast(T('errPassLen')); return; }
-        if (p1 !== p2) { toast(T('errPassMatch')); return; }
+        if (p1.length < 8) { showStep4Msg('error', T('errPassLen')); return; }
+        if (p1 !== p2) { showStep4Msg('error', T('errPassMatch')); return; }
         const btn = $('vyRecSave'); btn.disabled = true; const base = btn.textContent; btn.textContent = T('saving');
         try {
           const res = await fetch(BR.supabaseUrl + '/auth/v1/user', {
@@ -601,11 +635,26 @@
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(d.msg || d.message || d.error_description || `HTTP ${res.status}`);
-          toast(T('okSaved'));
-          step5();
+          if (d && d.id) session.user = d;
+          showStep4Msg('success', T('okSavedAuto'));
+          setTimeout(async () => {
+            close();
+            try {
+              if (window.location.hash === '#recovery') {
+                history.replaceState(history.state || {}, '', window.location.pathname + window.location.search);
+              }
+            } catch {}
+            if (session && session.access_token) {
+              try {
+                await enter(session);
+                return;
+              } catch {}
+            }
+            if (typeof BR?.showAuth === 'function') BR.showAuth('login');
+            if ($('loginEmail') && email) $('loginEmail').value = baseOf(email);
+          }, 1000);
         } catch (e) {
-          toast(String(e.message || e));
-        } finally {
+          showStep4Msg('error', String(e.message || e));
           if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = base; }
         }
       };

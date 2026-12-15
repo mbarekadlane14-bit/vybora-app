@@ -30,7 +30,7 @@
         height: auto !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-y !important;
-        overscroll-behavior-y: auto !important;
+        overscroll-behavior-y: contain !important;
       }
       #appView {
         min-height: 100% !important;
@@ -233,13 +233,14 @@
           restoreState();
           return;
         }
-        // Root login entry point: never exit immediately on first Back press.
+        // Root login entry point: show double-tap exit prompt and only exit on second press within 2s.
         if (exitTimer) {
           exitTimer = null;
           try { window.close(); } catch { /* noop */ }
           return;
         }
-        exitTimer = setTimeout(() => { exitTimer = null; }, 2200);
+        BR.toast?.(exitMessage());
+        exitTimer = setTimeout(() => { exitTimer = null; }, 2000);
         restoreState();
         return;
       }
@@ -279,7 +280,7 @@
         return;
       }
       BR.toast?.(exitMessage());
-      exitTimer = setTimeout(() => { exitTimer = null; }, 2200);
+      exitTimer = setTimeout(() => { exitTimer = null; }, 2000);
       history.pushState({ vyPage: 'home', vyExit: true }, '', '#home');
     } finally {
       setTimeout(() => { vyFromBack = false; window.__vyFromBack = false; }, 60);

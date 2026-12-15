@@ -118,6 +118,13 @@
       #chatView .chat-compose .vy-chat-extra .iconbtn {
         flex: 0 0 auto !important;
       }
+      /* Ensure global toasts/alerts always render above all modals and overlays */
+      #toast, .toast {
+        z-index: 2147483647 !important;
+      }
+      html, body {
+        overscroll-behavior-y: contain !important;
+      }
       @media (max-width: 560px) {
         #chatView .chat-compose { gap: 5px !important; padding-inline: 6px !important; }
         #chatView .chat-compose .iconbtn { width: 36px !important; height: 36px !important; border-radius: 11px !important; }

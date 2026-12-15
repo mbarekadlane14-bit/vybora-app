@@ -884,12 +884,18 @@
   }
 
   if (sub === 'password') {
+      const forgotLabel = ({ ar: 'نسيت كلمة المرور؟', fr: 'Mot de passe oublié ?', tr: 'Şifremi unuttum?', en: 'Forgot password?' }[L()] || 'Forgot password?');
       body.innerHTML = `<div class="field"><div class="password-wrap"><input id="vyPrivCur" type="password" value="" autocomplete="new-password" placeholder="${esc(S('currentPassword'))}" readonly onfocus="this.removeAttribute('readonly')"><button type="button" class="eye vy-set-eye" data-for="vyPrivCur" aria-label="Show password"></button></div></div>
         <div class="field"><div class="password-wrap"><input id="vyPrivNew" type="password" value="" autocomplete="new-password" placeholder="${esc(S('newPassword'))}"><button type="button" class="eye vy-set-eye" data-for="vyPrivNew" aria-label="Show password"></button></div></div>
         <div class="field"><div class="password-wrap"><input id="vyPrivConfirm" type="password" value="" autocomplete="new-password" placeholder="${esc(S('confirmPassword'))}"><button type="button" class="eye vy-set-eye" data-for="vyPrivConfirm" aria-label="Show password"></button></div></div>
-        <button type="button" class="btn" id="vyPrivPass">${esc(S('changePassword'))}</button>`;
+        <button type="button" class="btn" id="vyPrivPass">${esc(S('changePassword'))}</button>
+        <div style="margin-top:10px;text-align:center"><button type="button" id="vyPrivForgotBtn" class="tool" style="display:inline-flex;margin:0 auto;color:var(--accent,#7257e8);font-size:13px">${esc(forgotLabel)}</button></div>`;
       bindPwdToggles(body);
       $('vyPrivPass').onclick = changePassword;
+      $('vyPrivForgotBtn').onclick = () => {
+        const pre = BR.state?.profile?.base_email || BR.state?.user?.email || '';
+        if (window.VYBORA_AUTH_RECOVERY?.open) window.VYBORA_AUTH_RECOVERY.open(pre);
+      };
       return;
     }
     if (sub === 'account') {
