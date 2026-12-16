@@ -777,6 +777,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-chat-ui.js"></script>
 <script src="./vybora-chat-details.js"></script>
 <script src="./vybora-message-interactions.js"></script>
+<script src="./vybora-chat-search.js"></script>
 <script src="./vybora-mobile-nav-scroll.js"></script>
 <script src="./camera-filters.js"></script>
 <script src="./wallpapers.js"></script>
@@ -2219,6 +2220,7 @@ if(window.VYBORA_CHAT_UI)window.VYBORA_CHAT_UI.install(bridge);
 if(window.VYBORA_CHAT_DETAILS)window.VYBORA_CHAT_DETAILS.install(bridge);
 if(window.VYBORA_CHAT)window.VYBORA_CHAT.install(bridge);
 if(window.VYBORA_MSG_INTERACTIONS)window.VYBORA_MSG_INTERACTIONS.install(bridge);
+if(window.VYBORA_CHAT_SEARCH)window.VYBORA_CHAT_SEARCH.install(bridge);
 if(window.VYBORA_MOBILE_NAV)window.VYBORA_MOBILE_NAV.install(bridge);
 if(window.VYBORA_LAYOUT)window.VYBORA_LAYOUT.applyFixes();
 document.addEventListener('DOMContentLoaded',()=>{setupPages();navBuild();if(state.user)addMascot();window.VYBORA_LAYOUT?.applyFixes()});

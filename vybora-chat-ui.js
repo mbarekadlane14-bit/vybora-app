@@ -792,8 +792,8 @@
         if (other) openUserProfile(other.user_id);
       }
     };
-    $('vyCallAudio').onclick = () => window.VYBORA_CHAT?.startCall?.('audio');
-    $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video');
+    $('vyCallAudio').onclick = () => window.VYBORA_CHAT?.startCall?.('audio', state.convId);
+    $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video', state.convId);
     $('vyChatInfoBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.open(getDetailsContext());
 
     $('vyImgBtn').onclick = () => $('vyImgFile').click();
@@ -915,14 +915,23 @@
         }
         const restricted = isRestricted(c.id, myMem);
         const muted = isMuted(c.id, myMem);
+        const prefs = getConvPrefs(c.id);
+        const pinned = !!(myMem?.is_pinned || prefs.pinned);
+        const archived = !!(myMem?.is_archived || prefs.archived);
+        const hidden = !!(myMem?.is_hidden || prefs.hidden);
+        const unreadMarked = !!prefs.markedUnread;
         return {
           conv: c, mems, myMem, otherProf, group, title, avatar,
           online: !group && isOnline(otherProf),
           verified: !group && BR.vyIsVerifiedRow?.(otherProf),
           preview: restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || '')),
-          lastAt, unread, unreadCount, muted, restricted
+          lastAt, unread: unread || unreadMarked, unreadCount: unreadMarked && !unreadCount ? 1 : unreadCount,
+          muted, restricted, pinned, archived, hidden
         };
-      }).sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
+      }).filter(x => !x.hidden).sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return new Date(b.lastAt || 0) - new Date(a.lastAt || 0);
+      });
 
       renderChatList();
     } catch (e) {
@@ -934,9 +943,19 @@
     const box = $('chatList');
     if (!box) return;
     const q = state.chatSearch;
-    const list = q ? state.chats.filter(x => x.title.toLowerCase().includes(q) || x.preview.toLowerCase().includes(q)) : state.chats;
+    const filter = state.chatFilter || 'all';
+    let list = state.chats.filter(x => {
+      if (filter === 'archived') return x.archived;
+      if (x.archived) return false;
+      if (filter === 'unread') return x.unread;
+      if (filter === 'pinned') return x.pinned;
+      if (filter === 'groups') return x.group;
+      return true;
+    });
+    if (q) list = list.filter(x => x.title.toLowerCase().includes(q) || x.preview.toLowerCase().includes(q));
     if (!list.length) {
       box.innerHTML = `<div class="empty">${esc(T('noChats'))}</div>`;
+      if (typeof window.VYBORA_CHAT_SEARCH?.onListRendered === 'function') window.VYBORA_CHAT_SEARCH.onListRendered(box);
       return;
     }
     box.innerHTML = list.map(x => `
@@ -944,15 +963,17 @@
         ${avatarNode(x.avatar, x.title, x.online)}
         <div class="vy-ci-body">
           <div class="vy-ci-row1">
-            <span class="vy-ci-name">${esc(x.title)}${x.verified ? BR.vyBadgeHTML() : ''}</span>
+            <span class="vy-ci-name">${x.group ? '<span title="' + esc(T('groupChat')) + '" style="margin-inline-end:4px">👥</span>' : ''}${esc(x.title)}${x.verified ? BR.vyBadgeHTML() : ''}</span>
             <span class="vy-ci-time">${esc(fmtRelativeShort(x.lastAt))}</span>
           </div>
           <div class="vy-ci-row2">
             <span class="vy-ci-preview" dir="auto">${esc(x.preview || T('noMessages'))}</span>
             <span class="vy-ci-flags">
+              ${x.pinned ? '<span title="Pinned">📌</span>' : ''}
               ${x.muted ? '<span title="' + esc(T('muted')) + '">🔕</span>' : ''}
               ${x.restricted ? '<span title="' + esc(T('restricted')) + '">🛡️</span>' : ''}
               ${x.unread ? `<span class="vy-unread-badge" aria-label="unread">${x.unreadCount > 99 ? '99+' : (x.unreadCount || 1)}</span>` : ''}
+              <button type="button" class="vy-ci-more" data-cid-menu="${esc(x.conv.id)}" aria-label="More" style="border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;font-size:15px">⋮</button>
             </span>
           </div>
         </div>
@@ -960,11 +981,13 @@
     `).join('');
 
     box.querySelectorAll('.vy-chat-item').forEach(row => {
-      row.onclick = () => {
+      row.onclick = e => {
+        if (e.target.closest('.vy-ci-more')) return;
         const item = state.chats.find(x => x.conv.id === row.dataset.cid);
         openChat(row.dataset.cid, item ? item.title : '');
       };
     });
+    if (typeof window.VYBORA_CHAT_SEARCH?.onListRendered === 'function') window.VYBORA_CHAT_SEARCH.onListRendered(box);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2229,9 +2252,8 @@
       if (BR?.state?.page === 'messages') renderChatList();
     },
     hasDetailsOpen: () => !!window.VYBORA_CHAT_DETAILS?.isOpen?.(),
-    /* Additive extension surface for vybora-message-interactions.js.
-       Lets the message-interaction module reuse the existing render pipeline,
-       Supabase helpers and state without duplicating logic. */
+    getConvId: () => state.convId,
+    /* Additive extension surface for vybora-message-interactions.js & vybora-chat-search.js. */
     _ext: {
       state,
       api,
@@ -2240,7 +2262,9 @@
       T,
       curLang,
       me,
+      renderChatList,
       renderMessagesList,
+      loadOlderMessages,
       renderReplyBanner,
       msgPreviewText,
       displayNameFor,
