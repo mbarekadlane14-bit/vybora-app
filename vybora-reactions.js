@@ -5,13 +5,21 @@
   'use strict';
 
   const KEYS = ['like', 'love', 'haha', 'wow', 'sad', 'angry'];
+  const CRYSTAL_KEYS = ['crystal_heart', 'crystal_star', 'crystal_flame', 'crystal_crown', 'crystal_rose', 'crystal_diamond'];
+  const ALL_KEYS = [...KEYS, ...CRYSTAL_KEYS];
   const EMOJI_MAP = {
     like: '👍',
     love: '❤️',
     haha: '😂',
     wow: '😮',
     sad: '😢',
-    angry: '😡'
+    angry: '😡',
+    crystal_heart: '💜',
+    crystal_star: '🌟',
+    crystal_flame: '🔥',
+    crystal_crown: '👑',
+    crystal_rose: '🌹',
+    crystal_diamond: '💎'
   };
   const REVERSE_EMOJI = {
     '👍': 'like',
@@ -20,7 +28,13 @@
     '😂': 'haha',
     '😮': 'wow',
     '😢': 'sad',
-    '😡': 'angry'
+    '😡': 'angry',
+    '💜': 'crystal_heart',
+    '🌟': 'crystal_star',
+    '🔥': 'crystal_flame',
+    '👑': 'crystal_crown',
+    '🌹': 'crystal_rose',
+    '💎': 'crystal_diamond'
   };
 
   const CSS = `
@@ -183,7 +197,7 @@
 
   function normalizeKey(input) {
     const k = String(input || '').trim().toLowerCase();
-    if (KEYS.includes(k)) return k;
+    if (ALL_KEYS.includes(k)) return k;
     return REVERSE_EMOJI[String(input || '').trim()] || '';
   }
 
@@ -264,6 +278,49 @@
       </svg>`;
     }
 
+    if (k === 'crystal_heart') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0abfc"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#4338ca"/></linearGradient></defs>
+        <path d="M16 28 4.5 16.5 7 9l6-2.5L16 10l3-3.5L25 9l2.5 7.5z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16 10v18M7 9l9 7.5L25 9M4.5 16.5h23" stroke="rgba(255,255,255,.65)" stroke-width=".9" fill="none"/>
+      </svg>`;
+    }
+    if (k === 'crystal_star') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs>
+        <path d="M16 3l3.9 8.2 9 1.2-6.6 6.3 1.7 9-8-4.3-8 4.3 1.7-9-6.6-6.3 9-1.2z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16 3v14.2M3.1 12.4l12.9 4.8 12.9-4.8" stroke="rgba(255,255,255,.7)" stroke-width=".9" fill="none"/>
+      </svg>`;
+    }
+    if (k === 'crystal_flame') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="48%" stop-color="#a855f7"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs>
+        <path d="M17 3c1.5 5 6.5 7.8 6.5 14a7.5 7.5 0 1 1-15 0c0-3.8 2-6.8 4.2-9 0 2.6 1.5 4 2.8 4-.8-3.4.3-6.5 1.5-9z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M16 14c1.2 2 2.5 3.5 2.5 6a2.5 2.5 0 0 1-5 0c0-2 1.2-4 2.5-6z" fill="rgba(255,255,255,.75)"/>
+      </svg>`;
+    }
+    if (k === 'crystal_crown') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#818cf8"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs>
+        <path d="M4 23L6.5 9l5.8 6L16 7l3.7 8 5.8-6L28 23z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M5 25.5h22" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (k === 'crystal_rose') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="50%" stop-color="#e879f9"/><stop offset="100%" stop-color="#6d28d9"/></linearGradient></defs>
+        <path d="M16 4c4.5 0 7.5 3 7.5 7 0 4.5-3.5 7.8-7.5 8.5-4-.7-7.5-4-7.5-8.5 0-4 3-7 7.5-7z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2"/>
+        <path d="M16 19.5V28M16 24c-2.5 0-4.2-1.2-5-2.8M16 22.5c2.5 0 4.2-1.2 5-2.8" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      </svg>`;
+    }
+    if (k === 'crystal_diamond') {
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs><linearGradient id="${gid}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="48%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs>
+        <path d="M9 5h14l5.5 7.5L16 27.5 3.5 12.5z" fill="url(#${gid}a)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M3.5 12.5h25M9 5l3 7.5 4 15 4-15L23 5" stroke="rgba(255,255,255,.78)" stroke-width="1" fill="none"/>
+      </svg>`;
+    }
+
     // angry
     return `<svg viewBox="0 0 32 32" aria-hidden="true">
       <defs>
@@ -307,6 +364,8 @@
 
   window.VYBORA_REACTIONS = {
     KEYS,
+    CRYSTAL_KEYS,
+    ALL_KEYS,
     EMOJI_MAP,
     normalizeKey,
     renderIcon,

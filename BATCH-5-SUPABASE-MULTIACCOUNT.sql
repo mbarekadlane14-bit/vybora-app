@@ -1,21 +1,27 @@
 -- ============================================================================
--- VYBORA BATCH 5 — MULTI-ACCOUNT (UP TO 3 ACCOUNTS PER VERIFIED EMAIL),
--- PASSWORD RECOVERY LOOKUP, AND DEVICE SAVED-ACCOUNT METADATA MIGRATION
+-- VYBORA BATCH 5 — SECURE MULTI-ACCOUNT (UP TO 3 ACCOUNTS PER VERIFIED EMAIL),
+-- RATE-LIMITED RECOVERY LOOKUP, AND DEVICE SAVED-ACCOUNT METADATA MIGRATION
 -- ============================================================================
 -- Safe, additive, idempotent SQL migration for the existing Supabase project.
--- Do NOT reset or delete any existing tables, users, or application data.
--- Run this script in Supabase Dashboard -> SQL Editor.
+-- Security hardened:
+--   * No public/anon PII enumeration (user_id, email, username, avatar).
+--   * Never trusts raw_user_meta_data.base_email or client-supplied base_email.
+--   * Advisory transaction lock prevents concurrent signup slot-limit bypass.
+--   * Linked accounts require confirmed email ownership (email_confirmed_at).
+--   * Does NOT drop or overwrite existing tables, data, triggers, or RLS.
+-- Run in Supabase Dashboard -> SQL Editor.
 -- ============================================================================
 
 begin;
 
 -- ----------------------------------------------------------------------------
--- 1. Helper: Normalize base_email (strip +acc2 / +acc3 suffix, lowercase)
+-- 1. Helpers: Normalize base_email & Mask email (fixed search_path)
 -- ----------------------------------------------------------------------------
 create or replace function public.vy_normalize_base_email(p_email text)
 returns text
 language plpgsql
 immutable
+set search_path = public
 as $$
 declare
   v_clean text;
@@ -38,11 +44,11 @@ begin
 end;
 $$;
 
--- Helper: Mask email for privacy in UI (e.g. a***@gmail.com)
 create or replace function public.vy_mask_email(p_email text)
 returns text
 language plpgsql
 immutable
+set search_path = public
 as $$
 declare
   v_clean text := public.vy_normalize_base_email(p_email);
@@ -77,7 +83,6 @@ create index if not exists idx_profiles_base_email
 create index if not exists idx_profiles_username_ci
   on public.profiles (lower(username));
 
--- Enforce unique non-empty usernames when existing data has no duplicates.
 do $$
 begin
   if not exists (
@@ -115,7 +120,7 @@ create index if not exists idx_vy_email_accounts_auth_email
 
 alter table public.vy_email_accounts enable row level security;
 
--- Helper: returns the caller's base_email only when their email is confirmed.
+-- Helper: returns the caller's base_email ONLY when their email is confirmed.
 create or replace function public.vy_current_user_base_email()
 returns text
 language sql
@@ -127,6 +132,7 @@ as $$
     from public.vy_email_accounts ea
     join auth.users u on u.id = ea.user_id
    where ea.user_id = auth.uid()
+     and ea.is_verified = true
      and u.email_confirmed_at is not null
    limit 1;
 $$;
@@ -141,7 +147,10 @@ create policy "Users can view their own or linked email accounts"
   to authenticated
   using (
     auth.uid() = user_id
-    or lower(base_email) = lower(coalesce(public.vy_current_user_base_email(), ''))
+    or (
+      is_verified = true
+      and lower(base_email) = lower(coalesce(public.vy_current_user_base_email(), ''))
+    )
   );
 
 -- ----------------------------------------------------------------------------
@@ -172,7 +181,59 @@ create policy "Users manage their own saved device metadata"
   with check (auth.uid() = user_id);
 
 -- ----------------------------------------------------------------------------
--- 5. Backfill existing auth.users & profiles into vy_email_accounts
+-- 5. Rate-Limit Table for Auth/Recovery Lookups (RLS enabled, no direct access)
+-- ----------------------------------------------------------------------------
+create table if not exists public.vy_auth_rate_limits (
+  rate_key text primary key,
+  attempts integer not null default 1,
+  window_start timestamptz not null default now()
+);
+
+alter table public.vy_auth_rate_limits enable row level security;
+
+create or replace function public.vy_check_rate_limit(
+  p_key text,
+  p_max_attempts integer default 5,
+  p_window_seconds integer default 600
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := now();
+  v_attempts integer;
+  v_start timestamptz;
+begin
+  if btrim(coalesce(p_key, '')) = '' then
+    return false;
+  end if;
+
+  insert into public.vy_auth_rate_limits (rate_key, attempts, window_start)
+  values (p_key, 1, v_now)
+  on conflict (rate_key) do update
+    set attempts = case
+          when public.vy_auth_rate_limits.window_start < v_now - make_interval(secs => p_window_seconds)
+            then 1
+          else public.vy_auth_rate_limits.attempts + 1
+        end,
+        window_start = case
+          when public.vy_auth_rate_limits.window_start < v_now - make_interval(secs => p_window_seconds)
+            then v_now
+          else public.vy_auth_rate_limits.window_start
+        end
+  returning attempts, window_start into v_attempts, v_start;
+
+  return v_attempts <= p_max_attempts;
+end;
+$$;
+
+revoke all on function public.vy_check_rate_limit(text, integer, integer) from public;
+
+-- ----------------------------------------------------------------------------
+-- 6. Backfill existing auth.users & profiles into vy_email_accounts
+--    (Derives base_email strictly from auth.users.email, never metadata.)
 -- ----------------------------------------------------------------------------
 do $$
 declare
@@ -186,15 +247,13 @@ begin
     select
       u.id as user_id,
       lower(btrim(coalesce(u.email, ''))) as auth_email,
-      u.email_confirmed_at is not null as is_verified,
-      nullif(lower(btrim(coalesce(p.base_email, u.raw_user_meta_data->>'base_email', ''))), '') as meta_base
+      (u.email_confirmed_at is not null) as is_verified
     from auth.users u
-    left join public.profiles p on p.id = u.id
     where coalesce(u.email, '') <> ''
     order by u.created_at asc
   loop
     v_auth := r.auth_email;
-    v_base := coalesce(r.meta_base, public.vy_normalize_base_email(v_auth));
+    v_base := public.vy_normalize_base_email(v_auth);
     v_verified := r.is_verified;
 
     if v_auth ~* '\+acc2@' then
@@ -205,7 +264,6 @@ begin
       v_slot := 1;
     end if;
 
-    -- If slot is already taken by another legacy user, find next free slot 1..3.
     if exists (
       select 1 from public.vy_email_accounts
        where lower(base_email) = lower(v_base)
@@ -232,7 +290,7 @@ begin
             updated_at = now();
 
       update public.profiles
-         set base_email = coalesce(nullif(base_email, ''), v_base),
+         set base_email = v_base,
              account_slot = coalesce(account_slot, v_slot)
        where id = r.user_id;
     end if;
@@ -240,7 +298,7 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------
--- 6. Trigger: Sync new signups / email confirmations & enforce max 3 accounts
+-- 7. Triggers: Derive base_email strictly from auth.users.email & lock slots
 -- ----------------------------------------------------------------------------
 create or replace function public.vy_sync_email_account_from_auth()
 returns trigger
@@ -259,11 +317,12 @@ begin
     return new;
   end if;
 
-  v_base := coalesce(
-    nullif(lower(btrim(coalesce(new.raw_user_meta_data->>'base_email', ''))), ''),
-    public.vy_normalize_base_email(v_auth)
-  );
+  -- SECURITY: Derive base_email exclusively from auth.users.email (never metadata).
+  v_base := public.vy_normalize_base_email(v_auth);
   v_verified := (new.email_confirmed_at is not null);
+
+  -- Serialize concurrent signups for the same base_email to prevent race bypass.
+  perform pg_advisory_xact_lock(hashtext('vy_email_slot:' || v_base));
 
   select slot_number into v_slot
     from public.vy_email_accounts
@@ -295,7 +354,7 @@ begin
     end if;
 
     if v_slot is null then
-      raise exception 'Maximum of 3 accounts per email address (%) reached.', v_base;
+      raise exception 'Maximum of 3 accounts per email address reached.';
     end if;
   end if;
 
@@ -308,7 +367,7 @@ begin
         updated_at = now();
 
   update public.profiles
-     set base_email = coalesce(nullif(base_email, ''), v_base),
+     set base_email = v_base,
          account_slot = coalesce(account_slot, v_slot)
    where id = new.id;
 
@@ -318,12 +377,12 @@ $$;
 
 drop trigger if exists trg_vy_sync_email_account_from_auth on auth.users;
 create trigger trg_vy_sync_email_account_from_auth
-  after insert or update of email, email_confirmed_at, raw_user_meta_data
+  after insert or update of email, email_confirmed_at
   on auth.users
   for each row
   execute function public.vy_sync_email_account_from_auth();
 
--- Keep profiles.base_email normalized on insert/update
+-- Force profiles.base_email & account_slot to match auth.users (prevent spoofing).
 create or replace function public.vy_sync_profile_base_email()
 returns trigger
 language plpgsql
@@ -333,18 +392,15 @@ as $$
 declare
   v_auth_email text;
 begin
-  if new.base_email is null or btrim(new.base_email) = '' then
-    select lower(u.email) into v_auth_email from auth.users u where u.id = new.id;
+  select lower(u.email) into v_auth_email from auth.users u where u.id = new.id;
+  if v_auth_email is not null then
     new.base_email := public.vy_normalize_base_email(v_auth_email);
-  else
-    new.base_email := public.vy_normalize_base_email(new.base_email);
   end if;
 
-  if new.account_slot is null then
-    select slot_number into new.account_slot
-      from public.vy_email_accounts
-     where user_id = new.id;
-  end if;
+  select slot_number into new.account_slot
+    from public.vy_email_accounts
+   where user_id = new.id;
+
   return new;
 end;
 $$;
@@ -356,10 +412,11 @@ create trigger trg_vy_sync_profile_base_email
   execute function public.vy_sync_profile_base_email();
 
 -- ----------------------------------------------------------------------------
--- 7. RPCs: Password Recovery, Login Candidates, Slot Check, Account Switcher
+-- 8. Secure RPCs (No anonymous PII/account enumeration)
 -- ----------------------------------------------------------------------------
 
--- 7a. Updated username -> auth_email lookup (fixes Account 2 & 3 recovery!)
+-- 8a. Authenticated-only username lookup for caller's own verified accounts
+revoke all on function public.vybora_email_by_username(text) from public;
 create or replace function public.vybora_email_by_username(p_username text)
 returns text
 language plpgsql
@@ -367,27 +424,70 @@ security definer
 set search_path = public, auth
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_clean text;
+  v_base text;
   v_email text;
 begin
+  if v_uid is null then
+    return null;
+  end if;
   v_clean := ltrim(btrim(coalesce(p_username, '')), '@');
   if v_clean = '' then
     return null;
   end if;
+  v_base := public.vy_current_user_base_email();
   select u.email
     into v_email
     from public.profiles p
     join auth.users u on u.id = p.id
+    left join public.vy_email_accounts ea on ea.user_id = u.id
    where lower(p.username) = lower(v_clean)
+     and (
+       u.id = v_uid
+       or (v_base is not null and ea.is_verified = true and lower(ea.base_email) = lower(v_base))
+     )
    limit 1;
   return v_email;
 end;
 $$;
 
-revoke all on function public.vybora_email_by_username(text) from public;
-grant execute on function public.vybora_email_by_username(text) to anon, authenticated;
+revoke all on function public.vybora_email_by_username(text) from public, anon;
+grant execute on function public.vybora_email_by_username(text) to authenticated;
 
--- 7b. Lookup accounts for Forgot Password (supports email OR @username, returns 1..3 matching accounts)
+-- 8b. Secure generic recovery request check (rate-limited, never exposes PII to anon)
+create or replace function public.vybora_request_recovery_status(p_identifier text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_raw text := lower(btrim(coalesce(p_identifier, '')));
+  v_allowed boolean;
+begin
+  if v_raw = '' then
+    return jsonb_build_object('ok', false, 'rate_limited', false);
+  end if;
+
+  v_allowed := public.vy_check_rate_limit('rec:' || md5(v_raw), 5, 600);
+  if not v_allowed then
+    return jsonb_build_object('ok', false, 'rate_limited', true);
+  end if;
+
+  -- Generic response: never discloses whether an account or username exists.
+  return jsonb_build_object(
+    'ok', true,
+    'rate_limited', false,
+    'message', 'If a matching account exists, recovery instructions will be sent to its verified email.'
+  );
+end;
+$$;
+
+revoke all on function public.vybora_request_recovery_status(text) from public;
+grant execute on function public.vybora_request_recovery_status(text) to anon, authenticated;
+
+-- 8c. Authenticated-only recovery account picker (only caller's own verified accounts)
 create or replace function public.vybora_lookup_recovery_accounts(p_identifier text)
 returns table (
   user_id uuid,
@@ -403,56 +503,36 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_raw text := btrim(coalesce(p_identifier, ''));
+  v_uid uuid := auth.uid();
   v_base text;
-  v_clean_user text;
 begin
-  if v_raw = '' then
+  if v_uid is null then
     return;
   end if;
-
-  if position('@' in v_raw) > 1 then
-    v_base := public.vy_normalize_base_email(v_raw);
-    return query
-      select
-        u.id as user_id,
-        lower(u.email) as auth_email,
-        public.vy_mask_email(coalesce(ea.base_email, u.email)) as masked_email,
-        p.username,
-        coalesce(nullif(p.full_name, ''), p.username, split_part(v_base, '@', 1)) as full_name,
-        p.avatar_url,
-        coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
-      from auth.users u
-      left join public.vy_email_accounts ea on ea.user_id = u.id
-      left join public.profiles p on p.id = u.id
-      where lower(u.email) = lower(v_raw)
-         or lower(coalesce(ea.base_email, public.vy_normalize_base_email(u.email))) = v_base
-      order by coalesce(ea.slot_number, p.account_slot, 1) asc, u.created_at asc
-      limit 3;
-  else
-    v_clean_user := ltrim(v_raw, '@');
-    return query
-      select
-        u.id as user_id,
-        lower(u.email) as auth_email,
-        public.vy_mask_email(coalesce(ea.base_email, u.email)) as masked_email,
-        p.username,
-        coalesce(nullif(p.full_name, ''), p.username, 'VYBORA User') as full_name,
-        p.avatar_url,
-        coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
-      from public.profiles p
-      join auth.users u on u.id = p.id
-      left join public.vy_email_accounts ea on ea.user_id = u.id
-      where lower(p.username) = lower(v_clean_user)
-      limit 1;
-  end if;
+  v_base := public.vy_current_user_base_email();
+  return query
+    select
+      u.id as user_id,
+      lower(u.email) as auth_email,
+      public.vy_mask_email(u.email) as masked_email,
+      p.username,
+      coalesce(nullif(p.full_name, ''), p.username, 'VYBORA User') as full_name,
+      p.avatar_url,
+      coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
+    from auth.users u
+    left join public.vy_email_accounts ea on ea.user_id = u.id
+    left join public.profiles p on p.id = u.id
+    where u.id = v_uid
+       or (v_base is not null and ea.is_verified = true and lower(ea.base_email) = lower(v_base))
+    order by coalesce(ea.slot_number, p.account_slot, 1) asc
+    limit 3;
 end;
 $$;
 
-revoke all on function public.vybora_lookup_recovery_accounts(text) from public;
-grant execute on function public.vybora_lookup_recovery_accounts(text) to anon, authenticated;
+revoke all on function public.vybora_lookup_recovery_accounts(text) from public, anon;
+grant execute on function public.vybora_lookup_recovery_accounts(text) to authenticated;
 
--- 7c. Resolve login candidates (supports Email OR @username + up to 3 accounts)
+-- 8d. Authenticated-only login candidate helper (no anonymous PII/email enumeration)
 create or replace function public.vybora_resolve_login_candidates(p_identifier text)
 returns table (
   user_id uuid,
@@ -468,56 +548,36 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_raw text := btrim(coalesce(p_identifier, ''));
+  v_uid uuid := auth.uid();
   v_base text;
-  v_clean_user text;
 begin
-  if v_raw = '' then
+  if v_uid is null then
     return;
   end if;
-
-  if position('@' in v_raw) > 1 then
-    v_base := public.vy_normalize_base_email(v_raw);
-    return query
-      select
-        u.id as user_id,
-        lower(u.email) as auth_email,
-        coalesce(ea.base_email, v_base) as base_email,
-        p.username,
-        coalesce(nullif(p.full_name, ''), p.username, split_part(v_base, '@', 1)) as full_name,
-        p.avatar_url,
-        coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
-      from auth.users u
-      left join public.vy_email_accounts ea on ea.user_id = u.id
-      left join public.profiles p on p.id = u.id
-      where lower(u.email) = lower(v_raw)
-         or lower(coalesce(ea.base_email, public.vy_normalize_base_email(u.email))) = v_base
-      order by coalesce(ea.slot_number, p.account_slot, 1) asc, u.created_at asc
-      limit 3;
-  else
-    v_clean_user := ltrim(v_raw, '@');
-    return query
-      select
-        u.id as user_id,
-        lower(u.email) as auth_email,
-        coalesce(ea.base_email, public.vy_normalize_base_email(u.email)) as base_email,
-        p.username,
-        coalesce(nullif(p.full_name, ''), p.username, 'VYBORA User') as full_name,
-        p.avatar_url,
-        coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
-      from public.profiles p
-      join auth.users u on u.id = p.id
-      left join public.vy_email_accounts ea on ea.user_id = u.id
-      where lower(p.username) = lower(v_clean_user)
-      limit 1;
-  end if;
+  v_base := public.vy_current_user_base_email();
+  return query
+    select
+      u.id as user_id,
+      lower(u.email) as auth_email,
+      coalesce(ea.base_email, public.vy_normalize_base_email(u.email)) as base_email,
+      p.username,
+      coalesce(nullif(p.full_name, ''), p.username, 'VYBORA User') as full_name,
+      p.avatar_url,
+      coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number
+    from auth.users u
+    left join public.vy_email_accounts ea on ea.user_id = u.id
+    left join public.profiles p on p.id = u.id
+    where u.id = v_uid
+       or (v_base is not null and ea.is_verified = true and lower(ea.base_email) = lower(v_base))
+    order by coalesce(ea.slot_number, p.account_slot, 1) asc
+    limit 3;
 end;
 $$;
 
-revoke all on function public.vybora_resolve_login_candidates(text) from public;
-grant execute on function public.vybora_resolve_login_candidates(text) to anon, authenticated;
+revoke all on function public.vybora_resolve_login_candidates(text) from public, anon;
+grant execute on function public.vybora_resolve_login_candidates(text) to authenticated;
 
--- 7d. Check available account slots for an email (max 3 per base_email)
+-- 8e. Authenticated-only slot check (strictly scoped to caller's own verified base_email)
 create or replace function public.vybora_check_email_slots(p_email text)
 returns jsonb
 language plpgsql
@@ -525,6 +585,8 @@ security definer
 set search_path = public, auth
 as $$
 declare
+  v_uid uuid := auth.uid();
+  v_caller_base text;
   v_base text := public.vy_normalize_base_email(p_email);
   v_at int;
   v_local text;
@@ -533,8 +595,13 @@ declare
   v_next_slot int := null;
   v_next_alias text := null;
 begin
-  if v_base = '' or position('@' in v_base) <= 1 then
-    return jsonb_build_object('valid', false, 'can_create', false, 'used_count', 0, 'max_slots', 3);
+  if v_uid is null then
+    return jsonb_build_object('valid', false, 'can_create', false, 'max_slots', 3);
+  end if;
+
+  v_caller_base := public.vy_current_user_base_email();
+  if v_caller_base is null or lower(v_caller_base) <> lower(v_base) then
+    return jsonb_build_object('valid', false, 'can_create', false, 'max_slots', 3);
   end if;
 
   v_at := position('@' in v_base);
@@ -543,9 +610,8 @@ begin
 
   select count(*)
     into v_used
-    from auth.users u
-    left join public.vy_email_accounts ea on ea.user_id = u.id
-   where lower(coalesce(ea.base_email, public.vy_normalize_base_email(u.email))) = v_base;
+    from public.vy_email_accounts ea
+   where lower(ea.base_email) = lower(v_base);
 
   if not exists (select 1 from auth.users u where lower(u.email) = v_base) then
     v_next_slot := 1;
@@ -560,7 +626,6 @@ begin
 
   return jsonb_build_object(
     'valid', true,
-    'base_email', v_base,
     'used_count', least(v_used, 3),
     'max_slots', 3,
     'next_slot', v_next_slot,
@@ -570,10 +635,10 @@ begin
 end;
 $$;
 
-revoke all on function public.vybora_check_email_slots(text) from public;
-grant execute on function public.vybora_check_email_slots(text) to anon, authenticated;
+revoke all on function public.vybora_check_email_slots(text) from public, anon;
+grant execute on function public.vybora_check_email_slots(text) to authenticated;
 
--- 7e. Get all linked accounts sharing the current user's verified base_email
+-- 8f. Linked accounts sharing the caller's verified base_email (requires confirmed email)
 create or replace function public.vybora_my_linked_accounts()
 returns table (
   user_id uuid,
@@ -590,45 +655,39 @@ security definer
 set search_path = public, auth
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_base text;
 begin
-  if auth.uid() is null then
+  if v_uid is null then
     return;
   end if;
 
-  select coalesce(ea.base_email, public.vy_normalize_base_email(u.email))
-    into v_base
-    from auth.users u
-    left join public.vy_email_accounts ea on ea.user_id = u.id
-   where u.id = auth.uid();
-
-  if v_base is null or v_base = '' then
-    return;
-  end if;
+  v_base := public.vy_current_user_base_email();
 
   return query
     select
       u.id as user_id,
       lower(u.email) as auth_email,
-      coalesce(ea.base_email, v_base) as base_email,
+      coalesce(ea.base_email, public.vy_normalize_base_email(u.email)) as base_email,
       coalesce(ea.slot_number, p.account_slot, 1::smallint) as slot_number,
       p.username,
-      coalesce(nullif(p.full_name, ''), p.username, split_part(v_base, '@', 1)) as full_name,
+      coalesce(nullif(p.full_name, ''), p.username, 'VYBORA User') as full_name,
       p.avatar_url,
       (u.email_confirmed_at is not null) as is_verified
     from auth.users u
     left join public.vy_email_accounts ea on ea.user_id = u.id
     left join public.profiles p on p.id = u.id
-    where lower(coalesce(ea.base_email, public.vy_normalize_base_email(u.email))) = lower(v_base)
+    where u.id = v_uid
+       or (v_base is not null and ea.is_verified = true and u.email_confirmed_at is not null and lower(ea.base_email) = lower(v_base))
     order by coalesce(ea.slot_number, p.account_slot, 1) asc, u.created_at asc
     limit 3;
 end;
 $$;
 
-revoke all on function public.vybora_my_linked_accounts() from public;
+revoke all on function public.vybora_my_linked_accounts() from public, anon;
 grant execute on function public.vybora_my_linked_accounts() to authenticated;
 
--- 7f. Device saved-account metadata sync (never deletes actual account)
+-- 8g. Device saved-account metadata sync (never deletes actual account)
 create or replace function public.vybora_upsert_device_saved_account(
   p_device_id text,
   p_remember_enabled boolean default true
@@ -645,21 +704,20 @@ begin
   if v_uid is null or btrim(coalesce(p_device_id, '')) = '' then
     return;
   end if;
-  select coalesce(ea.base_email, public.vy_normalize_base_email(u.email))
+  select public.vy_normalize_base_email(u.email)
     into v_base
     from auth.users u
-    left join public.vy_email_accounts ea on ea.user_id = u.id
    where u.id = v_uid;
 
   insert into public.vy_device_saved_accounts (device_id, user_id, base_email, remember_enabled, last_used_at)
-  values (btrim(p_device_id), v_uid, coalesce(v_base, ''), coalesce(p_remember_enabled, true), now())
+  values (left(btrim(p_device_id), 128), v_uid, coalesce(v_base, ''), coalesce(p_remember_enabled, true), now())
   on conflict (device_id, user_id) do update
     set remember_enabled = excluded.remember_enabled,
         last_used_at = now();
 end;
 $$;
 
-revoke all on function public.vybora_upsert_device_saved_account(text, boolean) from public;
+revoke all on function public.vybora_upsert_device_saved_account(text, boolean) from public, anon;
 grant execute on function public.vybora_upsert_device_saved_account(text, boolean) to authenticated;
 
 create or replace function public.vybora_remove_device_saved_account(
@@ -678,13 +736,13 @@ begin
     return;
   end if;
   delete from public.vy_device_saved_accounts
-   where device_id = btrim(p_device_id)
+   where device_id = left(btrim(p_device_id), 128)
      and user_id = coalesce(p_user_id, v_uid)
      and user_id = v_uid;
 end;
 $$;
 
-revoke all on function public.vybora_remove_device_saved_account(text, uuid) from public;
+revoke all on function public.vybora_remove_device_saved_account(text, uuid) from public, anon;
 grant execute on function public.vybora_remove_device_saved_account(text, uuid) to authenticated;
 
 commit;

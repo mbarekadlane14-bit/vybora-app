@@ -255,15 +255,21 @@
         restoreState();
         return;
       }
-      // (4) Settings sub-page -> go to its parent.
-      if (BR.state.page === 'settings' && settingsSubpage() !== 'root') {
-        const sp = $('settingsPage');
-        const sub = sp.dataset.subpage;
-        const parent = ['personal', 'password', 'privacy', 'account'].includes(sub) ? 'private' : 'root';
-        sp.dataset.subpage = parent;
-        try { (window.vySettingsUI || BR.vySettingsUI)?.(); } catch { /* noop */ }
-        restoreState();
-        return;
+      // (4) Settings sub-page -> go to its parent via VYBORA_SETTINGS or fallback.
+      if (BR.state.page === 'settings') {
+        if (window.VYBORA_SETTINGS?.goBack?.()) {
+          restoreState();
+          return;
+        }
+        if (settingsSubpage() !== 'root') {
+          const sp = $('settingsPage');
+          const sub = sp.dataset.subpage;
+          const parent = ['personal', 'password', 'privacy', 'account'].includes(sub) ? 'private' : 'root';
+          sp.dataset.subpage = parent;
+          try { (window.vySettingsUI || BR.vySettingsUI)?.(); } catch { /* noop */ }
+          restoreState();
+          return;
+        }
       }
       // (5) Normal in-app back navigation via navStack.
       if (navStack.length > 1) {

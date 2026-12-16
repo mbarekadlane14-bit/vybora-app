@@ -1113,7 +1113,12 @@
     setInterval(() => { watchProfileVerificationButton(); }, 4000);
   }
 
-  window.VYBORA_SOCIAL = { install, S };
+  window.VYBORA_SOCIAL = {
+    install, S, isAdmin,
+    renderVerificationSection, renderAdminSection, renderBlocked,
+    savePersonal, changePassword, secureAccountAction,
+    syncPrefs, patchProfileResilient
+  };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

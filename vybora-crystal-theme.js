@@ -424,6 +424,42 @@
   @keyframes vyCrystalFloat{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(18deg)}}
   html.${CLASS} .logo{animation:vyCrystalFloat 8s ease-in-out infinite}
 
+  /* Pressed-glass button interactions & crystal edge illumination */
+  html.${CLASS} .btn:active,
+  html.${CLASS} .iconbtn:active,
+  html.${CLASS} .action:active,
+  html.${CLASS} .vy-settings-tile:active{
+    transform:scale(.96);
+    box-shadow:0 0 18px rgba(152,130,255,.45), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  html.${CLASS}.vy-crystal-low .card,
+  html.${CLASS}.vy-crystal-low .panel,
+  html.${CLASS}.vy-crystal-low .topbar{
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  html.${CLASS}.vy-crystal-high .card,
+  html.${CLASS}.vy-crystal-high .panel{
+    box-shadow:0 16px 46px rgba(96,104,210,.28), 0 0 26px rgba(140,120,255,.22), inset 0 1px 0 rgba(255,255,255,.92);
+  }
+  html.vy-reduced-motion *,
+  html.vy-reduced-motion *::before,
+  html.vy-reduced-motion *::after{
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+  .vy-crystal-sparkle{
+    position:fixed;pointer-events:none;z-index:2147483000;
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle,#fff 0%,rgba(165,180,252,.9) 45%,transparent 75%);
+    box-shadow:0 0 14px rgba(167,139,250,.95);
+    animation:vyCrystalSparkle .85s cubic-bezier(.16,.84,.32,1) forwards;
+  }
+  @keyframes vyCrystalSparkle{
+    0%{transform:translate(-50%,-50%) scale(.3) rotate(0deg);opacity:0}
+    30%{opacity:1}
+    100%{transform:translate(var(--dx,0px),var(--dy,-48px)) scale(1.15) rotate(60deg);opacity:0}
+  }
+
   /* Reduced motion accessibility */
   @media (prefers-reduced-motion: reduce){
     html.${CLASS} .logo{animation:none !important}
@@ -432,6 +468,73 @@
     }
   }
   `;
+
+  const ICON_PATHS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    create: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/>',
+    send: '<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>',
+    messages: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.9-5.1A8.5 8.5 0 1 1 21 11.5Z"/>',
+    friends: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.6-3.2 3.3-5 6.5-5s5.9 1.8 6.5 5"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M18 14.5c2 .4 3.5 1.8 4 4.2"/>',
+    profile: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',
+    settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1z"/>',
+    likes: '<path d="M12 20.5s-7.5-4.7-7.5-10a4.3 4.3 0 0 1 7.5-2.9 4.3 4.3 0 0 1 7.5 2.9c0 5.3-7.5 10-7.5 10z"/>',
+    comments: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    sharing: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>',
+    saving: '<path d="M6 3.5h12a1 1 0 0 1 1 1V20l-7-4-7 4V4.5a1 1 0 0 1 1-1z"/>',
+    following: '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5"/><path d="m17 11 2 2 4-4"/>',
+    verification: '<path d="M12 2.5 14.8 5l3.7-.3.8 3.6 3.1 2-1.4 3.4 1.4 3.4-3.1 2-.8 3.6-3.7-.3L12 21.5 9.2 19l-3.7.3-.8-3.6-3.1-2L3 10.3l-1.4-3.4 3.1-2 .8-3.6 3.7.3z"/><path d="m8.8 12 2.2 2.2 4.5-4.5"/>',
+    privacy: '<path d="M12 3 4.5 6.2V12c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6.2z"/>',
+    security: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    games: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.8" cy="13.5" r=".9"/>',
+    archive: '<rect x="3" y="4" width="18" height="4" rx="1.2"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+    admin: '<path d="M12 3 4.5 6.2V12c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6.2z"/><path d="m10 10 4 4M14 10l-4 4"/>'
+  };
+
+  let iconSeq = 0;
+  function crystalIcon(name, size = 20) {
+    const body = ICON_PATHS[name] || ICON_PATHS.settings;
+    const gid = 'vyci' + (++iconSeq);
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="url(#${gid}s)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="${gid}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c4b5fd"/><stop offset="50%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#f5d0fe"/></linearGradient></defs>${body}</svg>`;
+  }
+
+  const icons = Object.keys(ICON_PATHS).reduce((acc, k) => { acc[k] = () => crystalIcon(k, 20); return acc; }, {});
+
+  function setIntensity(level) {
+    const lv = (level === 'low' || level === 'high') ? level : 'medium';
+    document.documentElement.classList.remove('vy-crystal-low', 'vy-crystal-high');
+    if (lv === 'low') document.documentElement.classList.add('vy-crystal-low');
+    if (lv === 'high') document.documentElement.classList.add('vy-crystal-high');
+    try { localStorage.setItem('vy_crystal_intensity', lv); } catch (e) {}
+    return lv;
+  }
+
+  function setReducedMotion(on) {
+    document.documentElement.classList.toggle('vy-reduced-motion', !!on);
+    try { localStorage.setItem('vy_reduced_motion', on ? '1' : '0'); } catch (e) {}
+  }
+
+  function previewEffects(anchorEl) {
+    if (document.documentElement.classList.contains('vy-reduced-motion')) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    for (let i = 0; i < 10; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'vy-crystal-sparkle';
+      const ang = (Math.PI * 2 * i) / 10;
+      const dist = 28 + Math.random() * 44;
+      sp.style.left = cx + 'px';
+      sp.style.top = cy + 'px';
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 14) + 'px');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 900);
+    }
+    if (window.VYBORA_SOUNDS?.play) window.VYBORA_SOUNDS.play('crystal_on', { preview: true });
+  }
 
   function injectStyle() {
     let s = document.getElementById('vyCrystalStyle');
@@ -471,11 +574,15 @@
     injectStyle();
     const mode = storedMode();
     apply(mode, mode === 'crystal');
-    if (bridge) bridge.vyCrystalTheme = { isOn, apply, toggle, set: apply, STORE_MODE, CLASS };
+    try {
+      setIntensity(localStorage.getItem('vy_crystal_intensity') || 'medium');
+      setReducedMotion(localStorage.getItem('vy_reduced_motion') === '1');
+    } catch (e) {}
+    if (bridge) bridge.vyCrystalTheme = { isOn, apply, toggle, set: apply, icons, crystalIcon, previewEffects, setIntensity, setReducedMotion, STORE_MODE, CLASS };
     window.VYBORA_CRYSTAL_READY = true;
   }
 
-  window.VYBORA_CRYSTAL = { install, apply, toggle, isOn, set: apply, CLASS, STORE_MODE };
+  window.VYBORA_CRYSTAL = { install, apply, toggle, isOn, set: apply, icons, crystalIcon, previewEffects, setIntensity, setReducedMotion, CLASS, STORE_MODE };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { install(window.VYBORA_BRIDGE || null); });
   document.addEventListener('DOMContentLoaded', () => { injectStyle(); });
