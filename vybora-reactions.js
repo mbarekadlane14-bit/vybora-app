@@ -372,4 +372,69 @@
     burst,
     injectStyle
   };
+
+  /* ------------------------------------------------------------------ */
+  /* App-Wide Magical Trash Suction Animation + Balloon Deflation Sound */
+  /* ------------------------------------------------------------------ */
+  function injectTrashStyles() {
+    if (document.getElementById('vyTrashFxStyle')) return;
+    const s = document.createElement('style');
+    s.id = 'vyTrashFxStyle';
+    s.textContent = `
+      .vy-trash-can{position:fixed;z-index:2147483646;width:62px;height:66px;pointer-events:none;transform:translate(-50%,-50%) scale(.7);opacity:0;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s ease;filter:drop-shadow(0 0 18px rgba(139,92,246,.8))}
+      .vy-trash-can.in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+      .vy-trash-can.out{opacity:0;transform:translate(-50%,-50%) scale(.65)}
+      .vy-trash-can .vy-tc-lid{transform-origin:14px 16px;transition:transform .24s cubic-bezier(.22,1,.36,1)}
+      .vy-trash-can.open .vy-tc-lid{transform:rotate(-38deg) translate(-3px,-5px)}
+      .vy-trash-ghost{position:fixed;z-index:2147483645;pointer-events:none;margin:0 !important;transform-origin:center center;transition:transform .46s cubic-bezier(.45,0,.85,.35),opacity .44s ease}
+    `;
+    document.head.appendChild(s);
+  }
+
+  function suckToTrash(targetEl) {
+    try { window.VYBORA_SOUNDS?.play?.('balloon_deflate'); } catch {}
+    injectTrashStyles();
+    if (!targetEl || !targetEl.getBoundingClientRect) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = targetEl.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+
+    const tx = Math.min(window.innerWidth - 44, Math.max(44, r.left + r.width / 2));
+    const ty = Math.min(window.innerHeight - 54, Math.max(70, r.bottom + 26));
+
+    const can = document.createElement('div');
+    can.className = 'vy-trash-can open';
+    can.style.left = tx + 'px';
+    can.style.top = ty + 'px';
+    can.innerHTML = `<svg viewBox="0 0 64 68" width="62" height="66" aria-hidden="true">
+      <defs><linearGradient id="vyTcG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs>
+      <g class="vy-tc-lid"><rect x="12" y="10" width="40" height="7" rx="3.5" fill="url(#vyTcG)" stroke="#fff" stroke-width="1.5"/><rect x="25" y="5" width="14" height="5" rx="2.5" fill="#e9d5ff"/></g>
+      <path d="M16 20h32l-3.5 39a4 4 0 0 1-4 3.6H23.5a4 4 0 0 1-4-3.6z" fill="url(#vyTcG)" fill-opacity=".9" stroke="#e9d5ff" stroke-width="1.5"/>
+      <path d="M26 28v25M32 28v25M38 28v25" stroke="rgba(255,255,255,.75)" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`;
+    document.body.appendChild(can);
+
+    const ghost = targetEl.cloneNode(true);
+    ghost.classList.add('vy-trash-ghost');
+    ghost.style.left = r.left + 'px';
+    ghost.style.top = r.top + 'px';
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    document.body.appendChild(ghost);
+    targetEl.style.opacity = '0';
+
+    requestAnimationFrame(() => {
+      can.classList.add('in');
+      const dx = tx - (r.left + r.width / 2);
+      const dy = ty - (r.top + r.height / 2);
+      ghost.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(0.05) rotate(-18deg)`;
+      ghost.style.opacity = '0';
+    });
+
+    setTimeout(() => { can.classList.remove('open'); ghost.remove(); }, 460);
+    setTimeout(() => { can.classList.add('out'); }, 660);
+    setTimeout(() => { can.remove(); }, 920);
+  }
+
+  window.VYBORA_TRASH = { suck: suckToTrash };
 })();

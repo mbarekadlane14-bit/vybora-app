@@ -43,7 +43,11 @@
       themeTitle: 'Chat Theme', themeHint: 'Give each conversation its own atmosphere.', bubble: 'Bubble color',
       chatBg: 'Chat background', apply: 'Apply', reset: 'Reset', preset: 'Presets',
       classic: 'Classic', love: 'Love', night: 'Calm Night', ocean: 'Ocean Breeze', sunset: 'Sunset', crystal: 'Crystal',
-      themeApplied: 'Theme applied ✓', themeReset: 'Theme reset'
+      themeApplied: 'Theme applied ✓', themeReset: 'Theme reset',
+      voiceCall: 'Voice call', videoCall: 'Video call', connecting: 'Connecting…', reconnecting: 'Reconnecting…',
+      callHistory: 'Call history', noCalls: 'No calls yet', missed: 'Missed', answered: 'Answered',
+      rejected: 'Rejected', outgoing: 'Outgoing', redial: 'Call back', hideHistory: 'Hide', showHistory: 'Show',
+      callToday: 'Today', callYesterday: 'Yesterday', duration: 'Duration', calls: 'Calls', endedCall: 'Call ended'
     },
     ar: {
       emoji: 'رموز', image: 'إرسال صورة', hand: 'اكتب بيدك', callAudio: 'مكالمة صوتية', callVideo: 'مكالمة فيديو',
@@ -67,7 +71,11 @@
       themeTitle: 'سمة الدردشة', themeHint: 'امنح كل محادثة أجواءها الخاصة.', bubble: 'لون الفقاعة',
       chatBg: 'خلفية الدردشة', apply: 'تطبيق', reset: 'إعادة تعيين', preset: 'أنماط جاهزة',
       classic: 'كلاسيكي', love: 'حب', night: 'ليلي هادئ', ocean: 'نسيم المحيط', sunset: 'الغروب', crystal: 'كريستال',
-      themeApplied: 'تم تطبيق السمة ✓', themeReset: 'تمت إعادة تعيين السمة'
+      themeApplied: 'تم تطبيق السمة ✓', themeReset: 'تمت إعادة تعيين السمة',
+      voiceCall: 'مكالمة صوتية', videoCall: 'مكالمة فيديو', connecting: 'جارٍ الاتصال…', reconnecting: 'إعادة الاتصال…',
+      callHistory: 'سجل المكالمات', noCalls: 'لا توجد مكالمات بعد', missed: 'مكالمة فائتة', answered: 'تم الرد',
+      rejected: 'مرفوضة', outgoing: 'صادرة', redial: 'معاودة الاتصال', hideHistory: 'إخفاء', showHistory: 'إظهار',
+      callToday: 'اليوم', callYesterday: 'أمس', duration: 'المدة', calls: 'المكالمات', endedCall: 'انتهت المكالمة'
     },
     fr: {
       emoji: 'Émoji', image: 'Envoyer une photo', hand: 'Écrire à la main', callAudio: 'Appel vocal', callVideo: 'Appel vidéo',
@@ -91,7 +99,11 @@
       themeTitle: 'Thème de discussion', themeHint: 'Donnez à chaque conversation sa propre ambiance.', bubble: 'Couleur des bulles',
       chatBg: 'Fond de discussion', apply: 'Appliquer', reset: 'Réinitialiser', preset: 'Préréglages',
       classic: 'Classique', love: 'Amour', night: 'Nuit calme', ocean: 'Brise marine', sunset: 'Coucher de soleil', crystal: 'Cristal',
-      themeApplied: 'Thème appliqué ✓', themeReset: 'Thème réinitialisé'
+      themeApplied: 'Thème appliqué ✓', themeReset: 'Thème réinitialisé',
+      voiceCall: 'Appel vocal', videoCall: 'Appel vidéo', connecting: 'Connexion…', reconnecting: 'Reconnexion…',
+      callHistory: 'Historique des appels', noCalls: 'Aucun appel', missed: 'Manqué', answered: 'Répondu',
+      rejected: 'Refusé', outgoing: 'Sortant', redial: 'Rappeler', hideHistory: 'Masquer', showHistory: 'Afficher',
+      callToday: 'Aujourd’hui', callYesterday: 'Hier', duration: 'Durée', calls: 'Appels', endedCall: 'Appel terminé'
     },
     tr: {
       emoji: 'Emoji', image: 'Fotoğraf gönder', hand: 'Elle yaz', callAudio: 'Sesli arama', callVideo: 'Görüntülü arama',
@@ -115,7 +127,11 @@
       themeTitle: 'Sohbet Teması', themeHint: 'Her sohbete kendi atmosferini verin.', bubble: 'Balon rengi',
       chatBg: 'Sohbet arka planı', apply: 'Uygula', reset: 'Sıfırla', preset: 'Hazır ayarlar',
       classic: 'Klasik', love: 'Aşk', night: 'Sakin Gece', ocean: 'Okyanus Esintisi', sunset: 'Gün batımı', crystal: 'Kristal',
-      themeApplied: 'Tema uygulandı ✓', themeReset: 'Tema sıfırlandı'
+      themeApplied: 'Tema uygulandı ✓', themeReset: 'Tema sıfırlandı',
+      voiceCall: 'Sesli arama', videoCall: 'Görüntülü arama', connecting: 'Bağlanıyor…', reconnecting: 'Yeniden bağlanıyor…',
+      callHistory: 'Arama geçmişi', noCalls: 'Henüz arama yok', missed: 'Kaçan arama', answered: 'Yanıtlandı',
+      rejected: 'Reddedildi', outgoing: 'Giden', redial: 'Tekrar ara', hideHistory: 'Gizle', showHistory: 'Göster',
+      callToday: 'Bugün', callYesterday: 'Dün', duration: 'Süre', calls: 'Aramalar', endedCall: 'Arama sona erdi'
     }
   };
   const T = k => (TR[lang()] && TR[lang()][k]) || TR.en[k] || k;
@@ -327,6 +343,53 @@
     .vy-hand-canvas{width:100%;height:260px;background:#fff;border:1px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair}
     .vy-hand-swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent}
     .vy-hand-swatch.active{border-color:var(--text)}
+    /* Messenger-grade full-screen call overlay: mounted on document.body so it
+       always covers mobile nav, modals, sheets and the app shell itself. */
+    #vyCallOverlay{position:fixed;inset:0;z-index:2147483647 !important;display:none;flex-direction:column;
+      align-items:center;justify-content:space-between;gap:12px;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));
+      background:radial-gradient(120% 90% at 50% 0%,#3a2c68 0%,#17142c 48%,#08080f 100%);color:#fff;overscroll-behavior:contain}
+    #vyCallOverlay *{box-sizing:border-box}
+    #vyCallOverlay .vy-co-top{display:grid;justify-items:center;gap:8px;text-align:center;padding-top:clamp(10px,6vh,54px);width:100%}
+    #vyCallOverlay .vy-co-photo{width:104px;height:104px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+      font-size:38px;font-weight:900;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.45);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+    #vyCallOverlay .vy-co-photo img{width:100%;height:100%;object-fit:cover}
+    #vyCallOverlay .vy-co-name{font-size:22px;font-weight:900;letter-spacing:.2px}
+    #vyCallOverlay .vy-co-label{font-size:13px;opacity:.8}
+    #vyCallOverlay .vy-co-status{font-size:14px;font-weight:800;color:#c9b8ff;min-height:20px}
+    #vyCallOverlay .vy-co-timer{font-variant-numeric:tabular-nums;font-size:15px;font-weight:800;letter-spacing:1px;min-height:20px;opacity:.95}
+    #vyCallOverlay .vy-co-media{position:absolute;inset:0;pointer-events:none}
+    #vyCallOverlay .vy-co-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+    #vyCallOverlay .vy-co-local{position:absolute;bottom:112px;inset-inline-end:14px;width:104px;height:142px;object-fit:cover;
+      border-radius:14px;border:2px solid rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.45);background:#000}
+    #vyCallOverlay .vy-co-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;padding-bottom:6px}
+    #vyCallOverlay .vy-co-btn{width:60px;height:60px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.13);color:#fff;font-size:21px;display:grid;place-items:center;cursor:pointer;
+      transition:transform .15s ease,background .15s ease;backdrop-filter:blur(8px)}
+    #vyCallOverlay .vy-co-btn:hover{transform:scale(1.06);background:rgba(255,255,255,.22)}
+    #vyCallOverlay .vy-co-btn.active{background:#fff;color:#211a3b}
+    #vyCallOverlay .vy-co-btn.accept{background:#25d366;color:#062b14;width:68px;height:68px;font-size:25px;border-color:#25d366}
+    #vyCallOverlay .vy-co-btn.danger{background:#e0395d;color:#fff;width:68px;height:68px;font-size:24px;border-color:#e0395d}
+    #vyCallOverlay .vy-co-caption{font-size:11px;opacity:.75;text-align:center;width:100%}
+    #vyCallOverlay .hidden{display:none!important}
+    body.vy-call-active{overflow:hidden}
+    /* In-chat call history cards */
+    #vyCallHistoryStrip{flex:0 0 auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+    #vyCallHistoryStrip .vy-ch-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px}
+    #vyCallHistoryStrip .vy-ch-title button{border:0;background:none;color:var(--accent);font-size:11px;font-weight:800;cursor:pointer}
+    #vyCallHistoryStrip .vy-ch-scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    #vyCallHistoryStrip .vy-ch-scroll::-webkit-scrollbar{display:none}
+    #vyCallHistoryStrip .vy-call-card{flex:0 0 auto;min-width:158px;max-width:210px;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto auto;
+      column-gap:8px;row-gap:2px;padding:9px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+    #vyCallHistoryStrip .vy-call-card .ic{grid-row:1/4;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+      font-size:15px;background:rgba(var(--accent-rgb,114,87,232),.14);color:var(--accent)}
+    #vyCallHistoryStrip .vy-call-card.missed .ic{background:rgba(224,57,93,.16);color:#e0395d}
+    #vyCallHistoryStrip .vy-call-card b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #vyCallHistoryStrip .vy-call-card .st{font-size:11px;opacity:.85;display:flex;align-items:center;gap:4px}
+    #vyCallHistoryStrip .vy-call-card.missed .st{color:#e0395d;font-weight:800}
+    #vyCallHistoryStrip .vy-call-card small{font-size:10px;opacity:.65}
+    #vyCallHistoryStrip .vy-call-card button{grid-column:2;justify-self:start;margin-top:3px;border:0;background:transparent;
+      color:var(--accent);font-size:11px;font-weight:800;cursor:pointer;padding:2px 0}
+    #vyCallHistoryStrip .vy-ch-empty{font-size:11.5px;opacity:.7;padding:4px 0}
     .vy-call-modal{display:grid;gap:10px}
     .vy-call-stage{position:relative;background:#0b0b12;border-radius:16px;overflow:hidden;min-height:230px;display:grid;place-items:center}
     .vy-call-stage video{width:100%;max-height:52vh;background:#000;display:block}
@@ -639,25 +702,116 @@
       null;
   }
 
-  function callModal(kind, title) {
-    const label = title || (kind === 'video' ? T('videoCall') : T('voiceCall'));
-    return `<div class="modal-head"><h3>${kind === 'video' ? '🎥' : '📞'} ${esc(label)}</h3><button class="iconbtn" id="vyCallModalX" type="button">×</button></div>
-      <div class="vy-call-modal" id="vyCallStageWrap">
-        <div class="vy-call-status" id="vyCallStatus">${esc(T('ringing'))}</div>
-        <div class="vy-call-stage">
-          <div class="vy-call-photo" id="vyCallPhoto">${esc(T('caller'))}</div>
-          <video class="vy-call-remote ${kind === 'video' ? '' : 'hidden'}" id="vyCallRemote" autoplay playsinline></video>
-          <video class="vy-call-local ${kind === 'video' ? '' : 'hidden'}" id="vyCallLocal" autoplay playsinline muted></video>
-        </div>
-        <div class="vy-call-controls">
-          <button class="btn secondary" id="vyCallMute" type="button">${esc(T('mute'))}</button>
-          <button class="btn secondary ${kind === 'video' ? '' : 'hidden'}" id="vyCallCamToggle" type="button">${esc(T('camOff'))}</button>
-          <button class="btn secondary ${kind === 'video' ? '' : 'hidden'}" id="vyCallCam" type="button">🔄</button>
-          <button class="btn secondary ${kind === 'video' ? '' : 'hidden'}" id="vyCallFull" type="button" title="Fullscreen">⛶</button>
-          ${kind === 'video' && document.pictureInPictureEnabled ? '<button class="btn secondary" id="vyCallPip" type="button" title="PiP">⧉</button>' : ''}
-          <button class="btn danger" id="vyCallEnd" type="button">${esc(T('end'))}</button>
-        </div>
-      </div>`;
+  const callLabel = kind => T(kind === 'video' ? 'videoCall' : 'voiceCall');
+
+  /* ---- full-screen overlay mounted directly on <body> ---- */
+  function getCallOverlay() {
+    if (!$('vyCallOverlayStyles')) {
+      const st = document.createElement('style');
+      st.id = 'vyCallOverlayStyles';
+      st.textContent = `
+        @media (max-width:560px){
+          #vyCallOverlay .vy-co-local{width:78px;height:108px;bottom:104px;inset-inline-end:10px}
+          #vyCallOverlay .vy-co-btn{width:54px;height:54px;font-size:19px}
+          #vyCallOverlay .vy-co-btn.accept,#vyCallOverlay .vy-co-btn.danger{width:62px;height:62px}
+          #vyCallOverlay .vy-co-top{padding-top:8vh}
+        }`;
+      document.head.appendChild(st);
+    }
+    let ov = $('vyCallOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'vyCallOverlay';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function showCallOverlay(html) {
+    const ov = getCallOverlay();
+    ov.innerHTML = html;
+    ov.style.display = 'flex';
+    document.body.classList.add('vy-call-active');
+    return ov;
+  }
+  function hideCallOverlay() {
+    stopCallTones();
+    const ov = $('vyCallOverlay');
+    if (ov) { ov.innerHTML = ''; ov.style.display = 'none'; }
+    document.body.classList.remove('vy-call-active');
+  }
+  const callOnOverlay = () => !!($('vyCallOverlay') && $('vyCallOverlay').style.display === 'flex');
+
+  /* ---- Web Audio ring tones (respect Master Sound settings) ---- */
+  function startCallTone(which) {
+    try { window.VYBORA_SOUNDS?.startLoop?.(which === 'ringback' ? 'ringback' : 'crystal_ringtone'); } catch { }
+  }
+  function stopCallTone(which) {
+    try { window.VYBORA_SOUNDS?.stopLoop?.(which === 'ringback' ? 'ringback' : 'crystal_ringtone'); } catch { }
+  }
+  function stopCallTones() { stopCallTone('ringtone'); stopCallTone('ringback'); }
+
+  function callModal(kind, title, opts) {
+    const o = opts || {};
+    const label = title || callLabel(kind);
+    const incoming = !!o.incoming;
+    const video = kind === 'video';
+    return `<div class="vy-co-media" id="vyCallStageWrap">
+        <div class="vy-co-photo" id="vyCallPhoto">${esc(T('caller'))}</div>
+        <video class="vy-co-remote ${video ? '' : 'hidden'}" id="vyCallRemote" autoplay playsinline></video>
+        <audio id="vyCallRemoteAudio" autoplay playsinline></audio>
+        <video class="vy-co-local ${video ? '' : 'hidden'}" id="vyCallLocal" autoplay playsinline muted></video>
+      </div>
+      <div class="vy-co-top">
+        <div class="vy-co-name" id="vyCallPeerName">${esc(label)}</div>
+        <div class="vy-co-label">${esc(label)}</div>
+        <div class="vy-co-status" id="vyCallStatus">${esc(incoming ? T('incoming') : T('ringing'))}</div>
+        <div class="vy-co-timer" id="vyCallTimer">00:00</div>
+      </div>
+      <div class="vy-co-controls">
+        ${incoming
+          ? `<button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">✕</button>
+             <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">✓</button>`
+          : `<button class="vy-co-btn active" id="vyCallMute" type="button" title="${esc(T('mute'))}">🎙</button>
+             ${video ? '<button class="vy-co-btn" id="vyCallCamToggle" type="button" title="' + esc(T('camOff')) + '">📷</button>' : ''}
+             ${video ? '<button class="vy-co-btn" id="vyCallCam" type="button" title="Flip camera">🔄</button>' : ''}
+             <button class="vy-co-btn" id="vyCallEnd" type="button" title="${esc(T('end'))}">✕</button>`}
+      </div>
+      <div class="vy-co-caption">${esc(incoming ? T('accept') + ' / ' + T('decline') : T('end'))}</div>`;
+  }
+
+  /* Incoming-call screen: same full-screen treatment, with Accept / Decline. */
+  function incomingCallModal(peerName, peerAvatar, kind) {
+    const initial = esc((peerName || 'V').trim().charAt(0).toUpperCase() || 'V');
+    const avHtml = peerAvatar
+      ? '<img src="' + esc(peerAvatar) + '" alt="" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'grid\'"><div style="display:none">' + initial + '</div>'
+      : initial;
+    return `<div class="vy-co-media"></div>
+      <div class="vy-co-top">
+        <div class="vy-co-photo" id="vyCallPhoto">${avHtml}</div>
+        <div class="vy-co-name" id="vyCallPeerName">${esc(peerName || T('caller'))}</div>
+        <div class="vy-co-label">${esc(callLabel(kind))}</div>
+        <div class="vy-co-status" id="vyCallStatus">${esc(T('incoming'))}</div>
+        <div class="vy-co-timer" id="vyCallTimer">00:00</div>
+      </div>
+      <div class="vy-co-controls">
+        <button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">✕</button>
+        <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">✓</button>
+      </div>
+      <div class="vy-co-caption">${esc(T('accept'))} · ${esc(T('decline'))}</div>`;
+  }
+
+  /* Close helper used by every call path so tones and the overlay never stick. */
+  async function closeCallUi(status, sigId) {
+    stopCallTones();
+    if (sigId && status) {
+      try { await signalPatchSmart(sigId, { status, ended_at: new Date().toISOString() }); } catch { }
+      signalBroadcast(activeCall?.convId, 'call_end', { id: sigId, status });
+    }
+    hideCallOverlay();
+    try { BR.closeModal?.(); } catch { }
   }
 
   async function signalInsert(row) {
@@ -669,6 +823,78 @@
   async function signalGet(id) {
     const r = await api(`/rest/v1/vy_call_signals?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
     return r[0] || null;
+  }
+
+  /* The live table predates the call-history columns. These wrappers keep the
+     app working before the SQL upgrade is applied, and use the richer fields
+     automatically once they exist. */
+  async function signalInsertSmart(row) {
+    try { return await signalInsert(row); }
+    catch (e) {
+      const lean = { ...row };
+      delete lean.receiver_id;
+      return await signalInsert(lean);
+    }
+  }
+  async function signalPatchSmart(id, patch) {
+    try { return await signalPatch(id, patch); }
+    catch (e) {
+      const lean = { ...patch };
+      ['duration_seconds', 'ended_at', 'ended_by', 'receiver_id'].forEach(k => delete lean[k]);
+      if (!Object.keys(lean).length) return null;
+      return await signalPatch(id, lean);
+    }
+  }
+
+  /* Supabase Realtime signaling. REST rows remain the durable source of truth;
+     broadcast makes answer/ICE/end arrive immediately on both peers. */
+  function signalBroadcast(convId, type, payload) {
+    try { window.VYBORA_REALTIME_SEND?.(convId, 'vy_call_signal', { type, ...payload }); } catch (e) { }
+  }
+
+  function applyRealtimeCallSignal(sig) {
+    if (!sig || !activeCall || sig.id !== activeCall.sigId) return;
+    const pc = activeCall.pc;
+    if (!pc) return;
+    const queueIce = raw => {
+      let list = [];
+      try { list = JSON.parse(raw || '[]'); } catch { return; }
+      const seen = activeCall.remoteIceSeen || (activeCall.remoteIceSeen = new Set());
+      const pending = activeCall.pendingIce || (activeCall.pendingIce = []);
+      list.forEach(c => {
+        const key = JSON.stringify(c);
+        if (seen.has(key)) return;
+        seen.add(key);
+        pending.push(c);
+      });
+      flushIce();
+    };
+    const flushIce = async () => {
+      if (!pc.currentRemoteDescription) return;
+      const pending = activeCall.pendingIce || [];
+      while (pending.length) {
+        const c = pending.shift();
+        try { await pc.addIceCandidate(c); } catch { }
+      }
+    };
+    if ((sig.type === 'call_answer' || sig.answer) && sig.answer && !pc.currentRemoteDescription) {
+      stopCallTone('ringback');
+      pc.setRemoteDescription(JSON.parse(sig.answer)).then(async () => {
+        const st = $('vyCallStatus'); if (st && pc.connectionState !== 'connected') st.textContent = T('connecting');
+        await flushIce();
+      }).catch(() => { });
+    }
+    if (sig.callee_ice) queueIce(sig.callee_ice);
+    if (sig.type === 'call_end' || sig.status === 'ended' || sig.status === 'rejected' || sig.status === 'declined') {
+      try { activeCall.endNow?.(); } catch { }
+    }
+  }
+
+  let callSignalListenerBound = false;
+  function bindCallSignalListener() {
+    if (callSignalListenerBound) return;
+    callSignalListenerBound = true;
+    window.addEventListener('vybora-call-signal', e => applyRealtimeCallSignal(e.detail));
   }
 
   function callModalHTML(kind, title) {
@@ -737,11 +963,15 @@
     if (local && kind === 'video') local.srcObject = stream;
     const nameEl = $('vyCallPeerName'); if (nameEl && peer && peer.name) nameEl.textContent = peer.name;
     const muteBtn = $('vyCallMute');
-    if (muteBtn) muteBtn.onclick = () => {
-      muted = !muted;
-      stream.getAudioTracks().forEach(t => t.enabled = !muted);
-      muteBtn.textContent = muted ? T('unmute') : T('mute');
-    };
+    if (muteBtn) {
+      muteBtn.textContent = '🎙';
+      muteBtn.onclick = () => {
+        muted = !muted;
+        stream.getAudioTracks().forEach(t => t.enabled = !muted);
+        muteBtn.classList.toggle('active', !muted);
+        muteBtn.title = muted ? T('unmute') : T('mute');
+      };
+    }
     const camToggleBtn = $('vyCallCamToggle');
     if (camToggleBtn && kind === 'video') {
       camToggleBtn.onclick = () => {
@@ -807,12 +1037,13 @@
         const st = $('vyCallStatus');
         if (cs === 'connected' || cs === 'completed') {
           if (st) st.textContent = T('connected');
+          stopCallTones();
           startTimer();
           window.VYBORA_SOUNDS?.play?.('crystal_success');
         } else if (cs === 'connecting' || cs === 'checking') {
-          if (st) st.textContent = T('connecting') || 'Connecting…';
+          if (st) st.textContent = T('connecting');
         } else if (cs === 'disconnected') {
-          if (st) st.textContent = T('reconnecting') || 'Reconnecting…';
+          if (st) st.textContent = T('reconnecting');
           try { pc.restartIce?.(); } catch {}
         } else if (cs === 'failed') {
           if (st) st.textContent = T('callFailed');
@@ -821,7 +1052,27 @@
       pc.onconnectionstatechange = syncConn;
       pc.oniceconnectionstatechange = syncConn;
     }
-    return { startTimer, stopTimer, watchConnection };
+    return { startTimer, stopTimer, watchConnection, getSeconds: () => startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0 };
+  }
+
+  /* Play the remote track in both the <video> (video calls) and a dedicated
+     <audio> element so voice-only calls are audible even with video hidden. */
+  function attachRemoteStream(e) {
+    const stream = e.streams && e.streams[0];
+    if (!stream) return;
+    const remote = $('vyCallRemote');
+    if (remote) {
+      remote.srcObject = stream;
+      if (stream.getVideoTracks().length) remote.classList.remove('hidden');
+      remote.play?.().catch(() => { });
+    }
+    const audio = $('vyCallRemoteAudio');
+    if (audio) {
+      audio.srcObject = stream;
+      audio.play?.().catch(() => { });
+    }
+    const ph = $('vyCallPhoto');
+    if (ph) ph.style.display = 'none';
   }
 
   let activeCall = null; // {sigId, pc, stream, poller}
@@ -829,12 +1080,21 @@
   async function cleanupCall(sigId, pc, stream, poller, status, ui) {
     try { if (poller) clearInterval(poller); } catch {}
     if (ui && ui.stopTimer) try { ui.stopTimer(); } catch {}
+    stopCallTones();
     try { if (pc) pc.close(); } catch {}
     try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch {}
     if (sigId) {
-      try { await signalPatch(sigId, { status: status || 'ended' }); } catch {}
+      const patch = { status: status || 'ended', ended_at: new Date().toISOString() };
+      try { if (ui && ui.getSeconds) patch.duration_seconds = ui.getSeconds(); } catch { }
+      const actor = me()?.id;
+      if (actor) patch.ended_by = actor;
+      try { await signalPatchSmart(sigId, patch); } catch { }
+      signalBroadcast(activeCall?.convId, 'call_end', {
+        id: sigId, status: status || 'ended', duration_seconds: patch.duration_seconds || 0
+      });
     }
     if (activeCall && (!sigId || activeCall.sigId === sigId)) activeCall = null;
+    hideCallOverlay();
   }
 
   function renderPeerPhoto(peer, kind) {
@@ -847,7 +1107,7 @@
         '<div class="avatar" style="width:92px;height:92px;font-size:34px;display:none">' + initial + '</div>'
       : '<div class="avatar" style="width:92px;height:92px;font-size:34px;display:grid">' + initial + '</div>';
     return '<div style="display:grid;justify-items:center;gap:10px;text-align:center;padding:16px">' + img +
-      '<div id="vyCallPeerName" style="font-size:18px;font-weight:800">' + esc(name) + '</div>' +
+      '<div class="vy-call-peer-name" style="font-size:18px;font-weight:800">' + esc(name) + '</div>' +
       '<div style="font-size:12px;opacity:.85">' + kindLabel + '</div></div>';
   }
 
@@ -857,37 +1117,54 @@
     if (!navigator.mediaDevices || !window.RTCPeerConnection) { BR.toast(T('callUnavailable')); return; }
     if (activeCall) { BR.toast('Call already in progress'); return; }
     const peer = await resolvePeer(conv);
-    BR.modal(callModal(kind));
+    showCallOverlay(callModal(kind));
     const ph0 = $('vyCallPhoto'); if (ph0) ph0.innerHTML = renderPeerPhoto(peer, kind);
-    const controls = document.querySelector('.vy-call-controls');
-    if (controls && !$('vyCallTimer')) { const t = document.createElement('div'); t.id = 'vyCallTimer'; t.style.cssText = 'text-align:center;font-size:12px;opacity:.8;margin-top:6px'; controls.parentNode.insertBefore(t, controls.nextSibling); }
+    const nameEl0 = $('vyCallPeerName'); if (nameEl0) nameEl0.textContent = peer.name || T('caller');
+    const labelEl = document.querySelector('#vyCallOverlay .vy-co-label'); if (labelEl) labelEl.textContent = callLabel(kind);
+    startCallTone('ringback');
 
     let stream;
-    try { stream = await getMedia(kind); } catch (e) { BR.toast(callErrMessage(e)); BR.closeModal(); return; }
+    try { stream = await getMedia(kind); } catch (e) { stopCallTones(); hideCallOverlay(); BR.toast(callErrMessage(e)); return; }
     const pc = new RTCPeerConnection({ iceServers: ICE });
     stream.getTracks().forEach(t => pc.addTrack(t, stream));
     const ui = wireCallUi(pc, stream, kind, null, peer);
     ui.watchConnection();
-    pc.ontrack = e => {
-      const remote = $('vyCallRemote');
-      if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; }
-    };
+    pc.ontrack = attachRemoteStream;
 
     let sigId = null; let done = false; let poller = null;
     const iceBuf = [];
-    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate); if (sigId) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+    pc.onicecandidate = e => {
+      if (e.candidate) {
+        iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate);
+        if (sigId) {
+          signalPatchSmart(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { });
+          signalBroadcast(conv, 'call_ice', { id: sigId, caller_ice: JSON.stringify(iceBuf) });
+        }
+      }
+    };
 
-    const endNow = async () => { if (done) return; done = true; const st = $('vyCallStatus'); if (st) st.textContent = T('callEnded'); await cleanupCall(sigId, pc, stream, poller, 'ended', ui); BR.closeModal(); BR.toast(T('callEnded')); };
+    const endNow = async () => {
+      if (done) return;
+      done = true;
+      const st = $('vyCallStatus'); if (st) st.textContent = T('callEnded');
+      await cleanupCall(sigId, pc, stream, poller, 'ended', ui);
+      BR.closeModal(); BR.toast(T('callEnded'));
+      refreshCallHistory();
+    };
     $('vyCallEnd').onclick = endNow;
-    if ($('vyCallModalX')) $('vyCallModalX').onclick = endNow;
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      const rows = await signalInsert({ conversation_id: conv, caller_id: me().id, kind, status: 'ringing', offer: JSON.stringify(offer) });
+      const row = { conversation_id: conv, caller_id: me().id, kind, status: 'ringing', offer: JSON.stringify(offer) };
+      if (peer.id) row.receiver_id = peer.id;
+      const rows = await signalInsertSmart(row);
       sigId = rows[0].id;
       seenCallIds.add(sigId);
-      activeCall = { sigId, pc, stream, poller: null };
-      if (iceBuf.length) signalPatch(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { });
+      activeCall = { sigId, convId: conv, pc, stream, poller: null, endNow };
+      if (iceBuf.length) {
+        signalPatchSmart(sigId, { caller_ice: JSON.stringify(iceBuf) }).catch(() => { });
+        signalBroadcast(conv, 'call_ice', { id: sigId, caller_ice: JSON.stringify(iceBuf) });
+      }
     } catch (e) {
       await cleanupCall(sigId, pc, stream, null, 'ended', ui);
       const st = $('vyCallStatus'); if (st) st.textContent = callErrMessage(e);
@@ -902,52 +1179,73 @@
         const row = await signalGet(sigId);
         if (!row) return;
         if (row.status === 'accepted' && row.answer && !pc.currentRemoteDescription) {
+          stopCallTone('ringback');
           await pc.setRemoteDescription(JSON.parse(row.answer));
-          const st = $('vyCallStatus'); if (st && pc.connectionState !== 'connected') st.textContent = T('connecting') || 'Connecting…';
+          const st = $('vyCallStatus'); if (st && pc.connectionState !== 'connected') st.textContent = T('connecting');
         }
         if (row.callee_ice) {
           const list = JSON.parse(row.callee_ice || '[]');
           for (let i = lastAnswerIceLen; i < list.length; i++) { try { await pc.addIceCandidate(list[i]); } catch { } }
           lastAnswerIceLen = list.length;
         }
-        if (row.status === 'ended' || row.status === 'rejected' || row.status === 'declined') { done = true; clearInterval(poller); try { pc.close(); } catch { } try { stream.getTracks().forEach(t => t.stop()); } catch {} ui.stopTimer(); activeCall = null; BR.closeModal(); BR.toast(T('callEnded')); }
+        if (row.status === 'ended' || row.status === 'rejected' || row.status === 'declined') {
+          done = true; clearInterval(poller); stopCallTones();
+          try { pc.close(); } catch { } try { stream.getTracks().forEach(t => t.stop()); } catch { }
+          ui.stopTimer(); activeCall = null; hideCallOverlay();
+          BR.toast(T('callEnded')); refreshCallHistory();
+        }
       } catch (e) { console.warn('call poll', e); }
     }, 1800);
     if (activeCall) activeCall.poller = poller;
-    setTimeout(async () => { if (!done) { done = true; await cleanupCall(sigId, pc, stream, poller, 'ended', ui); BR.closeModal(); } }, 90000);
+    setTimeout(async () => { if (!done) { done = true; await cleanupCall(sigId, pc, stream, poller, 'ended', ui); BR.toast(T('callEnded')); refreshCallHistory(); } }, 90000);
   }
 
   async function answerCall(row) {
     if (!navigator.mediaDevices || !window.RTCPeerConnection) { BR.toast(T('callUnavailable')); return; }
     if (activeCall) { BR.toast('Call already in progress'); return; }
     seenCallIds.add(row.id);
+    stopCallTones(); // Accept must silence the receiver ringtone immediately.
     let peer = { name: T('caller'), avatar: '' };
     try { const ps = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(row.caller_id) + '&select=full_name,avatar_url&limit=1'); if (ps && ps[0]) peer = { name: ps[0].full_name || T('caller'), avatar: ps[0].avatar_url || '' }; } catch {}
-    BR.modal(callModal(row.kind || 'audio'));
+    showCallOverlay(callModal(row.kind || 'audio'));
     const ph0 = $('vyCallPhoto'); if (ph0) ph0.innerHTML = renderPeerPhoto(peer, row.kind || 'audio');
-    const controls = document.querySelector('.vy-call-controls');
-    if (controls && !$('vyCallTimer')) { const t = document.createElement('div'); t.id = 'vyCallTimer'; t.style.cssText = 'text-align:center;font-size:12px;opacity:.8;margin-top:6px'; controls.parentNode.insertBefore(t, controls.nextSibling); }
+    const nameEl0 = $('vyCallPeerName'); if (nameEl0) nameEl0.textContent = peer.name || T('caller');
+    const labelEl = document.querySelector('#vyCallOverlay .vy-co-label'); if (labelEl) labelEl.textContent = callLabel(row.kind || 'audio');
+    const st0 = $('vyCallStatus'); if (st0) st0.textContent = T('connecting');
     let stream;
-    try { stream = await getMedia(row.kind || 'audio'); } catch (e) { BR.toast(callErrMessage(e)); BR.closeModal(); return; }
+    try { stream = await getMedia(row.kind || 'audio'); } catch (e) { stopCallTones(); hideCallOverlay(); BR.toast(callErrMessage(e)); return; }
     const pc = new RTCPeerConnection({ iceServers: ICE });
     stream.getTracks().forEach(t => pc.addTrack(t, stream));
     const ui = wireCallUi(pc, stream, row.kind || 'audio', row.id, peer);
     ui.watchConnection();
-    pc.ontrack = e => { const remote = $('vyCallRemote'); if (remote) { remote.srcObject = e.streams[0]; remote.classList.remove('hidden'); } const ph = $('vyCallPhoto'); if (ph) ph.style.display = 'none'; };
+    pc.ontrack = attachRemoteStream;
     const iceBuf = [];
-    pc.onicecandidate = e => { if (e.candidate) { iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate); signalPatch(row.id, { callee_ice: JSON.stringify(iceBuf) }).catch(() => { }); } };
+    pc.onicecandidate = e => {
+      if (e.candidate) {
+        iceBuf.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate);
+        signalPatchSmart(row.id, { callee_ice: JSON.stringify(iceBuf) }).catch(() => { });
+        signalBroadcast(row.conversation_id, 'call_ice', { id: row.id, callee_ice: JSON.stringify(iceBuf) });
+      }
+    };
     let done = false; let poller = null;
-    const endNow = async () => { if (done) return; done = true; await cleanupCall(row.id, pc, stream, poller, 'ended', ui); BR.closeModal(); BR.toast(T('callEnded')); };
+    const endNow = async () => {
+      if (done) return;
+      done = true;
+      await cleanupCall(row.id, pc, stream, poller, 'ended', ui);
+      BR.closeModal(); BR.toast(T('callEnded')); refreshCallHistory();
+    };
     $('vyCallEnd').onclick = endNow;
-    if ($('vyCallModalX')) $('vyCallModalX').onclick = endNow;
     try {
       await pc.setRemoteDescription(JSON.parse(row.offer));
       if (row.caller_ice) { const list = JSON.parse(row.caller_ice || '[]'); for (const c of list) { try { await pc.addIceCandidate(c); } catch {} } }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      await signalPatch(row.id, { answer: JSON.stringify(answer), status: 'accepted', callee_ice: JSON.stringify(iceBuf) });
-      activeCall = { sigId: row.id, pc, stream, poller: null };
-      const st = $('vyCallStatus'); if (st && pc.connectionState !== 'connected') st.textContent = T('connecting') || 'Connecting…';
+      const patch = { answer: JSON.stringify(answer), status: 'accepted', callee_ice: JSON.stringify(iceBuf) };
+      if (me()?.id) patch.receiver_id = me().id;
+      await signalPatchSmart(row.id, patch);
+      signalBroadcast(row.conversation_id, 'call_answer', patch);
+      activeCall = { sigId: row.id, convId: row.conversation_id, pc, stream, poller: null, endNow };
+      const st = $('vyCallStatus'); if (st && pc.connectionState !== 'connected') st.textContent = T('connecting');
     } catch (e) {
       await cleanupCall(row.id, pc, stream, null, 'ended', ui);
       BR.toast(callErrMessage(e));
@@ -960,38 +1258,138 @@
         const cur = await signalGet(row.id);
         if (!cur) return;
         if (cur.caller_ice) { const list = JSON.parse(cur.caller_ice || '[]'); for (let i = lastCallerIceLen; i < list.length; i++) { try { await pc.addIceCandidate(list[i]); } catch {} } lastCallerIceLen = list.length; }
-        if (cur.status === 'ended' || cur.status === 'declined' || cur.status === 'rejected') { done = true; clearInterval(poller); try { pc.close(); } catch {} try { stream.getTracks().forEach(t => t.stop()); } catch {} ui.stopTimer(); activeCall = null; BR.closeModal(); BR.toast(T('callEnded')); }
+        if (cur.status === 'ended' || cur.status === 'declined' || cur.status === 'rejected') {
+          done = true; clearInterval(poller); stopCallTones();
+          try { pc.close(); } catch {} try { stream.getTracks().forEach(t => t.stop()); } catch {}
+          ui.stopTimer(); activeCall = null; hideCallOverlay();
+          BR.toast(T('callEnded')); refreshCallHistory();
+        }
       } catch {}
     }, 1800);
     if (activeCall) activeCall.poller = poller;
   }
 
   async function checkIncoming() {
-    if (!me() || activeCall) return;
+    if (!me() || activeCall || callOnOverlay()) return;
     try {
       const mem = await api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(me().id)}&select=conversation_id`);
       const ids = (mem || []).map(x => x.conversation_id).filter(Boolean);
       if (!ids.length) return;
       const rows = await api(`/rest/v1/vy_call_signals?status=eq.ringing&conversation_id=in.(${ids.join(',')})&caller_id=neq.${encodeURIComponent(me().id)}&select=*&order=created_at.desc&limit=1`).catch(() => []);
       const row = rows[0];
-      if (!row || seenCallIds.has(row.id) || $('modalRoot')?.children.length) return;
-      if (row.created_at && (Date.now() - new Date(row.created_at).getTime()) > 90000) return;
+      if (!row || seenCallIds.has(row.id)) return;
+      if (row.created_at && (Date.now() - new Date(row.created_at).getTime()) > 90000) { seenCallIds.add(row.id); return; }
       seenCallIds.add(row.id);
-      window.VYBORA_SOUNDS?.play?.('crystal_notif');
+      startCallTone('ringtone');
       let peerName = T('caller'); let peerAvatar = '';
       try { const ps = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(row.caller_id) + '&select=full_name,avatar_url&limit=1'); if (ps && ps[0]) { peerName = ps[0].full_name || peerName; peerAvatar = ps[0].avatar_url || ''; } } catch {}
-      const initial = esc((peerName || 'V').trim().charAt(0).toUpperCase() || 'V');
-      const avHtml = peerAvatar
-        ? '<img src="' + esc(peerAvatar) + '" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'grid\'"><div class="avatar" style="width:72px;height:72px;font-size:28px;display:none">' + initial + '</div>'
-        : '<div class="avatar" style="width:72px;height:72px;font-size:28px;display:grid">' + initial + '</div>';
-      BR.modal('<div class="modal-head"><h3>' + esc((row.kind || 'audio') === 'video' ? T('videoCall') : T('voiceCall')) + '</h3><button class="iconbtn" onclick="closeModal()">X</button></div>' +
-        '<div style="display:grid;justify-items:center;gap:10px;padding:10px 0">' + avHtml +
-        '<p style="margin:0;font-weight:800">' + esc(peerName) + '</p>' +
-        '<p class="muted" style="margin:0">' + esc(T('incoming')) + '</p></div>' +
-        '<div class="modal-actions"><button class="btn secondary" id="vyDecline">' + esc(T('decline')) + '</button><button class="btn" id="vyAccept">' + esc(T('accept')) + '</button></div>');
-      $('vyDecline').onclick = async () => { try { await signalPatch(row.id, { status: 'ended' }); } catch { } BR.closeModal(); };
-      $('vyAccept').onclick = async () => { BR.closeModal(); await answerCall(row); };
-    } catch (e) { /* table may not exist yet */ }
+      showCallOverlay(incomingCallModal(peerName, peerAvatar, row.kind || 'audio'));
+      $('vyDecline').onclick = async () => {
+        stopCallTones();
+        const patch = { status: 'rejected', ended_at: new Date().toISOString(), ended_by: me()?.id };
+        try { await signalPatchSmart(row.id, patch); } catch { }
+        signalBroadcast(row.conversation_id, 'call_end', { id: row.id, status: 'rejected' });
+        hideCallOverlay(); refreshCallHistory();
+      };
+      $('vyAccept').onclick = async () => {
+        stopCallTones();
+        hideCallOverlay();
+        await answerCall(row);
+      };
+      setTimeout(() => {
+        if (callOnOverlay() && !activeCall) {
+          stopCallTones(); hideCallOverlay();
+          signalPatchSmart(row.id, { status: 'ended', ended_at: new Date().toISOString(), ended_by: 'system' }).catch(() => { });
+          signalBroadcast(row.conversation_id, 'call_end', { id: row.id, status: 'ended' });
+          refreshCallHistory();
+        }
+      }, 45000);
+    } catch (e) { stopCallTones(); /* table may not exist yet */ }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* In-chat call history + redial                                       */
+  /* ------------------------------------------------------------------ */
+  let historyCache = { conv: null, at: 0, rows: [] };
+  const CALL_HISTORY_FIELDS = 'id,caller_id,receiver_id,kind,status,created_at,ended_at,duration_seconds,ended_by';
+
+  async function fetchCallRows(convId) {
+    try {
+      return await api(`/rest/v1/vy_call_signals?conversation_id=eq.${encodeURIComponent(convId)}&select=${CALL_HISTORY_FIELDS}&order=created_at.desc&limit=8`);
+    } catch (e) {
+      // Legacy schema fallback (before the call-history columns are migrated).
+      try {
+        return await api(`/rest/v1/vy_call_signals?conversation_id=eq.${encodeURIComponent(convId)}&select=id,caller_id,kind,status,created_at&order=created_at.desc&limit=8`);
+      } catch { return []; }
+    }
+  }
+
+  function callStatusInfo(row) {
+    const outgoing = row.caller_id === me()?.id;
+    const st = String(row.status || 'ended');
+    if (st === 'accepted') return { key: 'answered', cls: 'ok', arrow: outgoing ? '↗' : '↙', outgoing };
+    if (st === 'rejected' || st === 'declined') return { key: 'rejected', cls: 'missed', arrow: outgoing ? '↗' : '↙', outgoing };
+    if (st === 'ended' && Number(row.duration_seconds) > 0) return { key: 'endedCall', cls: 'ok', arrow: outgoing ? '↗' : '↙', outgoing };
+    if (!outgoing) return { key: 'missed', cls: 'missed', arrow: '↙', outgoing };
+    return { key: 'outgoing', cls: '', arrow: '↗', outgoing };
+  }
+
+  async function renderCallHistory() {
+    const view = $('chatView');
+    const conv = resolveConvId();
+    if (!view || !conv || BR?.state?.page !== 'messages') return;
+    let strip = $('vyCallHistoryStrip');
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.id = 'vyCallHistoryStrip';
+      const wrap = view.querySelector('.vy-msg-wrap');
+      view.insertBefore(strip, wrap || view.firstChild);
+    }
+    const now = Date.now();
+    if (historyCache.conv === conv && (now - historyCache.at) < 12000) {
+      // Still re-render when the strip was emptied by a scaffold rebuild.
+      if (strip.childElementCount) return;
+    }
+    const rows = await fetchCallRows(conv);
+    historyCache = { conv, at: now, rows };
+    const ids = [...new Set(rows.flatMap(r => [r.caller_id, r.receiver_id].filter(Boolean)))];
+    let names = {};
+    if (ids.length) {
+      try {
+        const ps = await api(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,full_name,avatar_url&limit=50`);
+        (ps || []).forEach(p => { names[p.id] = p.full_name || ''; });
+      } catch { }
+    }
+    const cards = rows.map(row => {
+      const info = callStatusInfo(row);
+      const otherId = info.outgoing ? (row.receiver_id || '') : row.caller_id;
+      const who = names[otherId] || names[row.caller_id] || T('caller');
+      const when = row.created_at ? new Date(row.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const dur = Number(row.duration_seconds) > 0
+        ? String(Math.floor(row.duration_seconds / 60)).padStart(2, '0') + ':' + String(row.duration_seconds % 60).padStart(2, '0')
+        : '';
+      return `<div class="vy-call-card ${info.cls}" data-kind="${esc(row.kind || 'audio')}">
+        <span class="ic">${row.kind === 'video' ? '🎥' : '📞'}${esc(info.arrow)}</span>
+        <b title="${esc(who)}">${esc(who)}</b>
+        <span class="st">${esc(T(info.key))}</span>
+        <small>${esc(when)}${dur ? ' · ' + esc(T('duration')) + ' ' + esc(dur) : ''}</small>
+        <button type="button" data-redial="${esc(row.kind || 'audio')}">${esc(T('redial'))}</button>
+      </div>`;
+    }).join('');
+    strip.innerHTML = `<div class="vy-ch-title"><span>📞 ${esc(T('callHistory'))}</span><button type="button" id="vyCallHistoryToggle">${esc(T('hideHistory'))}</button></div>
+      ${rows.length ? '<div class="vy-ch-scroll">' + cards + '</div>' : '<div class="vy-ch-empty">' + esc(T('noCalls')) + '</div>'}`;
+    strip.querySelectorAll('[data-redial]').forEach(b => {
+      b.onclick = () => startCall(b.dataset.redial === 'video' ? 'video' : 'audio', conv);
+    });
+    const toggle = $('vyCallHistoryToggle');
+    if (toggle) toggle.onclick = () => {
+      const sc = strip.querySelector('.vy-ch-scroll');
+      if (sc) { sc.classList.toggle('hidden'); toggle.textContent = sc.classList.contains('hidden') ? T('showHistory') : T('hideHistory'); }
+    };
+  }
+  function refreshCallHistory() {
+    historyCache = { conv: null, at: 0, rows: [] };
+    setTimeout(() => { renderCallHistory().catch(() => { }); }, 250);
   }
 
   async function showChatHead(msg) {
@@ -1069,6 +1467,7 @@
     bridge._chatInstalled = true;
     BR = bridge;
     injectStyles();
+    bindCallSignalListener();
     if (!window.VYBORA_CHAT_UI) enhanceCompose();
 
     const base = bridge.navigate;
@@ -1082,12 +1481,25 @@
     setInterval(() => { try { if (!window.VYBORA_CHAT_UI) enhanceCompose(); } catch { } }, 3000);
     setInterval(checkNewMessages, 12000);
     setInterval(checkIncoming, 5000);
+
+    let historyHookDone = false;
+    setInterval(() => {
+      if (!historyHookDone && window.VYBORA_CHAT_UI?._ext?.onWire) {
+        historyHookDone = true;
+        window.VYBORA_CHAT_UI._ext.onWire(() => { renderCallHistory().catch(() => { }); });
+      }
+      try {
+        const view = $('chatView');
+        if (view && !view.classList.contains('hidden')) renderCallHistory().catch(() => { });
+      } catch { }
+    }, 12000);
   }
 
   window.VYBORA_CHAT = {
     install, prefs, setPrefs, playVySound, SOUND_BANK, SOUND_NAMES,
     THEMES, THEME_ORDER, themeName, themeGet, themeSave, themeResolve,
     applyChatTheme, openThemePicker, openHandwriting, strokeSVG, startCall,
+    renderCallHistory, refreshCallHistory, stopCallTones,
     isConvMuted, convMetaGet
   };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);

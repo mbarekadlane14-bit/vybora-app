@@ -134,14 +134,15 @@
   }
 
   /* Soft crystal friction / sparkling glass texture */
-  function shimmer(c, { at = 0, dur = 0.18, gain = 0.04, freq = 5200, q = 1.4, scale = 1 }) {
+  function shimmer(c, { at = 0, dur = 0.18, gain = 0.04, freq = 5200, q = 1.4, scale = 1, glideTo = 0 }) {
     const t0 = c.currentTime + at;
     const frames = Math.max(1, Math.floor(c.sampleRate * dur));
     const buf = c.createBuffer(1, frames, c.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < frames; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / frames, 2.2);
     const src = c.createBufferSource(); src.buffer = buf;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(freq, t0); bp.Q.value = q;
+    if (glideTo) bp.frequency.exponentialRampToValueAtTime(Math.max(60, glideTo), t0 + dur);
     const g = c.createGain(); g.gain.value = gain * volume() * scale;
     src.connect(bp); bp.connect(g); g.connect(masterGain);
     src.start(t0); src.stop(t0 + dur);
@@ -275,6 +276,46 @@
     crystal_on: {
       normal: [{ f: 880, d: 0.12, g: 0.1 }, { f: 1320, at: 0.1, d: 0.16, g: 0.1 }, { f: 1760, at: 0.22, d: 0.34, g: 0.1 }],
       crystal: [{ f: 1175, t: 'sine', d: 0.12, g: 0.09 }, { f: 1760, at: 0.09, d: 0.16, g: 0.09 }, { f: 2349, at: 0.2, d: 0.4, g: 0.08 }, { s: 1, at: 0.04, d: 0.55, g: 0.045 }]
+    },
+    // 13. Balloon deflate — airy falling hiss used by the trash suction animation.
+    balloon_deflate: {
+      normal: [
+        { f: 920, t: 'triangle', d: 0.36, g: 0.085, glideTo: 140 },
+        { s: 1, at: 0, d: 0.42, g: 0.055, freq: 2600, glideTo: 380 }
+      ],
+      crystal: [
+        { f: 1320, t: 'sine', d: 0.38, g: 0.075, glideTo: 160 },
+        { f: 660, t: 'sine', at: 0.05, d: 0.34, g: 0.045, glideTo: 110 },
+        { s: 1, at: 0, d: 0.44, g: 0.065, freq: 3400, glideTo: 420 }
+      ]
+    },
+    // 14. VYBORA crystal ringtone — crystal chime cascade for the receiving phone.
+    crystal_ringtone: {
+      normal: [
+        { f: 1046, t: 'sine', d: 0.22, g: 0.09 },
+        { f: 1318, t: 'sine', at: 0.24, d: 0.22, g: 0.09 },
+        { f: 1568, t: 'sine', at: 0.48, d: 0.32, g: 0.09 },
+        { f: 2093, t: 'sine', at: 0.72, d: 0.38, g: 0.045 }
+      ],
+      crystal: [
+        { f: 1175, t: 'sine', d: 0.24, g: 0.085 },
+        { f: 1760, t: 'sine', at: 0.2, d: 0.24, g: 0.08 },
+        { f: 2349, t: 'sine', at: 0.42, d: 0.3, g: 0.075 },
+        { f: 3136, t: 'sine', at: 0.66, d: 0.42, g: 0.05 },
+        { s: 1, at: 0, d: 0.9, g: 0.03, freq: 6200 }
+      ]
+    },
+    // 15. Gentle ringback — soft two-note pulse the caller hears while ringing.
+    ringback: {
+      normal: [
+        { f: 660, t: 'sine', d: 0.28, g: 0.055 },
+        { f: 880, t: 'sine', at: 0.34, d: 0.34, g: 0.05 }
+      ],
+      crystal: [
+        { f: 880, t: 'sine', d: 0.3, g: 0.05 },
+        { f: 1175, t: 'sine', at: 0.38, d: 0.38, g: 0.045 },
+        { s: 1, at: 0, d: 0.7, g: 0.018, freq: 5800 }
+      ]
     }
   };
 
@@ -288,7 +329,9 @@
     comment: 'crystal_comment', comment_add: 'crystal_comment',
     share: 'crystal_share',
     save: 'crystal_save',
-    notification: 'crystal_notif', notif: 'crystal_notif', ring: 'crystal_notif',
+    notification: 'crystal_notif', notif: 'crystal_notif', ring: 'crystal_ringtone',
+    ringtone: 'crystal_ringtone', incoming_call: 'crystal_ringtone', call_ring: 'crystal_ringtone',
+    ringback_tone: 'ringback', call_waiting: 'ringback', deflate: 'balloon_deflate',
     tap: 'crystal_tap', click: 'crystal_tap',
     success: 'crystal_success', ok: 'crystal_success', done: 'crystal_success',
     posted: 'publish', post: 'publish', warn: 'error'
@@ -335,6 +378,31 @@
     play(name, { preview: true });
   }
 
+  /* Repeating call tones. Loops honour the same Master Sound / quiet-hours /
+     per-sound settings as one-shot sounds, and are always cleared by call UI. */
+  const LOOPS = new Map();
+  function startLoop(name, opts) {
+    stopLoop(name);
+    if (!enabled() || inQuietHours()) return;
+    const key = ALIAS[name] || name || 'crystal_ringtone';
+    if (!isSoundEnabled(key) || getSoundVolume(key) <= 0) return;
+    const ms = (opts && Number(opts.interval)) > 0 ? Number(opts.interval) : (key === 'ringback' ? 3000 : 2300);
+    const tick = () => play(key, opts);
+    tick();
+    const iv = setInterval(tick, ms);
+    LOOPS.set(name, { iv, key });
+  }
+  function stopLoop(name) {
+    try {
+      const rec = LOOPS.get(name);
+      if (rec) clearInterval(rec.iv);
+    } catch (e) { }
+    LOOPS.delete(name);
+  }
+  function stopAllLoops() {
+    Array.from(LOOPS.keys()).forEach(stopLoop);
+  }
+
   function setEnabled(on) {
     try { localStorage.setItem(STORE_MASTER, on ? '1' : '0'); } catch (e) {}
     if (on) play('toggle_on'); else play('toggle_off');
@@ -374,6 +442,7 @@
 
   window.VYBORA_SOUNDS = {
     install, play, preview, setEnabled, isEnabled, setVolume, volume,
+    startLoop, stopLoop, stopAllLoops,
     isCrystalPack, packMode, setPackMode, isSoundEnabled, setSoundEnabled,
     getSoundVolume, setSoundVolume, inQuietHours, restoreDefaults,
     CRYSTAL_PACK, PRESETS, RECIPES, ALIAS

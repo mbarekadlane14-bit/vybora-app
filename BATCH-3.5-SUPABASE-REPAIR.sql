@@ -324,9 +324,10 @@ begin
   end if;
 end $$;
 
--- Protect message content/metadata from being altered by non-senders while
--- allowing conversation participants to mark `read_at` / `delivered_at`
--- (and legacy `reactions` fallback).
+-- Protect message content/metadata from being altered by non-senders.
+-- Read receipts are never granted through direct table RLS: the client calls
+-- public.vybora_mark_conversation_read (SECURITY DEFINER, membership-scoped),
+-- which is defined in section 15g below. messages_update_own stays sender-only.
 create or replace function public.vy_messages_guard_non_sender_update()
 returns trigger
 language plpgsql
@@ -374,25 +375,45 @@ create policy messages_update_own on public.messages
   using (auth.uid() = sender_id)
   with check (auth.uid() = sender_id);
 
+-- Ensure no earlier migration left a permissive receipt-update policy behind.
 drop policy if exists messages_update_receipt on public.messages;
-create policy messages_update_receipt on public.messages
-  for update to authenticated
-  using (
-    auth.uid() <> sender_id
-    and exists (
-      select 1 from public.conversation_members cm
-       where cm.conversation_id = messages.conversation_id
-         and cm.user_id = auth.uid()
-    )
-  )
-  with check (
-    auth.uid() <> sender_id
-    and exists (
-      select 1 from public.conversation_members cm
-       where cm.conversation_id = messages.conversation_id
-         and cm.user_id = auth.uid()
-    )
-  );
+
+alter table public.messages add column if not exists deleted_for_everyone boolean not null default false;
+
+
+-- ============================================================================
+-- 6b. MESSAGE_DELETIONS — Per-user hides for "Delete for me" + Realtime
+-- ============================================================================
+create table if not exists public.message_deletions (
+  id         uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (message_id, user_id)
+);
+
+create index if not exists idx_message_deletions_user_id
+  on public.message_deletions (user_id);
+create index if not exists idx_message_deletions_message_id
+  on public.message_deletions (message_id);
+
+grant select, insert, delete on public.message_deletions to authenticated;
+alter table public.message_deletions enable row level security;
+
+drop policy if exists message_deletions_select_own on public.message_deletions;
+create policy message_deletions_select_own on public.message_deletions
+  for select to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists message_deletions_insert_own on public.message_deletions;
+create policy message_deletions_insert_own on public.message_deletions
+  for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists message_deletions_delete_own on public.message_deletions;
+create policy message_deletions_delete_own on public.message_deletions
+  for delete to authenticated
+  using (auth.uid() = user_id);
 
 
 -- ============================================================================
@@ -590,8 +611,21 @@ create policy vy_game_rooms_update on public.vy_game_rooms
 
 
 -- ============================================================================
--- 12. VY_CALL_SIGNALS — Ensure FK, updated_at trigger & cleanup helper
+-- 12. VY_CALL_SIGNALS — Call-history columns, FK, updated_at trigger & cleanup
 -- ============================================================================
+-- Additive history fields used by the in-chat call cards and redial action.
+-- ended_by is text so cleanup can record either a user id or 'system'.
+alter table public.vy_call_signals add column if not exists receiver_id uuid references auth.users (id) on delete set null;
+alter table public.vy_call_signals add column if not exists ended_by text;
+alter table public.vy_call_signals add column if not exists ended_at timestamptz;
+alter table public.vy_call_signals add column if not exists duration_seconds integer;
+
+create index if not exists idx_vy_call_signals_receiver_id
+  on public.vy_call_signals (receiver_id, created_at desc);
+create index if not exists idx_vy_call_signals_history
+  on public.vy_call_signals (conversation_id, created_at desc)
+  where status in ('accepted', 'rejected', 'declined', 'ended');
+
 do $$
 begin
   if exists (
@@ -642,6 +676,7 @@ begin
     'conversations',
     'conversation_members',
     'message_reactions',
+    'message_deletions',
     'vy_call_signals',
     'vy_game_rooms'
   ] loop
@@ -950,6 +985,63 @@ $$;
 revoke all on function public.vybora_admin_review_verification_v2(bigint, boolean) from public;
 grant execute on function public.vybora_admin_review_verification_v2(bigint, boolean) to authenticated;
 
+-- 15g. Scoped read receipts. This is the only permitted way for a recipient
+--      to write read_at/delivered_at on somebody else's messages. It never
+--      changes message content and never runs as service_role.
+create or replace function public.vybora_mark_conversation_read(p_conversation_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_now timestamptz := now();
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if not exists (
+    select 1 from public.conversation_members cm
+     where cm.conversation_id = p_conversation_id
+       and cm.user_id = auth.uid()
+  ) then
+    raise exception 'Not a conversation member';
+  end if;
+
+  update public.conversation_members
+     set last_read_at = v_now
+   where conversation_id = p_conversation_id
+     and user_id = auth.uid();
+
+  update public.messages
+     set delivered_at = coalesce(delivered_at, v_now),
+         read_at = coalesce(read_at, v_now)
+   where conversation_id = p_conversation_id
+     and sender_id <> auth.uid()
+     and read_at is null;
+end;
+$$;
+
+revoke all on function public.vybora_mark_conversation_read(uuid) from public;
+grant execute on function public.vybora_mark_conversation_read(uuid) to authenticated;
+
+-- 15h. Remove direct anonymous table access. Anonymous callers still reach
+--      the intentionally exposed vybora_email_by_username RPC; all app data
+--      requires an authenticated session and its RLS policy.
+do $$
+declare
+  t record;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    begin
+      execute format('revoke all on table public.%I from anon', t.tablename);
+    exception when others then
+      raise notice 'Skipped anon revoke on public.%: %', t.tablename, sqlerrm;
+    end;
+  end loop;
+end $$;
+
 
 -- ============================================================================
 -- 16. POST-MIGRATION VERIFICATION QUERIES
@@ -970,11 +1062,27 @@ grant execute on function public.vybora_admin_review_verification_v2(bigint, boo
 -- 3) Confirm storage bucket `media`:
 -- select id, public, file_size_limit from storage.buckets where id = 'media';
 --
--- 4) Confirm all 6 RPC functions exist:
+-- 4) Confirm all 7 RPC functions exist (including read receipts):
 -- select proname from pg_proc
 --  where pronamespace = 'public'::regnamespace
 --    and proname like 'vybora_%'
 --  order by proname;
+--
+-- 5) Confirm read receipts are NOT exposed by direct table RLS:
+-- select polname from pg_policy
+--  where polrelid = 'public.messages'::regclass and polname = 'messages_update_receipt';
+--    -- expected: 0 rows
+--
+-- 6) Confirm call-history columns exist:
+-- select column_name from information_schema.columns
+--  where table_schema = 'public' and table_name = 'vy_call_signals'
+--    and column_name in ('receiver_id','ended_by','ended_at','duration_seconds')
+--  order by column_name;
+--
+-- 7) Confirm no anon table privileges remain:
+-- select table_name, privilege_type from information_schema.role_table_grants
+--  where grantee = 'anon' and table_schema = 'public';
+--    -- expected: 0 rows
 -- ============================================================================
 -- END OF BATCH-3.5-SUPABASE-REPAIR.sql
 -- ============================================================================

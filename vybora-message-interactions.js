@@ -41,12 +41,12 @@
       onlySender: 'You can only edit your own messages', needText: 'Enter the new text',
       savedOk: 'Saved successfully ✓', editOk: 'Message edited', noConversations: 'No conversations available',
       forwardUnsupported: 'This message cannot be forwarded', deleteFailed: 'Could not delete',
-      noSelection: 'Select at least one conversation'
+      noSelection: 'Select at least one conversation', shotSelected: 'Screenshot selected'
     },
     ar: {
       react: 'التفاعل مع الرسالة', reply: 'رد', copy: 'نسخ', copied: 'تم النسخ',
       edit: 'تعديل', edited: 'تم التعديل', editTitle: 'تعديل الرسالة', save: 'حفظ',
-      del: 'حذف', deleteForMe: 'حذف عندي', deleteForEveryone: 'حذف للجميع',
+      del: 'حذف', deleteForMe: 'حذف لديّ فقط', deleteForEveryone: 'حذف لدى الجميع / من كلا الجهتين',
       deleteTitle: 'حذف الرسالة', confirmDeleteMe: 'حذف هذه الرسالة عندك فقط؟',
       confirmDeleteEveryone: 'حذف هذه الرسالة للجميع؟', deletedForMe: 'تم حذف الرسالة عندك',
       forward: 'إعادة توجيه', forwardTo: 'إعادة التوجيه إلى…', forwarded: 'رسالة محوّلة', fwdSent: 'تم إعادة توجيه الرسالة',
@@ -60,7 +60,7 @@
       onlySender: 'يمكنك تعديل رسائلك فقط', needText: 'أدخل النص الجديد',
       savedOk: 'تم الحفظ بنجاح ✓', editOk: 'تم تعديل الرسالة', noConversations: 'لا توجد محادثات متاحة',
       forwardUnsupported: 'لا يمكن إعادة توجيه هذه الرسالة', deleteFailed: 'تعذّر الحذف',
-      noSelection: 'اختر محادثة واحدة على الأقل'
+      noSelection: 'اختر محادثة واحدة على الأقل', shotSelected: 'لقطة للمحدد'
     },
     fr: {
       react: 'Réagir au message', reply: 'Répondre', copy: 'Copier', copied: 'Copié',
@@ -79,7 +79,7 @@
       onlySender: 'Vous ne pouvez modifier que vos messages', needText: 'Saisissez le nouveau texte',
       savedOk: 'Enregistré avec succès ✓', editOk: 'Message modifié', noConversations: 'Aucune conversation disponible',
       forwardUnsupported: 'Ce message ne peut pas être transféré', deleteFailed: 'Échec de la suppression',
-      noSelection: 'Sélectionnez au moins une conversation'
+      noSelection: 'Sélectionnez au moins une conversation', shotSelected: 'Capturer la sélection'
     },
     tr: {
       react: 'Mesaja tepki ver', reply: 'Yanıtla', copy: 'Kopyala', copied: 'Kopyalandı',
@@ -98,7 +98,7 @@
       onlySender: 'Yalnızca kendi mesajlarınızı düzenleyebilirsiniz', needText: 'Yeni metni girin',
       savedOk: 'Başarıyla kaydedildi ✓', editOk: 'Mesaj düzenlendi', noConversations: 'Kullanılabilir sohbet yok',
       forwardUnsupported: 'Bu mesaj iletilemez', deleteFailed: 'Silinemedi',
-      noSelection: 'En az bir sohbet seçin'
+      noSelection: 'En az bir sohbet seçin', shotSelected: 'Seçilenleri görüntüle'
     }
   };
 
@@ -408,6 +408,19 @@
   }
 
   /* ---------------------- Delete ---------------------- */
+  function animateTrash(ids) {
+    const box = $('chatMessages');
+    let target = null;
+    (ids || []).forEach(id => {
+      if (!box || !id) return;
+      const row = box.querySelector(`.vy-mrow[data-mid="${CSS.escape(String(id))}"]`);
+      if (row) target = row;
+    });
+    try {
+      if (target) window.VYBORA_TRASH?.suck?.(target);
+      else window.VYBORA_SOUNDS?.play?.('balloon_deflate');
+    } catch (e) { }
+  }
   function deleteDialog(mid) {
     const m = findMsg(mid);
     if (!m) return;
@@ -426,6 +439,7 @@
   async function deleteForMe(ids) {
     const uid = me()?.id;
     if (!uid) return;
+    animateTrash(ids);
     let ok = 0;
     for (const id of ids) {
       try {
@@ -448,6 +462,7 @@
     if (!m || !isMine(m)) { BR?.toast?.(S('onlySender')); return; }
     const okConfirm = BR?.vyConfirm ? await BR.vyConfirm(S('confirmDeleteEveryone')) : window.confirm(S('confirmDeleteEveryone'));
     if (!okConfirm) return;
+    animateTrash([mid]);
     try {
       await EXT.api(`/rest/v1/messages?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
       if (EXT?.state) EXT.state.messages = EXT.state.messages.filter(x => x.id !== mid);
@@ -462,6 +477,7 @@
     if (!ids.length) return;
     const okConfirm = BR?.vyConfirm ? await BR.vyConfirm(S('confirmDeleteSelected', { n: ids.length })) : window.confirm(S('confirmDeleteSelected', { n: ids.length }));
     if (!okConfirm) return;
+    animateTrash(ids);
     for (const id of ids) {
       const m = findMsg(id);
       if (m && isMine(m)) await deleteEveryoneForce(id);
@@ -642,12 +658,19 @@
       host.append(bar);
     }
     bar.innerHTML = `<b>${esc(S('selected', { n: ui.selected.size }))}</b>
+      <button type="button" class="btn ghost" data-mi-bulk="shot">📸 ${esc(S('shotSelected'))}</button>
       <button type="button" class="btn" data-mi-bulk="forward">${esc(S('forwardSelected'))}</button>
       <button type="button" class="btn danger" data-mi-bulk="delete">${esc(S('deleteSelected'))}</button>
       <button type="button" class="btn ghost" data-mi-bulk="cancel">${esc(S('cancelSelection'))}</button>`;
     bar.querySelectorAll('[data-mi-bulk]').forEach(b => b.onclick = () => {
       const a = b.dataset.miBulk;
       if (a === 'cancel') return exitMulti();
+      if (a === 'shot') {
+        const ids = [...ui.selected];
+        if (!ids.length) { BR?.toast?.(S('noSelection')); return; }
+        window.VYBORA_CHAT_UI?.openScreenshot?.('selected');
+        return;
+      }
       if (a === 'forward') { const ids = [...ui.selected]; exitMulti(); openForward(ids); return; }
       if (a === 'delete') return deleteSelected();
     });
@@ -811,7 +834,15 @@
     }
   }
 
-  window.VYBORA_MSG_INTERACTIONS = { install, openMenu, openForward, openViewers };
+  function reloadHidden() {
+    ui.hiddenLoadedFor = null;
+    ui.hidden.clear();
+    const cid = EXT?.state?.convId;
+    if (cid) loadHiddenFor(cid);
+  }
+  const selectedIds = () => [...ui.selected];
+
+  window.VYBORA_MSG_INTERACTIONS = { install, openMenu, openForward, openViewers, reloadHidden, selectedIds, animateTrash };
 
   if (window.VYBORA_BRIDGE && window.VYBORA_CHAT_UI) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });

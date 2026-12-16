@@ -22,6 +22,7 @@
       viewProfile: 'View Profile', viewProfileDesc: 'Open profile details, bio, and posts',
       voiceCall: 'Voice Call', voiceCallDesc: 'Start an encrypted WebRTC voice call',
       videoCall: 'Video Call', videoCallDesc: 'Start a live face-to-face video call',
+      screenshot: 'Screenshot', shotFull: 'Full conversation screenshot',
       sharedMedia: 'View Shared Media', sharedMediaDesc: 'Browse photos and videos sent in this chat',
       sharedFiles: 'View Shared Files', sharedFilesDesc: 'Access documents and attachments shared here',
       sharedLinks: 'View Shared Links', sharedLinksDesc: 'Review web links shared in messages',
@@ -76,6 +77,7 @@
       leaveConfirm: 'Leave this group conversation?',
       editGroupInfo: 'Edit Group Name & Photo', groupUpdated: 'Group updated ✓',
       deleteConfirm: 'Delete this conversation? This action cannot be undone.',
+      deleteScopeTitle: 'Delete conversation', deleteForMe: 'Delete for me only', deleteForEveryone: 'Delete for everyone / both sides',
       deletedToast: 'Conversation deleted',
       activeStatus: 'Active', offStatus: 'Off',
       adminBadge: 'Admin', download: 'Download'
@@ -87,6 +89,7 @@
       viewProfile: 'عرض الملف الشخصي', viewProfileDesc: 'فتح تفاصيل الملف الشخصي والمنشورات',
       voiceCall: 'مكالمة صوتية', voiceCallDesc: 'بدء مكالمة صوتية مشفرة عبر WebRTC',
       videoCall: 'مكالمة فيديو', videoCallDesc: 'بدء مكالمة فيديو مباشرة وجهاً لوجه',
+      screenshot: 'لقطة شاشة', shotFull: 'لقطة للمحادثة كاملة',
       sharedMedia: 'عرض الوسائط المشتركة', sharedMediaDesc: 'تصفح الصور ومقاطع الفيديو المرسلة هنا',
       sharedFiles: 'عرض الملفات المشتركة', sharedFilesDesc: 'الوصول إلى المستندات والملفات المرفقة',
       sharedLinks: 'عرض الروابط المشتركة', sharedLinksDesc: 'مراجعة روابط الويب المتبادلة في الرسائل',
@@ -141,6 +144,7 @@
       leaveConfirm: 'هل تريد مغادرة هذه المجموعة؟',
       editGroupInfo: 'تعديل اسم وصورة المجموعة', groupUpdated: 'تم تحديث المجموعة ✓',
       deleteConfirm: 'هل تريد حذف هذه المحادثة نهائياً؟ لا يمكن التراجع عن هذا الإجراء.',
+      deleteScopeTitle: 'حذف المحادثة', deleteForMe: 'حذف لديّ فقط', deleteForEveryone: 'حذف لدى الجميع / من كلا الجهتين',
       deletedToast: 'تم حذف المحادثة',
       activeStatus: 'مفعّل', offStatus: 'متوقف',
       adminBadge: 'مشرف', download: 'تنزيل'
@@ -152,6 +156,7 @@
       viewProfile: 'Voir le profil', viewProfileDesc: 'Ouvrir les informations et publications du profil',
       voiceCall: 'Appel vocal', voiceCallDesc: 'Démarrer un appel vocal WebRTC',
       videoCall: 'Appel vidéo', videoCallDesc: 'Démarrer un appel vidéo en direct',
+      screenshot: 'Capture', shotFull: 'Capture de toute la conversation',
       sharedMedia: 'Médias partagés', sharedMediaDesc: 'Parcourir les photos et vidéos échangées',
       sharedFiles: 'Fichiers partagés', sharedFilesDesc: 'Accéder aux documents partagés',
       sharedLinks: 'Liens partagés', sharedLinksDesc: 'Voir les liens web envoyés ici',
@@ -197,7 +202,9 @@
       addMember: 'Ajouter des membres', removeMember: 'Retirer', leaveGroup: 'Quitter le groupe',
       removeConfirm: 'Retirer {name} du groupe ?', leaveConfirm: 'Quitter ce groupe ?',
       editGroupInfo: 'Modifier le groupe', groupUpdated: 'Groupe mis à jour ✓',
-      deleteConfirm: 'Supprimer définitivement cette discussion ?', deletedToast: 'Discussion supprimée',
+      deleteConfirm: 'Supprimer définitivement cette discussion ?',
+      deleteScopeTitle: 'Supprimer la discussion', deleteForMe: 'Supprimer pour moi', deleteForEveryone: 'Supprimer pour tous / des deux côtés',
+      deletedToast: 'Discussion supprimée',
       activeStatus: 'Actif', offStatus: 'Désactivé', adminBadge: 'Admin', download: 'Télécharger'
     },
     tr: {
@@ -207,6 +214,7 @@
       viewProfile: 'Profili Görüntüle', viewProfileDesc: 'Profil ayrıntılarını ve gönderileri aç',
       voiceCall: 'Sesli Arama', voiceCallDesc: 'Şifreli WebRTC sesli arama başlat',
       videoCall: 'Görüntülü Arama', videoCallDesc: 'Canlı görüntülü görüşme başlat',
+      screenshot: 'Ekran görüntüsü', shotFull: 'Tüm sohbetin ekran görüntüsü',
       sharedMedia: 'Paylaşılan Medya', sharedMediaDesc: 'Bu sohbetteki fotoğraf ve videolar',
       sharedFiles: 'Paylaşılan Dosyalar', sharedFilesDesc: 'Paylaşılan belgeler ve ekler',
       sharedLinks: 'Paylaşılan Bağlantılar', sharedLinksDesc: 'Mesajlardaki web bağlantıları',
@@ -252,7 +260,9 @@
       addMember: 'Üye ekle', removeMember: 'Çıkar', leaveGroup: 'Gruptan Ayrıl',
       removeConfirm: '{name} gruptan çıkarılsın mı?', leaveConfirm: 'Bu gruptan ayrılmak istiyor musunuz?',
       editGroupInfo: 'Grup Adını ve Fotoğrafını Düzenle', groupUpdated: 'Grup güncellendi ✓',
-      deleteConfirm: 'Bu sohbet kalıcı olarak silinsin mi?', deletedToast: 'Sohbet silindi',
+      deleteConfirm: 'Bu sohbet kalıcı olarak silinsin mi?',
+      deleteScopeTitle: 'Sohbeti sil', deleteForMe: 'Sadece benden sil', deleteForEveryone: 'Herkes için / iki taraftan sil',
+      deletedToast: 'Sohbet silindi',
       activeStatus: 'Aktif', offStatus: 'Kapalı', adminBadge: 'Yönetici', download: 'İndir'
     }
   };
@@ -285,7 +295,7 @@
 
       .vy-det-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex:0 0 auto}
       .vy-det-head h3{margin:0;font-size:16px;font-weight:800;flex:1}
-      .vy-det-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 28px;display:grid;gap:14px;align-content:start}
+      .vy-det-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px clamp(12px,3vw,18px) 28px;display:grid;gap:14px;align-content:start}
 
       .vy-det-hero{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 14px 16px;display:grid;justify-items:center;text-align:center;gap:8px;box-shadow:var(--shadow)}
       .vy-det-hero .avatar{width:76px;height:76px;font-size:28px;border:3px solid rgba(var(--accent-rgb),.28)}
@@ -298,7 +308,7 @@
 
       .vy-det-sec{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
       .vy-det-sec-title{padding:12px 15px 6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent)}
-      .vy-det-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px 15px;background:transparent;color:var(--text);text-align:start;border-top:1px solid var(--line);transition:background .14s}
+      .vy-det-row{width:100%;display:flex;align-items:center;gap:12px;padding:12px clamp(12px,3vw,15px);background:transparent;color:var(--text);text-align:start;border-top:1px solid var(--line);transition:background .14s}
       .vy-det-row:first-of-type{border-top:0}
       .vy-det-row:hover{background:var(--surface2)}
       .vy-det-row.danger{color:var(--danger)}
@@ -310,6 +320,12 @@
       .vy-det-pill{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);flex:0 0 auto}
       .vy-det-chev{color:var(--muted);font-size:18px;flex:0 0 auto}
       [dir="rtl"] .vy-det-chev{transform:scaleX(-1)}
+      @media (max-width:560px){
+        .vy-det-head{padding:10px clamp(10px,3vw,14px)}
+        .vy-det-scroll{padding:12px clamp(10px,3vw,14px) 24px;gap:12px}
+        .vy-det-hero{padding:16px 12px}
+        .vy-det-row{padding-block:11px}
+      }
 
       /* Shared galleries & pickers */
       .vy-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:60vh;overflow:auto}
@@ -428,6 +444,7 @@
           ${row('vyDetSharedMedia', '🖼️', T('sharedMedia'), T('sharedMediaDesc'))}
           ${row('vyDetSharedFiles', '📎', T('sharedFiles'), T('sharedFilesDesc'))}
           ${row('vyDetSharedLinks', '🔗', T('sharedLinks'), T('sharedLinksDesc'))}
+          ${row('vyDetShot', '📸', T('screenshot'), T('shotFull'))}
         </div>
 
         <div class="vy-det-sec">
@@ -482,6 +499,7 @@
     $('vyDetSharedMedia').onclick = () => openSharedMedia(ctx);
     $('vyDetSharedFiles').onclick = () => openSharedFiles(ctx);
     $('vyDetSharedLinks').onclick = () => openSharedLinks(ctx);
+    $('vyDetShot').onclick = () => { close(); window.VYBORA_CHAT_UI?.openScreenshot?.('full'); };
 
     $('vyDetTheme').onclick = () => openThemeModal(ctx);
     $('vyDetColor').onclick = () => openColorModal(ctx);
@@ -1064,18 +1082,40 @@
   }
 
   async function deleteConversation(ctx) {
-    if (!await BR.vyConfirm(T('deleteConfirm'))) return;
+    const scope = await new Promise(resolve => {
+      BR.modal(`<div class="modal-head"><h3>🗑️ ${esc(T('deleteScopeTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+        <div class="post-menu" style="display:grid;gap:8px">
+          <button class="btn secondary" id="vyDetDelMine">${esc(T('deleteForMe'))}</button>
+          <button class="btn danger" id="vyDetDelAll">${esc(T('deleteForEveryone'))}</button>
+        </div>
+        <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(T('cancel'))}</button></div>`);
+      const done = v => { BR.closeModal?.(); resolve(v); };
+      $('vyDetDelMine').onclick = () => done('me');
+      $('vyDetDelAll').onclick = async () => {
+        if (BR.vyConfirm && !await BR.vyConfirm(T('deleteConfirm'))) return;
+        done('everyone');
+      };
+      const root = $('modalRoot');
+      if (root) root.onclick = e => { if (e.target === root) resolve(null); };
+    });
+    if (!scope) return;
     try {
-      try {
-        await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(ctx.convId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      } catch {
-        // Fallback: remove own membership so the conversation leaves the user's inbox
+      const fxTarget = document.querySelector('.vy-det-hero') || document.querySelector(`[data-cid="${CSS.escape(String(ctx.convId))}"]`);
+      try { if (fxTarget) window.VYBORA_TRASH?.suck?.(fxTarget); else window.VYBORA_SOUNDS?.play?.('balloon_deflate'); } catch { }
+      if (scope === 'me') {
         await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      } else {
+        try {
+          await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(ctx.convId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        } catch {
+          await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        }
       }
       try {
         localStorage.removeItem('vybora_conv_prefs_' + ctx.convId);
         localStorage.removeItem('vybora_chat_theme_' + ctx.convId);
       } catch { }
+      window.VYBORA_CHAT_UI?.refresh?.();
       close();
       ctx.closeChat();
       BR.toast(T('deletedToast'));

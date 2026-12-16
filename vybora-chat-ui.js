@@ -37,7 +37,10 @@
       muted: 'Muted', restricted: 'Restricted', groupChat: 'Group chat',
       scrollBottom: 'Jump to latest', micDenied: 'Microphone permission denied',
       emptyRecording: 'Recording was empty', justNow: 'just now',
-      minShort: 'm', hourShort: 'h', dayShort: 'd', openChatErr: 'Could not open conversation'
+      minShort: 'm', hourShort: 'h', dayShort: 'd', openChatErr: 'Could not open conversation',
+      typing: 'typing…', seenBy: 'Seen', screenshot: 'Screenshot', shotFull: 'Full conversation screenshot',
+      shotSelected: 'Selected messages screenshot', saveImage: 'Save image', sendAsImage: 'Send as image',
+      shotReady: 'Screenshot ready', noSelectionForShot: 'Select at least one message first', shotFailed: 'Screenshot failed'
     },
     ar: {
       messenger: 'المحادثات', searchChats: 'ابحث في المحادثات…', newChat: 'محادثة جديدة', newGroup: 'مجموعة جديدة',
@@ -62,7 +65,10 @@
       muted: 'مكتومة', restricted: 'مقيّدة', groupChat: 'مجموعة',
       scrollBottom: 'الانتقال للأحدث', micDenied: 'تم رفض إذن الميكروفون',
       emptyRecording: 'التسجيل فارغ', justNow: 'الآن',
-      minShort: 'د', hourShort: 'س', dayShort: 'ي', openChatErr: 'تعذر فتح المحادثة'
+      minShort: 'د', hourShort: 'س', dayShort: 'ي', openChatErr: 'تعذر فتح المحادثة',
+      typing: 'يكتب…', seenBy: 'تمت القراءة', screenshot: 'لقطة شاشة', shotFull: 'لقطة للمحادثة كاملة',
+      shotSelected: 'لقطة لجزء محدد', saveImage: 'حفظ الصورة', sendAsImage: 'إرسال كصورة',
+      shotReady: 'اللقطة جاهزة', noSelectionForShot: 'اختر رسالة واحدة على الأقل أولاً', shotFailed: 'تعذّر التقاط اللقطة'
     },
     fr: {
       messenger: 'Messenger', searchChats: 'Rechercher une conversation…', newChat: 'Nouvelle discussion', newGroup: 'Nouveau groupe',
@@ -87,7 +93,10 @@
       muted: 'Muet', restricted: 'Restreinte', groupChat: 'Groupe',
       scrollBottom: 'Aller en bas', micDenied: 'Microphone refusé',
       emptyRecording: 'Enregistrement vide', justNow: "à l'instant",
-      minShort: 'min', hourShort: 'h', dayShort: 'j', openChatErr: "Impossible d'ouvrir"
+      minShort: 'min', hourShort: 'h', dayShort: 'j', openChatErr: "Impossible d'ouvrir",
+      typing: 'écrit…', seenBy: 'Vu', screenshot: 'Capture', shotFull: 'Capture de toute la conversation',
+      shotSelected: 'Capture de la sélection', saveImage: 'Enregistrer l’image', sendAsImage: 'Envoyer comme image',
+      shotReady: 'Capture prête', noSelectionForShot: 'Sélectionnez d’abord un message', shotFailed: 'Échec de la capture'
     },
     tr: {
       messenger: 'Mesajlar', searchChats: 'Sohbetlerde ara…', newChat: 'Yeni sohbet', newGroup: 'Yeni grup',
@@ -112,7 +121,10 @@
       muted: 'Sessizde', restricted: 'Kısıtlı', groupChat: 'Grup',
       scrollBottom: 'En alta git', micDenied: 'Mikrofon izni reddedildi',
       emptyRecording: 'Kayıt boş', justNow: 'şimdi',
-      minShort: 'dk', hourShort: 'sa', dayShort: 'g', openChatErr: 'Sohbet açılamadı'
+      minShort: 'dk', hourShort: 'sa', dayShort: 'g', openChatErr: 'Sohbet açılamadı',
+      typing: 'yazıyor…', seenBy: 'Görüldü', screenshot: 'Ekran görüntüsü', shotFull: 'Tüm sohbetin ekran görüntüsü',
+      shotSelected: 'Seçili mesajların ekran görüntüsü', saveImage: 'Görseli kaydet', sendAsImage: 'Görsel olarak gönder',
+      shotReady: 'Ekran görüntüsü hazır', noSelectionForShot: 'Önce en az bir mesaj seçin', shotFailed: 'Ekran görüntüsü alınamadı'
     }
   };
 
@@ -231,7 +243,10 @@
     recAnalyser: null,
     recWaveData: null,
     recWaveRaf: null,
-    audioEls: new Set()
+    audioEls: new Set(),
+    typingBy: new Map(),     // userId -> { convId, at }
+    typingSentAt: 0,
+    typingStopTimer: null
   };
 
   /* ------------------------------------------------------------------ */
@@ -242,6 +257,7 @@
     phone: '<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8.1 9.7a16 16 0 0 0 6.2 6.2l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
     video: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>',
     info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>',
+    shot: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><circle cx="12" cy="14" r="3.5"/><path d="M8 7l1.5-2h5L16 7"/></svg>',
     emoji: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>',
     camera: '<svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
     image: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
@@ -435,6 +451,32 @@
       .vy-read-av{width:14px;height:14px;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;background:var(--surface2);border:1px solid var(--surface);margin-inline-start:-2px}
       .vy-read-av img{width:100%;height:100%;object-fit:cover;display:block}
       .vy-read-av-fb{width:100%;height:100%;display:none;place-items:center;font-size:7px;font-weight:800;color:var(--muted);background:linear-gradient(135deg,rgba(var(--accent-rgb),.18),rgba(var(--accent-rgb),.06))}
+      /* Messenger-style typing + seen mini avatar (green dot stays on the main avatar) */
+      .vy-typing-dots{display:inline-flex;align-items:center;gap:3px;font-weight:900;letter-spacing:1px;color:var(--accent);font-size:13px;line-height:1}
+      .vy-typing-dots i{width:4px;height:4px;border-radius:50%;background:currentColor;display:inline-block;animation:vyTypingPulse 1.05s infinite ease-in-out}
+      .vy-typing-dots i:nth-child(2){animation-delay:.16s}
+      .vy-typing-dots i:nth-child(3){animation-delay:.32s}
+      @keyframes vyTypingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+      .vy-ch-status.typing-now{color:var(--accent);font-weight:800;display:inline-flex;align-items:center;gap:6px}
+      .vy-typing-bubble{position:absolute;bottom:6px;inset-inline-start:12px;z-index:7;display:flex;align-items:center;gap:7px;
+        padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgba(15,15,40,.18);font-size:11px;color:var(--muted)}
+      .vy-typing-bubble.hidden{display:none}
+      .vy-typing-bubble .vy-ta{width:20px;height:20px;border-radius:50%;object-fit:cover;background:var(--surface2);display:grid;place-items:center;font-size:9px;font-weight:900;color:var(--accent)}
+      .vy-seen-mini{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;overflow:hidden;border:1.5px solid var(--surface);background:var(--surface2);flex:0 0 auto}
+      .vy-seen-mini img{width:100%;height:100%;object-fit:cover;display:block}
+      .vy-seen-mini span{font-size:7px;font-weight:900;color:var(--accent)}
+      .vy-ci-preview.typing-now{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:700}
+      /* Harmonized chat spacing / RTL-safe padding */
+      .vy-ch-status{padding-inline-start:6px;min-width:0}
+      .vy-msg-wrap{padding-inline:clamp(10px,2.2vw,20px)}
+      .vy-msg-wrap .vy-mrow{padding-block:3px}
+      .vy-msg-wrap .vy-bubble{max-width:min(78vw,640px)}
+      .vy-compose{padding:10px clamp(10px,2.2vw,20px) calc(10px + env(safe-area-inset-bottom))}
+      .vy-compose .vy-compose-row{gap:8px;align-items:flex-end}
+      @media (max-width:560px){
+        .vy-msg-wrap .vy-bubble{max-width:82vw}
+        .vy-compose .vy-ct-btn{flex:1 1 auto;min-width:0}
+      }
 
       .vy-scroll-down{position:absolute;bottom:14px;inset-inline-end:14px;width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.16);display:grid;place-items:center;z-index:6}
       .vy-scroll-down svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.3}
@@ -716,11 +758,13 @@
           <div class="vy-ch-actions">
             <button type="button" class="vy-ch-btn" id="vyCallAudio" title="${esc(T('voiceCall'))}">${IC.phone}</button>
             <button type="button" class="vy-ch-btn" id="vyCallVideo" title="${esc(T('videoCall'))}">${IC.video}</button>
+            <button type="button" class="vy-ch-btn" id="vyChatShotBtn" title="${esc(T('screenshot'))}" aria-label="${esc(T('screenshot'))}">${IC.shot}</button>
             <button type="button" class="vy-ch-btn" id="vyChatInfoBtn" title="${esc(T('chatInfo'))}">${IC.info}</button>
           </div>
         </div>
         <div class="vy-msg-wrap">
           <div id="chatMessages" class="messages vy-messages"></div>
+          <div id="vyTypingBubble" class="vy-typing-bubble hidden" aria-live="polite"></div>
           <button type="button" class="vy-scroll-down hidden" id="vyScrollDown" title="${esc(T('scrollBottom'))}">${IC.down}</button>
         </div>
         <div id="vyChatBanner" class="vy-banner-bar hidden"></div>
@@ -794,6 +838,7 @@
     };
     $('vyCallAudio').onclick = () => window.VYBORA_CHAT?.startCall?.('audio', state.convId);
     $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video', state.convId);
+    $('vyChatShotBtn').onclick = () => openScreenshot('full');
     $('vyChatInfoBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.open(getDetailsContext());
 
     $('vyImgBtn').onclick = () => $('vyImgFile').click();
@@ -828,6 +873,7 @@
     inp.oninput = () => {
       inp.style.height = 'auto';
       inp.style.height = Math.min(110, inp.scrollHeight) + 'px';
+      try { localTyped(); } catch (e) { }
     };
     inp.onkeydown = e => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -920,13 +966,19 @@
         const archived = !!(myMem?.is_archived || prefs.archived);
         const hidden = !!(myMem?.is_hidden || prefs.hidden);
         const unreadMarked = !!prefs.markedUnread;
+        const myLastOut = (latestMsgs || []).find(m => m.conversation_id === c.id && m.sender_id === me()?.id) || null;
+        const otherReadTs = (mems || []).reduce((mx, m) => {
+          if (!m || m.user_id === me()?.id || !m.last_read_at) return mx;
+          return Math.max(mx, new Date(m.last_read_at).getTime() || 0);
+        }, 0);
+        const seenMini = !!(myLastOut && myLastOut.created_at && otherReadTs && new Date(myLastOut.created_at).getTime() <= otherReadTs);
         return {
           conv: c, mems, myMem, otherProf, group, title, avatar,
           online: !group && isOnline(otherProf),
           verified: !group && BR.vyIsVerifiedRow?.(otherProf),
           preview: restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || '')),
           lastAt, unread: unread || unreadMarked, unreadCount: unreadMarked && !unreadCount ? 1 : unreadCount,
-          muted, restricted, pinned, archived, hidden
+          muted, restricted, pinned, archived, hidden, seenMini
         };
       }).filter(x => !x.hidden).sort((a, b) => {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -967,8 +1019,14 @@
             <span class="vy-ci-time">${esc(fmtRelativeShort(x.lastAt))}</span>
           </div>
           <div class="vy-ci-row2">
-            <span class="vy-ci-preview" dir="auto">${esc(x.preview || T('noMessages'))}</span>
+            ${(() => {
+              const t = typingUsersFor(x.conv.id)[0];
+              return t
+                ? '<span class="vy-ci-preview typing-now">' + typingDotsHTML() + '<span>' + esc(T('typing')) + '</span></span>'
+                : '<span class="vy-ci-preview" dir="auto">' + esc(x.preview || T('noMessages')) + '</span>';
+            })()}
             <span class="vy-ci-flags">
+              ${(!typingUsersFor(x.conv.id).length && x.seenMini) ? `<span class="vy-seen-mini" title="${esc(T('seenBy'))}">${x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span>V</span>'}</span>` : ''}
               ${x.pinned ? '<span title="Pinned">📌</span>' : ''}
               ${x.muted ? '<span title="' + esc(T('muted')) + '">🔕</span>' : ''}
               ${x.restricted ? '<span title="' + esc(T('restricted')) + '">🛡️</span>' : ''}
@@ -994,6 +1052,7 @@
   /* Open / Close Conversation                                          */
   /* ------------------------------------------------------------------ */
   function closeActiveChat() {
+    stopLocalTyping();
     stopLiveSync();
     if (state.rec && state.rec.state === 'recording') stopVoiceRecording(false);
     state.convId = null;
@@ -1120,6 +1179,76 @@
     banner.classList.add('hidden');
   }
 
+  /* ---- live typing indicator (Realtime broadcast, additive to postgres_changes) ---- */
+  function typingDotsHTML() { return '<span class="vy-typing-dots"><i></i><i></i><i></i></span>'; }
+  function typingUsersFor(convId) {
+    if (!convId) return [];
+    const now = Date.now();
+    return [...state.typingBy.entries()]
+      .filter(([uid, v]) => v && v.convId === convId && uid !== me()?.id && (now - v.at) < 5000)
+      .map(([uid, v]) => ({ uid, ...v }));
+  }
+  /* Phoenix broadcast sender shared with the call module. */
+  function sendRealtimeBroadcast(convId, event, data) {
+    if (!convId) return;
+    state.rtSockets.forEach(s => {
+      try {
+        if (!s.ws || s.ws.readyState !== 1) return;
+        s.ws.send(JSON.stringify({
+          topic: 'realtime:vy-chat-' + convId,
+          event: 'broadcast',
+          payload: { event, payload: data },
+          ref: String(++s.ref)
+        }));
+      } catch (e) { }
+    });
+  }
+  window.VYBORA_REALTIME_SEND = sendRealtimeBroadcast;
+
+  function broadcastTyping(on) {
+    const conv = state.convId;
+    if (!conv || !me()) return;
+    sendRealtimeBroadcast(conv, 'vy_typing', { convId: conv, userId: me().id, typing: !!on, avatar: BR.state?.profile?.avatar_url || '' });
+  }
+  function localTyped() {
+    const now = Date.now();
+    if (!state.typingSentAt || (now - state.typingSentAt) > 1400) {
+      state.typingSentAt = now;
+      broadcastTyping(true);
+    }
+    clearTimeout(state.typingStopTimer);
+    state.typingStopTimer = setTimeout(() => { broadcastTyping(false); state.typingSentAt = 0; }, 2800);
+  }
+  function stopLocalTyping() {
+    clearTimeout(state.typingStopTimer);
+    if (state.typingSentAt) { broadcastTyping(false); state.typingSentAt = 0; }
+  }
+  function markTyping(convId, uid, on, avatar) {
+    if (!convId || !uid || uid === me()?.id) return;
+    if (on) {
+      state.typingBy.set(uid, { convId, at: Date.now(), avatar: avatar || '' });
+      if (avatar && !state.profiles.has(uid)) state.profiles.set(uid, { avatar_url: avatar, full_name: '' });
+    } else state.typingBy.delete(uid);
+    renderTypingIndicators();
+    renderChatList();
+  }
+  function renderTypingIndicators() {
+    const bubble = $('vyTypingBubble');
+    const typing = state.convId ? typingUsersFor(state.convId) : [];
+    if (bubble) {
+      if (typing.length) {
+        const t = typing[0];
+        const prof = state.profiles.get(t.uid) || {};
+        const av = (t.avatar || prof.avatar_url)
+          ? '<img class="vy-ta" src="' + esc(t.avatar || prof.avatar_url) + '" alt="">'
+          : '<span class="vy-ta">' + esc(((displayNameFor(t.uid) || 'V').charAt(0) || 'V').toUpperCase()) + '</span>';
+        bubble.innerHTML = av + typingDotsHTML() + '<span>' + esc(T('typing')) + '</span>';
+        bubble.classList.remove('hidden');
+      } else bubble.classList.add('hidden');
+    }
+    renderChatHeader();
+  }
+
   function renderChatHeader() {
     if (!state.conv) return;
     const group = isGroupConv(state.conv, state.members);
@@ -1142,7 +1271,13 @@
     }
 
     const statusEl = $('vyChatStatus');
-    if (statusEl) {
+    const activeTypers = group
+      ? typingUsersFor(state.convId).filter(t => state.members.some(m => m.user_id === t.uid))
+      : (otherMem ? typingUsersFor(state.convId).filter(t => t.uid === otherMem.user_id) : []);
+    if (statusEl && activeTypers.length) {
+      statusEl.className = 'vy-ch-status typing-now';
+      statusEl.innerHTML = typingDotsHTML() + '<span>' + esc(T('typing')) + '</span>';
+    } else if (statusEl) {
       if (group) {
         const activeCount = state.members.filter(m => m.user_id !== me()?.id && isOnline(state.profiles.get(m.user_id))).length;
         statusEl.className = 'vy-ch-status' + (activeCount > 0 ? ' online' : '');
@@ -1270,23 +1405,27 @@
     const myMem = state.members.find(m => m.user_id === me().id);
     if (myMem) myMem.last_read_at = nowIso;
     try {
-      await resilientWrite(
-        'conversation_members', 'PATCH',
-        `?conversation_id=eq.${encodeURIComponent(state.convId)}&user_id=eq.${encodeURIComponent(me().id)}`,
-        { last_read_at: nowIso }, 'return=minimal'
-      );
-    } catch { }
-    // Also mark incoming unread messages read_at if supported
-    const unreadIds = state.messages.filter(m => m.sender_id !== me().id && !m.read_at).map(m => m.id);
-    if (unreadIds.length) {
+      await BR.api('/rest/v1/rpc/vybora_mark_conversation_read', {
+        method: 'POST',
+        body: JSON.stringify({ p_conversation_id: state.convId })
+      });
+    } catch (e) {
+      // Backward-compatible fallback: membership timestamp only. Message
+      // receipts are written by the scoped RPC, never by a relaxed RLS policy.
       try {
         await resilientWrite(
-          'messages', 'PATCH',
-          `?id=in.(${unreadIds.map(encodeURIComponent).join(',')})`,
-          { read_at: nowIso, delivered_at: nowIso }, 'return=minimal'
+          'conversation_members', 'PATCH',
+          `?conversation_id=eq.${encodeURIComponent(state.convId)}&user_id=eq.${encodeURIComponent(me().id)}`,
+          { last_read_at: nowIso }, 'return=minimal'
         );
       } catch { }
     }
+    state.messages.forEach(m => {
+      if (m.sender_id !== me().id && !m.read_at) {
+        m.read_at = nowIso;
+        if (!m.delivered_at) m.delivered_at = nowIso;
+      }
+    });
   }
 
   function otherReadTimestamp() {
@@ -1650,6 +1789,176 @@
     };
   }
 
+  /* ------------------------------------------------------------------ */
+  /* High-resolution chat screenshots (self-contained canvas renderer)   */
+  /* ------------------------------------------------------------------ */
+  function wrapText(ctx, text, maxWidth) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const out = [];
+    let line = '';
+    words.forEach(w => {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxWidth && line) { out.push(line); line = w; }
+      else line = test;
+    });
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  }
+  function loadImageSafe(url) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = v => { if (!done) { done = true; resolve(v); } };
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => finish(img);
+      img.onerror = () => finish(null);
+      img.src = url;
+      setTimeout(() => finish(null), 5000);
+    });
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  async function makeScreenshotCanvas(list, title) {
+    const W = 1080, SCALE = 2, PAD = 48, HEAD = 132, FOOT = 74, LINE = 38, BUBBLE_W = 760;
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = '500 27px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+
+    const imageUrls = [...new Set(list.filter(m => m.message_type === 'image' && m.media_url).map(m => m.media_url))];
+    const loaded = await Promise.all(imageUrls.map(loadImageSafe));
+    const byUrl = new Map(imageUrls.map((u, i) => [u, loaded[i]]));
+
+    const items = list.map(m => {
+      const text = String(m.content || m.body || '');
+      const lines = wrapText(measure, text, BUBBLE_W - 56);
+      const img = byUrl.get(m.media_url) || null;
+      const mediaH = img ? Math.min(320, Math.round(320 * img.height / Math.max(1, img.width))) : 0;
+      const bubbleH = 30 + lines.length * LINE + (img ? mediaH + 18 : 0) + 24;
+      return { m, lines, img, mediaH, bubbleH, h: bubbleH + 58 };
+    });
+    const H = HEAD + PAD + items.reduce((a, b) => a + b.h, 0) + FOOT;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+    ctx.textBaseline = 'top';
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f6f4ff'); bg.addColorStop(1, '#e9e5fb');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const head = ctx.createLinearGradient(0, 0, W, HEAD);
+    head.addColorStop(0, '#6d4ee6'); head.addColorStop(1, '#3b2b7a');
+    ctx.fillStyle = head; ctx.fillRect(0, 0, W, HEAD);
+    ctx.fillStyle = '#fff';
+    ctx.font = '800 36px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+    ctx.fillText(String(title || T('messenger')).slice(0, 42), PAD, 38);
+    ctx.font = '500 21px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+    ctx.globalAlpha = .82;
+    ctx.fillText('VYBORA · ' + new Date().toLocaleString(), PAD, 88);
+    ctx.globalAlpha = 1;
+
+    let y = HEAD + PAD;
+    items.forEach(it => {
+      const m = it.m;
+      const mine = m.sender_id === me()?.id;
+      ctx.font = '700 19px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+      ctx.fillStyle = '#5a5570';
+      ctx.textAlign = mine ? 'right' : 'left';
+      const when = m.created_at ? new Date(m.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      ctx.fillText(displayNameFor(m.sender_id) + '   ·   ' + when, mine ? W - PAD : PAD, y);
+      y += 34;
+
+      const bx = mine ? W - PAD - BUBBLE_W : PAD;
+      ctx.fillStyle = mine ? '#7257e8' : '#ffffff';
+      roundRect(ctx, bx, y, BUBBLE_W, it.bubbleH, 22); ctx.fill();
+      if (!mine) { ctx.strokeStyle = '#d9d3ee'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.textAlign = 'left';
+      ctx.font = '500 27px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+      ctx.fillStyle = mine ? '#ffffff' : '#222036';
+      let ty = y + 26;
+      it.lines.forEach(line => { ctx.fillText(line, bx + 28, ty); ty += LINE; });
+      if (it.img) {
+        const iw = BUBBLE_W - 56;
+        const ih = Math.min(320, Math.round(320 * it.img.height / Math.max(1, it.img.width)));
+        try {
+          ctx.save();
+          roundRect(ctx, bx + 28, ty + 6, iw, ih, 14); ctx.clip();
+          ctx.drawImage(it.img, bx + 28, ty + 6, iw, ih);
+          ctx.restore();
+        } catch (e) { }
+      } else if (m.media_url && m.message_type !== 'text') {
+        ctx.font = '600 22px system-ui, sans-serif';
+        ctx.fillStyle = mine ? '#e9e2ff' : '#6d6686';
+        ctx.fillText('📎 ' + (m.file_name || m.message_type), bx + 28, ty + 8);
+      }
+      y += it.bubbleH + 24;
+    });
+
+    ctx.fillStyle = '#7b7593';
+    ctx.font = '600 20px system-ui, -apple-system, Segoe UI, Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ VYBORA', W / 2, H - 44);
+    return canvas;
+  }
+
+  async function openScreenshot(mode) {
+    if (!state.convId) { BR.toast(T('shotFailed')); return; }
+    let list = [...(state.messages || [])];
+    if (mode === 'selected') {
+      const sel = window.VYBORA_MSG_INTERACTIONS?.selectedIds?.() || [];
+      if (!sel.length) { BR.toast(T('noSelectionForShot')); return; }
+      list = list.filter(m => sel.includes(m.id));
+    }
+    if (!list.length) { BR.toast(T('shotFailed')); return; }
+    try {
+      BR.modal(`<div class="modal-head"><h3>📸 ${esc(T(mode === 'selected' ? 'shotSelected' : 'shotFull'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+        <div style="display:grid;place-items:center;gap:12px">
+          <div id="vyShotLoading" class="small muted">${esc(T('shotReady'))}…</div>
+          <img id="vyShotPreview" alt="VYBORA screenshot" style="display:none;max-width:100%;max-height:56vh;border-radius:12px;border:1px solid var(--line)">
+        </div>
+        <div class="modal-actions" id="vyShotActions" style="display:none">
+          <button class="btn secondary" id="vyShotSave">${esc(T('saveImage'))}</button>
+          <button class="btn" id="vyShotSend">${esc(T('sendAsImage'))}</button>
+        </div>`);
+      const title = state.conv?.title || (state.members.length ? displayNameFor(state.members.find(m => m.user_id !== me()?.id)?.user_id) : '') || T('messenger');
+      const canvas = await makeScreenshotCanvas(list, title);
+      const dataUrl = canvas.toDataURL('image/png');
+      const loading = $('vyShotLoading'); if (loading) loading.remove();
+      const prev = $('vyShotPreview');
+      if (prev) { prev.src = dataUrl; prev.style.display = 'block'; }
+      const actions = $('vyShotActions'); if (actions) actions.style.display = 'flex';
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      $('vyShotSave').onclick = () => {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'vybora-chat-' + Date.now() + '.png';
+        a.click();
+        BR.toast(T('shotReady'));
+      };
+      $('vyShotSend').onclick = async () => {
+        if (!blob) return;
+        try {
+          BR.toast(T('uploading'));
+          const file = new File([blob], 'vybora-chat.png', { type: 'image/png' });
+          const url = await BR.uploadMedia(file, 'chat');
+          await sendPayload({ message_type: 'image', body: '', media_url: url, mime_type: 'image/png', file_name: 'vybora-chat.png' });
+          BR.closeModal();
+          BR.toast(T('sent'));
+        } catch (e) { BR.toast(e.message || T('shotFailed')); }
+      };
+    } catch (e) {
+      BR.toast(e.message || T('shotFailed'));
+    }
+  }
+
   function openLightbox(url) {
     const lb = document.createElement('div');
     lb.className = 'vy-lightbox';
@@ -1808,6 +2117,7 @@
     const inp = $('chatInput');
     const txt = inp ? inp.value.trim() : '';
     if (!txt) return;
+    stopLocalTyping();
     inp.value = '';
     inp.style.height = 'auto';
     try { await sendPayload({ message_type: 'text', body: txt }); }
@@ -2084,7 +2394,7 @@
       const ws = new WebSocket(wsUrl);
       const topic = 'realtime:vy-chat-' + convId;
       let ref = 0;
-      const sock = { ws, hb: null };
+      const sock = { ws, hb: null, ref: 0 };
       state.rtSockets.push(sock);
       ws.onopen = () => {
         ws.send(JSON.stringify({
@@ -2096,7 +2406,10 @@
               presence: { key: '' },
               postgres_changes: [
                 { event: '*', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + convId },
-                { event: '*', schema: 'public', table: 'message_reactions' }
+                { event: '*', schema: 'public', table: 'message_reactions' },
+                { event: '*', schema: 'public', table: 'message_deletions' },
+                { event: '*', schema: 'public', table: 'conversation_members', filter: 'conversation_id=eq.' + convId },
+                { event: '*', schema: 'public', table: 'vy_call_signals', filter: 'conversation_id=eq.' + convId }
               ]
             },
             access_token: token
@@ -2110,6 +2423,19 @@
       ws.onmessage = async ev => {
         try {
           const m = JSON.parse(ev.data);
+          if (m.event === 'broadcast' && m.payload) {
+            // Phoenix broadcast payload: { event: 'vy_typing', payload: {...} }.
+            // Some Realtime versions wrap it once more, so accept both shapes.
+            let ev = m.payload.event;
+            let data = m.payload.payload;
+            if (!ev && data && data.event) { ev = data.event; data = data.payload || data; }
+            if (ev === 'vy_typing' && data) {
+              if (data.convId === convId && data.userId !== me()?.id) markTyping(convId, data.userId, !!data.typing, data.avatar);
+            } else if (ev === 'vy_call_signal' && data) {
+              window.dispatchEvent(new CustomEvent('vybora-call-signal', { detail: data }));
+            }
+            return;
+          }
           if (m.event === 'postgres_changes' && m.payload && m.payload.data) {
             const d = m.payload.data;
             if (d.table === 'messages') {
@@ -2124,6 +2450,18 @@
             } else if (d.table === 'message_reactions') {
               await fetchReactionsFor(state.messages.map(x => x.id));
               renderMessagesList(false);
+            } else if (d.table === 'message_deletions') {
+              window.VYBORA_MSG_INTERACTIONS?.reloadHidden?.();
+              renderMessagesList(false);
+            } else if (d.table === 'conversation_members') {
+              try {
+                const memRows = await freshApi(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(convId)}&select=*`);
+                if (memRows) state.members = memRows;
+              } catch (e) { }
+              renderChatHeader();
+              renderMessagesList(false);
+            } else if (d.table === 'vy_call_signals') {
+              window.VYBORA_CHAT?.refreshCallHistory?.();
             }
           }
         } catch { }
@@ -2230,6 +2568,17 @@
     if (refBtn) refBtn.onclick = loadChats;
 
     startPresenceHeartbeat();
+
+    // Expire stale typing flags even if a "stopped typing" broadcast is missed.
+    setInterval(() => {
+      const before = state.typingBy.size;
+      const now = Date.now();
+      [...state.typingBy.entries()].forEach(([uid, t]) => { if (now - (t?.at || 0) >= 5000) state.typingBy.delete(uid); });
+      if (state.typingBy.size !== before) {
+        renderTypingIndicators();
+        if (BR?.state?.page === 'messages') renderChatList();
+      }
+    }, 3000);
   }
 
   window.VYBORA_CHAT_UI = {
@@ -2239,6 +2588,7 @@
     closeActiveChat,
     sendPayload,
     startDirectMessage,
+    openScreenshot,
     getDetailsContext,
     updateCachedProfile(uid, profile) {
       if (!uid || !profile) return;
@@ -2270,6 +2620,8 @@
       displayNameFor,
       nicknameFor,
       toggleReaction,
+      openScreenshot,
+      typingDotsHTML,
       getDisplayEmoji,
       saveConvPrefsLocal,
       getConvPrefs,

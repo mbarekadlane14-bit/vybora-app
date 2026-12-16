@@ -21,12 +21,26 @@ create table if not exists public.vy_call_signals (
   answer text,
   caller_ice text,
   callee_ice text,
+  receiver_id uuid references auth.users(id) on delete set null,
+  ended_by text,
+  ended_at timestamptz,
+  duration_seconds integer,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index if not exists idx_vy_call_signals_conv_status
   on public.vy_call_signals (conversation_id, status, created_at desc);
+
+-- Additive upgrades for projects created before call history was introduced.
+alter table public.vy_call_signals add column if not exists receiver_id uuid references auth.users(id) on delete set null;
+alter table public.vy_call_signals add column if not exists ended_by text;
+alter table public.vy_call_signals add column if not exists ended_at timestamptz;
+alter table public.vy_call_signals add column if not exists duration_seconds integer;
+
+create index if not exists idx_vy_call_signals_history
+  on public.vy_call_signals (conversation_id, created_at desc)
+  where status in ('accepted', 'rejected', 'declined', 'ended');
 
 alter table public.vy_call_signals enable row level security;
 
@@ -122,5 +136,27 @@ create policy "Users manage their own message deletions"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- ----------------------------------------------------------------------------
+-- 5. Realtime publication for live chat, deletion sync & call signaling
+-- ----------------------------------------------------------------------------
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'messages', 'conversation_members', 'message_deletions', 'vy_call_signals'
+  ] loop
+    if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+       and not exists (
+         select 1 from pg_publication_tables
+          where pubname = 'supabase_realtime'
+            and schemaname = 'public'
+            and tablename = t
+       ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
 
 commit;
