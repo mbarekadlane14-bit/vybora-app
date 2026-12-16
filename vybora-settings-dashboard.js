@@ -910,12 +910,33 @@
     bridge.vySettingsUI = renderDashboard;
     window.vySettingsUI = renderDashboard;
 
+    const baseNav = bridge.navigate;
+    if (typeof baseNav === 'function') {
+      bridge.navigate = function (page) {
+        const res = baseNav.apply(this, arguments);
+        if (page === 'settings') {
+          setTimeout(renderDashboard, 0);
+        }
+        return res;
+      };
+    }
+
     const baseEnter = bridge.enterApp;
     bridge.enterApp = async function (d) {
       await baseEnter(d);
       loadLocalSettings();
       syncFromSupabase();
+      if (window.location.hash && window.location.hash.startsWith('#settings')) {
+        const parts = window.location.hash.slice(1).split('/');
+        activeCat = (parts[1] && parts[1] !== 'root') ? parts[1] : 'root';
+        activeSub = parts[2] || null;
+        bridge.navigate?.('settings');
+      }
     };
+
+    if (bridge.state && bridge.state.user && $('settingsPage')?.classList.contains('active')) {
+      renderDashboard();
+    }
   }
 
   window.VYBORA_SETTINGS = { install, render: renderDashboard, openCategory, goBack, getSetting: getSet, setSetting };

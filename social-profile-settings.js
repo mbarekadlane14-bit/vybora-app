@@ -1099,7 +1099,10 @@
         else { const b = $('vyProfileActions'); if (b) b.remove(); }
       }
       if (page === 'friends') loadPeople();
-      if (page === 'settings') vySettingsUI();
+      if (page === 'settings') {
+        if (typeof bridge.vySettingsUI === 'function') bridge.vySettingsUI();
+        else vySettingsUI();
+      }
     };
     bridge.loadPeople = loadPeople;
     bridge.vySettingsUI = vySettingsUI;
