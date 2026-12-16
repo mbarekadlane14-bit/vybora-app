@@ -22,15 +22,20 @@
     const st = document.createElement('style');
     st.id = 'vyMobScrollStyles';
     st.textContent = `
-      /* Root scroll container must always be scrollable vertically. */
-      html, body {
+      /* Root viewport must always be scrollable vertically without double-scrollport traps. */
+      html {
         overflow-y: auto !important;
-        overflow-x: hidden !important;
         min-height: 100% !important;
         height: auto !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-y !important;
-        overscroll-behavior-y: contain !important;
+      }
+      body {
+        overflow: visible !important;
+        min-height: 100% !important;
+        height: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-y !important;
       }
       #appView {
         min-height: 100% !important;
@@ -383,7 +388,7 @@
     document.addEventListener('touchstart', e => {
       if (!PTR_PAGES.has(BR.state.page)) return;
       if (e.touches.length !== 1) return;
-      if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return;
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
       if (e.target && e.target.closest && e.target.closest('.modal, .modal-back, .vy-list-scroll, #chatMessages, input, textarea, select, .stories, .modal-back')) return;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
@@ -393,21 +398,21 @@
     document.addEventListener('touchmove', e => {
       if (!PTR_PAGES.has(BR.state.page)) return;
       if (startY == null) return;
-      if ((window.scrollY || document.documentElement.scrollTop || 0) > 2 || e.touches.length !== 1) { reset(); return; }
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0 || e.touches.length !== 1) { reset(); return; }
       const dy = e.touches[0].clientY - startY;
       const dx = Math.abs(e.touches[0].clientX - startX);
       if (dy <= 0 || dx > dy) { reset(); return; }
       if (!active && dy > 24 && dy > dx * 1.5) active = true;
       if (!active) return;
-      dist = Math.min(dy * 0.5, 90);
+      dist = dy;
       const el = ind();
-      if (el) { el.classList.add('show'); el.classList.toggle('ready', dist >= 55); }
+      if (el) { el.classList.add('show'); el.classList.toggle('ready', dist > 70); }
     }, { passive: true });
 
     document.addEventListener('touchend', () => {
       if (!active) { reset(); return; }
       const el = ind();
-      const should = dist >= 55;
+      const should = dist > 70;
       startY = null; startX = null; active = false;
       if (should) { if (el) el.classList.add('spin'); refresh(); }
       else reset();

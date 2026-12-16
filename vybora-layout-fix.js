@@ -122,9 +122,6 @@
       #toast, .toast {
         z-index: 2147483647 !important;
       }
-      html, body {
-        overscroll-behavior-y: contain !important;
-      }
       .vy-pull-ind {
         z-index: 2147483000 !important;
       }
@@ -138,9 +135,15 @@
         #chatView .chat-compose #sendMessage { order: 4 !important; }
       }
       /* Unblock vertical scrolling on mobile across #appView, Settings, Profile, and Menus */
-      html, body {
-        overflow-x: hidden;
+      html {
         overflow-y: auto !important;
+        height: auto !important;
+        min-height: 100%;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+      }
+      body {
+        overflow: visible !important;
         height: auto !important;
         min-height: 100%;
         -webkit-overflow-scrolling: touch;
