@@ -41,7 +41,8 @@
       onlySender: 'You can only edit your own messages', needText: 'Enter the new text',
       savedOk: 'Saved successfully ✓', editOk: 'Message edited', noConversations: 'No conversations available',
       forwardUnsupported: 'This message cannot be forwarded', deleteFailed: 'Could not delete',
-      noSelection: 'Select at least one conversation', shotSelected: 'Screenshot selected'
+      noSelection: 'Select at least one conversation', shotSelected: 'Screenshot selected',
+      pin: 'Pin message', unpin: 'Unpin message', pinnedTitle: 'Pinned message'
     },
     ar: {
       react: 'التفاعل مع الرسالة', reply: 'رد', copy: 'نسخ', copied: 'تم النسخ',
@@ -60,7 +61,8 @@
       onlySender: 'يمكنك تعديل رسائلك فقط', needText: 'أدخل النص الجديد',
       savedOk: 'تم الحفظ بنجاح ✓', editOk: 'تم تعديل الرسالة', noConversations: 'لا توجد محادثات متاحة',
       forwardUnsupported: 'لا يمكن إعادة توجيه هذه الرسالة', deleteFailed: 'تعذّر الحذف',
-      noSelection: 'اختر محادثة واحدة على الأقل', shotSelected: 'لقطة للمحدد'
+      noSelection: 'اختر محادثة واحدة على الأقل', shotSelected: 'لقطة للمحدد',
+      pin: 'تثبيت الرسالة', unpin: 'إلغاء التثبيت', pinnedTitle: 'رسالة مثبّتة'
     },
     fr: {
       react: 'Réagir au message', reply: 'Répondre', copy: 'Copier', copied: 'Copié',
@@ -79,7 +81,8 @@
       onlySender: 'Vous ne pouvez modifier que vos messages', needText: 'Saisissez le nouveau texte',
       savedOk: 'Enregistré avec succès ✓', editOk: 'Message modifié', noConversations: 'Aucune conversation disponible',
       forwardUnsupported: 'Ce message ne peut pas être transféré', deleteFailed: 'Échec de la suppression',
-      noSelection: 'Sélectionnez au moins une conversation', shotSelected: 'Capturer la sélection'
+      noSelection: 'Sélectionnez au moins une conversation', shotSelected: 'Capturer la sélection',
+      pin: 'Épingler le message', unpin: 'Détacher le message', pinnedTitle: 'Message épinglé'
     },
     tr: {
       react: 'Mesaja tepki ver', reply: 'Yanıtla', copy: 'Kopyala', copied: 'Kopyalandı',
@@ -98,7 +101,8 @@
       onlySender: 'Yalnızca kendi mesajlarınızı düzenleyebilirsiniz', needText: 'Yeni metni girin',
       savedOk: 'Başarıyla kaydedildi ✓', editOk: 'Mesaj düzenlendi', noConversations: 'Kullanılabilir sohbet yok',
       forwardUnsupported: 'Bu mesaj iletilemez', deleteFailed: 'Silinemedi',
-      noSelection: 'En az bir sohbet seçin', shotSelected: 'Seçilenleri görüntüle'
+      noSelection: 'En az bir sohbet seçin', shotSelected: 'Seçilenleri görüntüle',
+      pin: 'Mesajı sabitle', unpin: 'Sabitlemeyi kaldır', pinnedTitle: 'Sabitlenmiş mesaj'
     }
   };
 
@@ -117,6 +121,8 @@
   const me = () => (EXT && EXT.me && EXT.me()) || (BR && BR.state && BR.state.user) || null;
   function snd(name) { try { window.VYBORA_SOUNDS?.play?.(name); } catch { } }
   function haptic(ms) { try { navigator.vibrate && navigator.vibrate(ms || 12); } catch { } }
+  // Unified monochrome VYBORA icon set (falls back to a neutral dot when absent).
+  const ICO = (n, s = 18) => (window.VYBORA_ICONS && window.VYBORA_ICONS.ico ? window.VYBORA_ICONS.ico(n, s) : '•');
 
   /* ------------------------------------------------------------------ */
   /* Local UI state                                                      */
@@ -127,7 +133,10 @@
     multi: false,
     convId: null,
     hiddenLoadedFor: null,
-    suppressClick: false
+    suppressClick: false,
+    pinned: new Set(),       // message ids pinned in the open conversation
+    pinnedRows: new Map(),   // message id -> pinned_messages row id
+    pinnedLoadedFor: null
   };
   const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '🙏', '🔥', '🎉', '💯'];
 
@@ -199,6 +208,17 @@
       .vy-mi-fwd-meta small{opacity:.7}
       .vy-mi-fwd-row .vy-mi-fwd-tick{width:22px;height:22px;border-radius:50%;border:2px solid var(--line,#303244);display:grid;place-items:center;color:transparent;font-weight:900;font-size:12px}
       .vy-mi-fwd-row.sel .vy-mi-fwd-tick{background:var(--accent,#7257e8);border-color:var(--accent,#7257e8);color:#fff}
+      /* Pinned message bar (top of the open conversation) */
+      .vy-pin-bar{display:flex;align-items:center;gap:9px;margin:6px 10px;padding:8px 11px;border-radius:12px;
+        background:var(--surface2,#262838);border:1px solid var(--line,#303244);cursor:pointer;position:relative;z-index:6}
+      .vy-pin-bar.hidden{display:none}
+      .vy-pin-bar .vy-pin-ic{display:inline-flex;color:var(--accent,#7257e8);flex:0 0 auto}
+      .vy-pin-bar .vy-pin-body{flex:1;min-width:0}
+      .vy-pin-bar .vy-pin-lbl{font-size:11px;font-weight:800;color:var(--accent,#7257e8);text-transform:uppercase;letter-spacing:.02em}
+      .vy-pin-bar .vy-pin-txt{font-size:12.5px;color:var(--muted,#9aa0b4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .vy-pin-bar .vy-pin-x{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;border-radius:50%;
+        background:transparent;color:var(--muted,#9aa0b4);cursor:pointer;flex:0 0 auto}
+      .vy-pin-bar .vy-pin-x:hover{background:rgba(var(--accent-rgb,114,87,232),.14);color:var(--accent,#7257e8)}
     `;
     document.head.append(st);
   }
@@ -258,21 +278,23 @@
 
     if (mode === 'more') {
       menu.innerHTML = `
-        ${menuItem('info', 'ℹ️', S('msgInfo'))}
-        ${mine ? menuItem('delEveryone', '🗑️', S('deleteForEveryone'), { danger: true }) : ''}
-        ${menuItem('select', '☑️', S('selectMultiple'))}
-        ${menuItem('back', '‹', S('cancel'))}`;
+        ${menuItem('info', ICO('info'), S('msgInfo'))}
+        ${mine ? menuItem('delEveryone', ICO('trash'), S('deleteForEveryone'), { danger: true }) : ''}
+        ${ui.pinned.has(mid) ? menuItem('pin', ICO('pin-off'), S('unpin')) : menuItem('pin', ICO('pin'), S('pin'))}
+        ${menuItem('select', ICO('check'), S('selectMultiple'))}
+        ${menuItem('back', ICO('chevron-left'), S('cancel'))}`;
     } else {
       menu.innerHTML = `
-        ${menuItem('react', '😊', S('react'))}
-        ${menuItem('reply', '↩️', S('reply'))}
-        ${menuItem('copy', '📋', S('copy'), { disabled: !msgText(m) && !m.media_url })}
-        ${mine && isTextMsg(m) ? menuItem('edit', '✎', S('edit')) : ''}
-        ${menuItem('del', '🗑️', S('del'), { danger: true })}
-        ${menuItem('forward', '➦', S('forward'), { disabled: !canForward(m) })}
-        ${menuItem('select', '☑️', S('selectMultiple'))}
+        ${menuItem('react', ICO('heart'), S('react'))}
+        ${menuItem('reply', ICO('reply'), S('reply'))}
+        ${menuItem('copy', ICO('copy'), S('copy'), { disabled: !msgText(m) && !m.media_url })}
+        ${mine && isTextMsg(m) ? menuItem('edit', ICO('edit'), S('edit')) : ''}
+        ${ui.pinned.has(mid) ? menuItem('pin', ICO('pin-off'), S('unpin')) : menuItem('pin', ICO('pin'), S('pin'))}
+        ${menuItem('del', ICO('trash'), S('del'), { danger: true })}
+        ${menuItem('forward', ICO('forward'), S('forward'), { disabled: !canForward(m) })}
+        ${menuItem('select', ICO('check'), S('selectMultiple'))}
         <div class="vy-mi-sep"></div>
-        ${menuItem('more', '⋯', S('moreOptions'))}`;
+        ${menuItem('more', ICO('more'), S('moreOptions'))}`;
     }
 
     document.body.append(menu);
@@ -310,6 +332,7 @@
       case 'del': return deleteDialog(mid);
       case 'delEveryone': return deleteEveryone(mid);
       case 'forward': return openForward([mid]);
+      case 'pin': return togglePin(mid);
       case 'select': return enterMulti(mid);
       case 'more': return openMenu(mid, pt, 'more');
       case 'back': return openMenu(mid, pt, 'main');
@@ -376,7 +399,7 @@
     if (!isMine(m)) { BR?.toast?.(S('onlySender')); return; }
     if (!isTextMsg(m)) { BR?.toast?.(S('noText')); return; }
     const current = msgText(m);
-    BR.modal(`<div class="modal-head"><h3>${esc(S('editTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${esc(S('editTitle'))}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${ICO('close', 18)}</button></div>
       <div class="field"><textarea id="vyMiEditText" dir="auto">${esc(current)}</textarea></div>
       <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(S('cancel'))}</button>
       <button class="btn" id="vyMiEditSave">${esc(S('save'))}</button></div>`);
@@ -425,7 +448,7 @@
     const m = findMsg(mid);
     if (!m) return;
     const mine = isMine(m);
-    BR.modal(`<div class="modal-head"><h3>${esc(S('deleteTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${esc(S('deleteTitle'))}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${ICO('close', 18)}</button></div>
       <div class="post-menu" style="display:grid;gap:8px">
         <button class="btn secondary" id="vyMiDelMe">${esc(S('deleteForMe'))}</button>
         ${mine ? `<button class="btn danger" id="vyMiDelAll">${esc(S('deleteForEveryone'))}</button>` : ''}
@@ -464,12 +487,36 @@
     if (!okConfirm) return;
     animateTrash([mid]);
     try {
-      await EXT.api(`/rest/v1/messages?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      if (EXT?.state) EXT.state.messages = EXT.state.messages.filter(x => x.id !== mid);
+      await deleteMessageEveryoneServer(mid);
       ui.selected.delete(mid);
       EXT?.renderMessagesList?.(false);
       snd('toggle_off');
     } catch (e) { BR?.toast?.(e.message || S('deleteFailed')); }
+  }
+
+  // Server-authorised "delete for everyone": prefer the RPC (sender-only, sets
+  // is_deleted tombstone + blanks body/media). Falls back to a raw DELETE only
+  // when the RPC is not yet deployed, so old installs still function.
+  async function deleteMessageEveryoneServer(mid) {
+    if (window.__vyMsgDelRpcOk !== false) {
+      try {
+        await EXT.api('/rest/v1/rpc/vybora_delete_message_everyone', {
+          method: 'POST',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ p_message_id: mid })
+        });
+        window.__vyMsgDelRpcOk = true;
+        if (EXT?.state) EXT.state.messages = EXT.state.messages.filter(x => x.id !== mid);
+        return;
+      } catch (e) {
+        // 404 => RPC missing (old DB); anything else is a real auth/RLS error.
+        const msg = String(e?.message || e);
+        if (!/404|not found|could not find/i.test(msg)) { window.__vyMsgDelRpcOk = true; throw e; }
+        window.__vyMsgDelRpcOk = false;
+      }
+    }
+    await EXT.api(`/rest/v1/messages?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (EXT?.state) EXT.state.messages = EXT.state.messages.filter(x => x.id !== mid);
   }
 
   async function deleteSelected() {
@@ -490,9 +537,8 @@
 
   async function deleteEveryoneForce(mid) {
     try {
-      await EXT.api(`/rest/v1/messages?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      await deleteMessageEveryoneServer(mid);
     } catch { }
-    if (EXT?.state) EXT.state.messages = EXT.state.messages.filter(x => x.id !== mid);
   }
 
   /* ---------------------- Message info ---------------------- */
@@ -501,7 +547,7 @@
     const when = m.created_at ? new Date(m.created_at).toLocaleString() : '';
     const typeLabel = isTextMsg(m) ? S('textType') : S('mediaType');
     const fwd = isForwarded(m) ? `<p>• ${esc(S('forwarded'))}</p>` : '';
-    BR.modal(`<div class="modal-head"><h3>${esc(S('msgInfo'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${esc(S('msgInfo'))}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${ICO('close', 18)}</button></div>
       <p><b>${esc(S('from'))}:</b> ${esc(sender)}</p>
       <p><b>${esc(S('type'))}:</b> ${esc(typeLabel)}</p>
       ${when ? `<p><b>${esc(S('sentAt'))}:</b> ${esc(when)}</p>` : ''}
@@ -520,7 +566,7 @@
     const src = ids.map(findMsg).filter(canForward);
     if (!src.length) { BR?.toast?.(S('forwardUnsupported')); return; }
     const uid = me()?.id;
-    BR.modal(`<div class="modal-head"><h3>${esc(S('forwardTo'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${esc(S('forwardTo'))}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${ICO('close', 18)}</button></div>
       <div class="vy-mi-fwd-list" id="vyMiFwdList"><div class="muted small" style="padding:10px">…</div></div>
       <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(S('cancel'))}</button>
       <button class="btn" id="vyMiFwdGo">${esc(S('forward'))}</button></div>`);
@@ -564,8 +610,8 @@
       const av = avUrl ? `<img src="${esc(avUrl)}" alt="" onerror="this.parentElement.innerHTML='${fallback.replace(/'/g, '&#39;')}'">` : fallback;
       return `<button type="button" class="vy-mi-fwd-row" data-cid="${esc(c.id)}">
         <span class="vy-mi-fwd-av">${av}</span>
-        <span class="vy-mi-fwd-meta"><b>${esc(title)}</b><small>${esc(c.is_group ? '👥' : '💬')}</small></span>
-        <span class="vy-mi-fwd-tick">✓</span></button>`;
+        <span class="vy-mi-fwd-meta"><b>${esc(title)}</b><small>${c.is_group ? ICO('group', 14) : ICO('user', 14)}</small></span>
+        <span class="vy-mi-fwd-tick">${ICO('check', 13)}</span></button>`;
     }).join('');
 
     listEl.querySelectorAll('[data-cid]').forEach(row => row.onclick = () => {
@@ -658,7 +704,7 @@
       host.append(bar);
     }
     bar.innerHTML = `<b>${esc(S('selected', { n: ui.selected.size }))}</b>
-      <button type="button" class="btn ghost" data-mi-bulk="shot">📸 ${esc(S('shotSelected'))}</button>
+      <button type="button" class="btn ghost" data-mi-bulk="shot">${ICO('screenshot', 16)} ${esc(S('shotSelected'))}</button>
       <button type="button" class="btn" data-mi-bulk="forward">${esc(S('forwardSelected'))}</button>
       <button type="button" class="btn danger" data-mi-bulk="delete">${esc(S('deleteSelected'))}</button>
       <button type="button" class="btn ghost" data-mi-bulk="cancel">${esc(S('cancelSelection'))}</button>`;
@@ -693,9 +739,92 @@
       .catch(() => { });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Pinned messages (server-backed via pinned_messages)                 */
+  /* ------------------------------------------------------------------ */
+  function ensurePinnedBar() {
+    const view = $('chatView');
+    if (!view) return null;
+    let bar = $('vyPinnedBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'vyPinnedBar';
+      bar.className = 'vy-pin-bar hidden';
+      const header = $('vyChatHeader');
+      if (header && header.parentNode === view) view.insertBefore(bar, header.nextSibling);
+      else view.insertBefore(bar, view.firstChild);
+    }
+    return bar;
+  }
+
+  function loadPinnedFor(cid) {
+    if (!cid || ui.pinnedLoadedFor === cid) return;
+    ui.pinnedLoadedFor = cid;
+    ui.pinned.clear(); ui.pinnedRows.clear();
+    EXT.api(`/rest/v1/pinned_messages?conversation_id=eq.${encodeURIComponent(cid)}&select=id,message_id&order=created_at.desc&limit=50`)
+      .then(rows => {
+        if (ui.pinnedLoadedFor !== cid) return;
+        (rows || []).forEach(r => { if (r.message_id) { ui.pinned.add(r.message_id); ui.pinnedRows.set(r.message_id, r.id); } });
+        renderPinnedBar();
+      })
+      .catch(() => renderPinnedBar());
+  }
+
+  function renderPinnedBar() {
+    const bar = ensurePinnedBar();
+    if (!bar) return;
+    const msgs = EXT?.state?.messages || [];
+    const list = msgs.filter(m => ui.pinned.has(m.id));
+    if (!list.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+    const top = list[list.length - 1];
+    const sender = EXT.displayNameFor(top.sender_id) || '';
+    const preview = (EXT.msgPreviewText ? EXT.msgPreviewText(top) : (top.content || top.body || '')) || '';
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <span class="vy-pin-ic">${ICO('pin', 16)}</span>
+      <div class="vy-pin-body">
+        <div class="vy-pin-lbl">${esc(S('pinnedTitle'))}${list.length > 1 ? ' · ' + list.length : ''}</div>
+        <div class="vy-pin-txt">${esc(sender)}: ${esc(preview)}</div>
+      </div>
+      <button type="button" class="vy-pin-x" aria-label="${esc(S('unpin'))}">${ICO('close', 16)}</button>`;
+    bar.onclick = ev => {
+      if (ev.target.closest('.vy-pin-x')) { ev.stopPropagation(); togglePin(top.id); return; }
+      jumpToMessage(top.id);
+    };
+  }
+
+  async function togglePin(mid) {
+    const cid = EXT?.state?.convId;
+    if (!cid || !mid) return;
+    const on = ui.pinned.has(mid);
+    try {
+      if (on) {
+        const rowId = ui.pinnedRows.get(mid);
+        const query = rowId
+          ? `?id=eq.${encodeURIComponent(rowId)}`
+          : `?conversation_id=eq.${encodeURIComponent(cid)}&message_id=eq.${encodeURIComponent(mid)}`;
+        await EXT.resilientWrite('pinned_messages', 'DELETE', query, null, 'return=minimal');
+        ui.pinned.delete(mid); ui.pinnedRows.delete(mid);
+      } else {
+        const res = await EXT.api('/rest/v1/pinned_messages', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify({ conversation_id: cid, message_id: mid, pinned_by: me()?.id })
+        });
+        ui.pinned.add(mid);
+        if (Array.isArray(res) && res[0] && res[0].id) ui.pinnedRows.set(mid, res[0].id);
+      }
+      renderPinnedBar();
+      snd(on ? 'toggle_off' : 'toggle_on');
+      BR?.toast?.(on ? S('unpin') : S('pin'));
+    } catch (e) {
+      BR?.toast?.(e.message || S('deleteFailed'));
+    }
+  }
+
   function decorate(box) {
     const convId = EXT?.state?.convId;
-    if (convId) { ui.convId = convId; loadHiddenFor(convId); }
+    if (convId) { ui.convId = convId; loadHiddenFor(convId); loadPinnedFor(convId); }
     // Drop messages deleted for me + annotate edited / forwarded.
     box.querySelectorAll('.vy-mrow[data-mid]').forEach(row => {
       const mid = row.dataset.mid;
@@ -706,7 +835,7 @@
       if (bubble && isForwarded(m) && !bubble.querySelector('.vy-mi-fwd')) {
         const tag = document.createElement('div');
         tag.className = 'vy-mi-fwd';
-        tag.textContent = '➦ ' + S('forwarded');
+        tag.innerHTML = ICO('forward', 13) + '<span>' + esc(S('forwarded')) + '</span>';
         bubble.prepend(tag);
       }
       if (m.is_edited) {
@@ -721,6 +850,7 @@
       }
     });
     bindRowInteractions(box);
+    renderPinnedBar();
     applyMultiUI();
   }
 
@@ -836,7 +966,10 @@
 
   function reloadHidden() {
     ui.hiddenLoadedFor = null;
+    ui.pinnedLoadedFor = null;
     ui.hidden.clear();
+    ui.pinned.clear();
+    ui.pinnedRows.clear();
     const cid = EXT?.state?.convId;
     if (cid) loadHiddenFor(cid);
   }

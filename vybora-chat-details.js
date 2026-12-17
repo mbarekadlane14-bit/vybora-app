@@ -7,6 +7,8 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ICONS = window.VYBORA_ICONS;
+  const svg = (n, s) => (ICONS && ICONS.ico ? ICONS.ico(n, s || 18) : '');
 
   let BR = null;
   let activeCtx = null;
@@ -26,6 +28,7 @@
       sharedMedia: 'View Shared Media', sharedMediaDesc: 'Browse photos and videos sent in this chat',
       sharedFiles: 'View Shared Files', sharedFilesDesc: 'Access documents and attachments shared here',
       sharedLinks: 'View Shared Links', sharedLinksDesc: 'Review web links shared in messages',
+      sharedAudio: 'View Shared Voice Messages', sharedAudioDesc: 'Listen to voice notes and audio sent in this chat',
       secPersonal: 'Personalization',
       chatTheme: 'Change Chat Theme', chatThemeDesc: 'Pick a preset atmosphere and backdrop',
       chatColor: 'Change Chat Color', chatColorDesc: 'Customize outgoing message bubble color',
@@ -49,6 +52,7 @@
       noMedia: 'No shared photos or videos yet.',
       noFiles: 'No shared files yet.',
       noLinks: 'No shared links yet.',
+      noAudio: 'No shared voice messages yet.',
       pickColor: 'Choose Bubble Color', customColor: 'Custom color', save: 'Save', reset: 'Reset', cancel: 'Cancel',
       saved: 'Saved ✓',
       nickPlaceholder: 'Enter nickname…',
@@ -93,6 +97,7 @@
       sharedMedia: 'عرض الوسائط المشتركة', sharedMediaDesc: 'تصفح الصور ومقاطع الفيديو المرسلة هنا',
       sharedFiles: 'عرض الملفات المشتركة', sharedFilesDesc: 'الوصول إلى المستندات والملفات المرفقة',
       sharedLinks: 'عرض الروابط المشتركة', sharedLinksDesc: 'مراجعة روابط الويب المتبادلة في الرسائل',
+      sharedAudio: 'عرض الرسائل الصوتية المشتركة', sharedAudioDesc: 'الاستماع إلى الرسائل الصوتية والمقاطع المرسلة هنا',
       secPersonal: 'التخصيص',
       chatTheme: 'تغيير سمة الدردشة', chatThemeDesc: 'اختر أجواء وخلفية مخصصة للمحادثة',
       chatColor: 'تغيير لون الدردشة', chatColorDesc: 'تخصيص لون فقاعات رسائلك الصادرة',
@@ -116,6 +121,7 @@
       noMedia: 'لا توجد صور أو مقاطع فيديو مشتركة بعد.',
       noFiles: 'لا توجد ملفات مشتركة بعد.',
       noLinks: 'لا توجد روابط مشتركة بعد.',
+      noAudio: 'لا توجد رسائل صوتية مشتركة بعد.',
       pickColor: 'اختر لون الفقاعات', customColor: 'لون مخصص', save: 'حفظ', reset: 'إعادة تعيين', cancel: 'إلغاء',
       saved: 'تم الحفظ ✓',
       nickPlaceholder: 'أدخل لقباً…',
@@ -160,6 +166,7 @@
       sharedMedia: 'Médias partagés', sharedMediaDesc: 'Parcourir les photos et vidéos échangées',
       sharedFiles: 'Fichiers partagés', sharedFilesDesc: 'Accéder aux documents partagés',
       sharedLinks: 'Liens partagés', sharedLinksDesc: 'Voir les liens web envoyés ici',
+      sharedAudio: 'Messages vocaux partagés', sharedAudioDesc: 'Écouter les notes vocales et audios partagés',
       secPersonal: 'Personnalisation',
       chatTheme: 'Changer le thème', chatThemeDesc: 'Choisir une ambiance pour cette discussion',
       chatColor: 'Changer la couleur', chatColorDesc: 'Personnaliser la couleur des bulles',
@@ -180,7 +187,7 @@
       shareContact: 'Partager un contact', shareContactDesc: 'Envoyer la fiche d’un ami dans ce chat',
       manageMembers: 'Gérer les membres du groupe', manageMembersDesc: 'Ajouter, retirer ou modifier le groupe',
       deleteConv: 'Supprimer la discussion', deleteConvDesc: 'Supprimer définitivement cette discussion',
-      noMedia: 'Aucun média partagé.', noFiles: 'Aucun fichier partagé.', noLinks: 'Aucun lien partagé.',
+      noMedia: 'Aucun média partagé.', noFiles: 'Aucun fichier partagé.', noLinks: 'Aucun lien partagé.', noAudio: 'Aucun message vocal partagé.',
       pickColor: 'Couleur des bulles', customColor: 'Couleur personnalisée', save: 'Enregistrer', reset: 'Réinitialiser', cancel: 'Annuler',
       saved: 'Enregistré ✓', nickPlaceholder: 'Surnom…',
       shapeLabel: 'Forme', shapeRounded: 'Arrondi', shapePill: 'Pilule', shapeClassic: 'Classique',
@@ -218,6 +225,7 @@
       sharedMedia: 'Paylaşılan Medya', sharedMediaDesc: 'Bu sohbetteki fotoğraf ve videolar',
       sharedFiles: 'Paylaşılan Dosyalar', sharedFilesDesc: 'Paylaşılan belgeler ve ekler',
       sharedLinks: 'Paylaşılan Bağlantılar', sharedLinksDesc: 'Mesajlardaki web bağlantıları',
+      sharedAudio: 'Paylaşılan Sesli Mesajlar', sharedAudioDesc: 'Bu sohbetteki sesli notları ve sesleri dinleyin',
       secPersonal: 'Kişiselleştirme',
       chatTheme: 'Sohbet Temasını Değiştir', chatThemeDesc: 'Sohbet için hazır bir tema seçin',
       chatColor: 'Sohbet Rengini Değiştir', chatColorDesc: 'Giden mesaj balon rengini özelleştirin',
@@ -238,7 +246,7 @@
       shareContact: 'Kişi Paylaş', shareContactDesc: 'Bu sohbete bir arkadaş kartı gönder',
       manageMembers: 'Grup Üyelerini Yönet', manageMembersDesc: 'Üye ekle, çıkar veya grubu düzenle',
       deleteConv: 'Sohbeti Sil', deleteConvDesc: 'Bu sohbeti kalıcı olarak kaldır',
-      noMedia: 'Henüz paylaşılan medya yok.', noFiles: 'Henüz paylaşılan dosya yok.', noLinks: 'Henüz paylaşılan bağlantı yok.',
+      noMedia: 'Henüz paylaşılan medya yok.', noFiles: 'Henüz paylaşılan dosya yok.', noLinks: 'Henüz paylaşılan bağlantı yok.', noAudio: 'Henüz paylaşılan sesli mesaj yok.',
       pickColor: 'Balon Rengi Seç', customColor: 'Özel renk', save: 'Kaydet', reset: 'Sıfırla', cancel: 'İptal',
       saved: 'Kaydedildi ✓', nickPlaceholder: 'Takma ad…',
       shapeLabel: 'Balon şekli', shapeRounded: 'Yuvarlak', shapePill: 'Hap', shapeClassic: 'Klasik',
@@ -413,7 +421,7 @@
         <span class="vy-det-ic">${icon}</span>
         <span class="vy-det-txt"><b>${esc(label)}</b><small>${esc(desc)}</small></span>
         ${extra ? `<span class="vy-det-pill">${esc(extra)}</span>` : ''}
-        <span class="vy-det-chev">›</span>
+        <span class="vy-det-chev">${svg('chevron-right', 18)}</span>
       </button>`;
 
     pane.innerHTML = `
@@ -429,49 +437,50 @@
           <h2>${esc(title)}</h2>
           ${sub ? `<div class="vy-det-hero-sub">${esc(sub)}</div>` : ''}
           <div class="vy-det-quick">
-            <button type="button" class="vy-det-qbtn" id="vyDqProfile"><i>👤</i><span>${esc(T('profileBtn'))}</span></button>
-            <button type="button" class="vy-det-qbtn" id="vyDqAudio"><i>📞</i><span>${esc(T('audioBtn'))}</span></button>
-            <button type="button" class="vy-det-qbtn" id="vyDqVideo"><i>🎥</i><span>${esc(T('videoBtn'))}</span></button>
-            <button type="button" class="vy-det-qbtn" id="vyDqMute"><i>${muted ? '🔔' : '🔕'}</i><span>${esc(muted ? T('unmuteBtn') : T('muteBtn'))}</span></button>
+            <button type="button" class="vy-det-qbtn" id="vyDqProfile"><i>${svg('user')}</i><span>${esc(T('profileBtn'))}</span></button>
+            <button type="button" class="vy-det-qbtn" id="vyDqAudio"><i>${svg('phone')}</i><span>${esc(T('audioBtn'))}</span></button>
+            <button type="button" class="vy-det-qbtn" id="vyDqVideo"><i>${svg('video')}</i><span>${esc(T('videoBtn'))}</span></button>
+            <button type="button" class="vy-det-qbtn" id="vyDqMute"><i>${muted ? svg('bell') : svg('bell-off')}</i><span>${esc(muted ? T('unmuteBtn') : T('muteBtn'))}</span></button>
           </div>
         </div>
 
         <div class="vy-det-sec">
           <div class="vy-det-sec-title">${esc(T('secProfile'))}</div>
-          ${row('vyDetViewProfile', '👤', T('viewProfile'), T('viewProfileDesc'))}
-          ${row('vyDetAudioCall', '📞', T('voiceCall'), T('voiceCallDesc'))}
-          ${row('vyDetVideoCall', '🎥', T('videoCall'), T('videoCallDesc'))}
-          ${row('vyDetSharedMedia', '🖼️', T('sharedMedia'), T('sharedMediaDesc'))}
-          ${row('vyDetSharedFiles', '📎', T('sharedFiles'), T('sharedFilesDesc'))}
-          ${row('vyDetSharedLinks', '🔗', T('sharedLinks'), T('sharedLinksDesc'))}
-          ${row('vyDetShot', '📸', T('screenshot'), T('shotFull'))}
+          ${row('vyDetViewProfile', svg('user'), T('viewProfile'), T('viewProfileDesc'))}
+          ${row('vyDetAudioCall', svg('phone'), T('voiceCall'), T('voiceCallDesc'))}
+          ${row('vyDetVideoCall', svg('video'), T('videoCall'), T('videoCallDesc'))}
+          ${row('vyDetSharedMedia', svg('image'), T('sharedMedia'), T('sharedMediaDesc'))}
+          ${row('vyDetSharedFiles', svg('file'), T('sharedFiles'), T('sharedFilesDesc'))}
+          ${row('vyDetSharedLinks', svg('link'), T('sharedLinks'), T('sharedLinksDesc'))}
+          ${row('vyDetSharedAudio', svg('mic'), T('sharedAudio'), T('sharedAudioDesc'))}
+          ${row('vyDetShot', svg('screenshot'), T('screenshot'), T('shotFull'))}
         </div>
 
         <div class="vy-det-sec">
           <div class="vy-det-sec-title">${esc(T('secPersonal'))}</div>
-          ${row('vyDetTheme', '🎨', T('chatTheme'), T('chatThemeDesc'))}
-          ${row('vyDetColor', '🖌️', T('chatColor'), T('chatColorDesc'))}
+          ${row('vyDetTheme', svg('image'), T('chatTheme'), T('chatThemeDesc'))}
+          ${row('vyDetColor', svg('edit'), T('chatColor'), T('chatColorDesc'))}
           ${row('vyDetEmoji', defEmoji, T('defaultEmoji'), T('defaultEmojiDesc'), defEmoji)}
-          ${row('vyDetNicknames', '✏️', T('nicknames'), T('nicknamesDesc'))}
-          ${row('vyDetAppearance', '✨', T('appearance'), T('appearanceDesc'))}
+          ${row('vyDetNicknames', svg('user'), T('nicknames'), T('nicknamesDesc'))}
+          ${row('vyDetAppearance', svg('settings'), T('appearance'), T('appearanceDesc'))}
         </div>
 
         <div class="vy-det-sec">
           <div class="vy-det-sec-title">${esc(T('secPrivacy'))}</div>
-          ${row('vyDetMute', muted ? '🔔' : '🔕', T('muteNotifs'), T('muteNotifsDesc'), muted ? T('activeStatus') : T('offStatus'))}
-          ${row('vyDetSound', '🎵', T('notifSound'), T('notifSoundDesc'))}
-          ${row('vyDetDisappear', '⏳', T('disappearing'), T('disappearingDesc'), disText)}
-          ${row('vyDetRestrict', '🛡️', restricted ? T('unrestrictConv') : T('restrictConv'), restricted ? T('unrestrictConvDesc') : T('restrictConvDesc'), restricted ? T('activeStatus') : '')}
-          ${row('vyDetBlock', '🚫', blocked ? T('unblockUser') : T('blockUser'), blocked ? T('unblockUserDesc') : T('blockUserDesc'), '', !blocked)}
-          ${row('vyDetReport', '🚩', T('reportConv'), T('reportConvDesc'), '', true)}
+          ${row('vyDetMute', muted ? svg('bell') : svg('bell-off'), T('muteNotifs'), T('muteNotifsDesc'), muted ? T('activeStatus') : T('offStatus'))}
+          ${row('vyDetSound', svg('speaker'), T('notifSound'), T('notifSoundDesc'))}
+          ${row('vyDetDisappear', svg('clock'), T('disappearing'), T('disappearingDesc'), disText)}
+          ${row('vyDetRestrict', svg('lock'), restricted ? T('unrestrictConv') : T('restrictConv'), restricted ? T('unrestrictConvDesc') : T('restrictConvDesc'), restricted ? T('activeStatus') : '')}
+          ${row('vyDetBlock', svg('block'), blocked ? T('unblockUser') : T('blockUser'), blocked ? T('unblockUserDesc') : T('blockUserDesc'), '', !blocked)}
+          ${row('vyDetReport', svg('info'), T('reportConv'), T('reportConvDesc'), '', true)}
         </div>
 
         <div class="vy-det-sec">
           <div class="vy-det-sec-title">${esc(T('secManage'))}</div>
-          ${row('vyDetCreateGroup', '👥', T('createGroup'), T('createGroupDesc'))}
-          ${row('vyDetShareContact', '📇', T('shareContact'), T('shareContactDesc'))}
-          ${row('vyDetManageMembers', '⚙️', T('manageMembers'), T('manageMembersDesc'), group ? String(ctx.members.length) : '')}
-          ${row('vyDetDeleteConv', '🗑️', T('deleteConv'), T('deleteConvDesc'), '', true)}
+          ${row('vyDetCreateGroup', svg('user'), T('createGroup'), T('createGroupDesc'))}
+          ${row('vyDetShareContact', svg('user'), T('shareContact'), T('shareContactDesc'))}
+          ${row('vyDetManageMembers', svg('settings'), T('manageMembers'), T('manageMembersDesc'), group ? String(ctx.members.length) : '')}
+          ${row('vyDetDeleteConv', svg('trash'), T('deleteConv'), T('deleteConvDesc'), '', true)}
         </div>
       </div>
     `;
@@ -499,6 +508,7 @@
     $('vyDetSharedMedia').onclick = () => openSharedMedia(ctx);
     $('vyDetSharedFiles').onclick = () => openSharedFiles(ctx);
     $('vyDetSharedLinks').onclick = () => openSharedLinks(ctx);
+    $('vyDetSharedAudio').onclick = () => openSharedAudio(ctx);
     $('vyDetShot').onclick = () => { close(); window.VYBORA_CHAT_UI?.openScreenshot?.('full'); };
 
     $('vyDetTheme').onclick = () => openThemeModal(ctx);
@@ -527,7 +537,7 @@
   }
 
   async function openSharedMedia(ctx) {
-    BR.modal(`<div class="modal-head"><h3>🖼️ ${esc(T('sharedMedia'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div id="vySharedMediaBody" class="empty">${esc(BR.tr('loading'))}</div>`);
+    BR.modal(`<div class="modal-head"><h3>${svg('image')} ${esc(T('sharedMedia'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div><div id="vySharedMediaBody" class="empty">${esc(BR.tr('loading'))}</div>`);
     try {
       const rows = await fetchAllConvMessages(ctx.convId);
       const media = (rows || []).filter(m =>
@@ -548,7 +558,7 @@
   }
 
   async function openSharedFiles(ctx) {
-    BR.modal(`<div class="modal-head"><h3>📎 ${esc(T('sharedFiles'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div id="vySharedFilesBody" class="empty">${esc(BR.tr('loading'))}</div>`);
+    BR.modal(`<div class="modal-head"><h3>${svg('file')} ${esc(T('sharedFiles'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div><div id="vySharedFilesBody" class="empty">${esc(BR.tr('loading'))}</div>`);
     try {
       const rows = await fetchAllConvMessages(ctx.convId);
       const files = (rows || []).filter(m => m.message_type === 'file' && m.media_url);
@@ -559,7 +569,7 @@
       box.innerHTML = files.map(m => {
         const name = m.file_name || m.metadata?.file_name || m.body || 'File';
         return `<div class="vy-item-card">
-          <span style="font-size:22px">📄</span>
+          <span style="font-size:22px">${svg('file', 22)}</span>
           <div class="vy-item-card-meta"><b>${esc(name)}</b><small>${esc(new Date(m.created_at).toLocaleString())}</small></div>
           <a class="btn secondary" href="${esc(m.media_url)}" target="_blank" rel="noopener" download="${esc(name)}" style="padding:7px 11px;font-size:12px">${esc(T('download'))}</a>
         </div>`;
@@ -568,7 +578,7 @@
   }
 
   async function openSharedLinks(ctx) {
-    BR.modal(`<div class="modal-head"><h3>🔗 ${esc(T('sharedLinks'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div><div id="vySharedLinksBody" class="empty">${esc(BR.tr('loading'))}</div>`);
+    BR.modal(`<div class="modal-head"><h3>${svg('link')} ${esc(T('sharedLinks'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div><div id="vySharedLinksBody" class="empty">${esc(BR.tr('loading'))}</div>`);
     try {
       const rows = await fetchAllConvMessages(ctx.convId);
       const links = [];
@@ -585,11 +595,40 @@
         let host = l.url;
         try { host = new URL(l.url).hostname; } catch { }
         return `<a class="vy-item-card" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
-          <span style="font-size:20px">🌐</span>
+          <span style="font-size:20px">${svg('link', 20)}</span>
           <div class="vy-item-card-meta"><b>${esc(host)}</b><small>${esc(l.url)}</small></div>
         </a>`;
       }).join('');
     } catch (e) { $('vySharedLinksBody').textContent = e.message; }
+  }
+
+  async function openSharedAudio(ctx) {
+    BR.modal(`<div class="modal-head"><h3>${svg('mic')} ${esc(T('sharedAudio'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div><div id="vySharedAudioBody" class="empty">${esc(BR.tr('loading'))}</div>`);
+    try {
+      const rows = await fetchAllConvMessages(ctx.convId);
+      const audio = (rows || []).filter(m => m.media_url && (m.message_type === 'audio' || m.message_type === 'voice' || /\.(webm|ogg|mp3|m4a|wav|opus)(\?|$)/i.test(m.media_url)));
+      const box = $('vySharedAudioBody');
+      if (!box) return;
+      if (!audio.length) { box.className = 'empty'; box.textContent = T('noAudio'); return; }
+      box.className = 'vy-list-scroll';
+      box.innerHTML = audio.map(m => {
+        const who = ctx.displayNameFor ? ctx.displayNameFor(m.sender_id) : '';
+        const dur = m.metadata && m.metadata.duration ? fmtDur(m.metadata.duration) : '';
+        return `<div class="vy-item-card">
+          <span style="font-size:20px">${svg('mic', 20)}</span>
+          <div class="vy-item-card-meta" style="flex:1">
+            <b>${esc(who)}${dur ? ' · ' + esc(dur) : ''}</b>
+            <small>${esc(new Date(m.created_at).toLocaleString())}</small>
+            <audio src="${esc(m.media_url)}" controls preload="metadata" style="width:100%;margin-top:6px"></audio>
+          </div>
+        </div>`;
+      }).join('');
+    } catch (e) { $('vySharedAudioBody').textContent = e.message; }
+  }
+
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
 
   /* ------------------------------------------------------------------ */
@@ -622,7 +661,7 @@
     const swatches = ['#7257e8', '#a855f7', '#ec4899', '#ef4444', '#f97316', '#10b981', '#06b6d4', '#2563eb', '#1e293b'];
     const cur = window.VYBORA_CHAT?.themeGet?.(ctx.convId) || {};
     let chosen = cur.out || '#7257e8';
-    BR.modal(`<div class="modal-head"><h3>🖌️ ${esc(T('chatColor'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('edit')} ${esc(T('chatColor'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <p class="small muted">${esc(T('pickColor'))}</p>
       <div class="vy-color-grid" id="vyColSwatches">${swatches.map(c => `<button type="button" class="vy-color-dot ${chosen === c ? 'active' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
       <div class="field" style="display:flex;align-items:center;gap:10px"><input type="color" id="vyColCustom" value="${/^#[0-9a-f]{6}$/i.test(chosen) ? chosen : '#7257e8'}" style="width:52px;height:40px;padding:2px"><span class="small muted">${esc(T('customColor'))}</span></div>
@@ -655,7 +694,7 @@
   function openDefaultEmojiModal(ctx, pane) {
     const options = ['👍', '❤️', '💜', '🔥', '😂', '😍', '🎉', '🙏', '✨', '💯', '🤩', '🫶', '😎', '🥳', '👏', '🤝', '🌸', '🚀'];
     const cur = ctx.getDisplayEmoji(ctx.convId);
-    BR.modal(`<div class="modal-head"><h3>${esc(cur)} ${esc(T('defaultEmoji'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${esc(cur)} ${esc(T('defaultEmoji'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-emoji-pick-grid" id="vyDefEmojiGrid">${options.map(e => `<button type="button" class="${cur === e ? 'active' : ''}" data-e="${e}">${e}</button>`).join('')}</div>`);
     $('vyDefEmojiGrid').querySelectorAll('button').forEach(b => b.onclick = async () => {
       const em = b.dataset.e;
@@ -669,7 +708,7 @@
 
   function openNicknamesModal(ctx, pane) {
     const list = ctx.members;
-    BR.modal(`<div class="modal-head"><h3>✏️ ${esc(T('nicknames'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('user')} ${esc(T('nicknames'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-list-scroll" id="vyNickList">${list.map(m => {
         const p = ctx.profiles.get(m.user_id);
         const curNick = ctx.nicknameFor(m.user_id);
@@ -705,7 +744,7 @@
 
   function openAppearanceModal(ctx) {
     const app = Object.assign({ shape: 'rounded', density: 'comfortable', textSize: 'medium' }, ctx.getConvPrefs(ctx.convId).appearance || {});
-    BR.modal(`<div class="modal-head"><h3>✨ ${esc(T('appearance'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('settings')} ${esc(T('appearance'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="field"><label>${esc(T('shapeLabel'))}</label>
         <select id="vyAppShape">
           <option value="rounded">${esc(T('shapeRounded'))}</option>
@@ -753,7 +792,7 @@
       ['24h', T('mute24h'), 24 * 3600000],
       ['forever', T('muteForever'), null]
     ];
-    BR.modal(`<div class="modal-head"><h3>🔕 ${esc(T('muteNotifs'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('bell-off')} ${esc(T('muteNotifs'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-list-scroll">
         ${currentlyMuted ? `<button type="button" class="btn" id="vyUnmuteNow">${esc(T('turnOn'))}</button>` : ''}
         ${opts.map(([k, lbl]) => `<button type="button" class="btn secondary" data-mk="${k}">${esc(lbl)}</button>`).join('')}
@@ -780,12 +819,12 @@
     const myMem = ctx.members.find(m => m.user_id === me()?.id);
     const cur = myMem?.notification_sound || ctx.getConvPrefs(ctx.convId).sound || '';
     const sounds = ['', 'vybora', 'echo', 'chime', 'pop', 'none'];
-    BR.modal(`<div class="modal-head"><h3>🎵 ${esc(T('notifSound'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('speaker')} ${esc(T('notifSound'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-list-scroll" id="vySndList">${sounds.map(s => `
         <div class="vy-item-card">
           <div class="vy-item-card-meta"><b>${esc(s ? s.toUpperCase() : T('soundDefault'))}</b></div>
           ${s !== 'none' ? `<button type="button" class="btn ghost" data-test="${esc(s)}" style="padding:6px 10px;font-size:12px">${esc(T('soundTest'))}</button>` : ''}
-          <button type="button" class="btn ${cur === s ? '' : 'secondary'}" data-pick="${esc(s)}" style="padding:6px 12px;font-size:12px">${cur === s ? '✓' : esc(T('save'))}</button>
+          <button type="button" class="btn ${cur === s ? '' : 'secondary'}" data-pick="${esc(s)}" style="padding:6px 12px;font-size:12px">${cur === s ? svg('check', 16) : esc(T('save'))}</button>
         </div>
       `).join('')}</div>`);
 
@@ -805,7 +844,7 @@
   function openDisappearingModal(ctx, pane) {
     const cur = ctx.getConvPrefs(ctx.convId).disappearingTtl || ctx.conv?.settings?.disappearingTtl || 0;
     const opts = [[0, T('disOff')], [3600, T('dis1h')], [86400, T('dis24h')], [604800, T('dis7d')]];
-    BR.modal(`<div class="modal-head"><h3>⏳ ${esc(T('disappearing'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('clock')} ${esc(T('disappearing'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-list-scroll">${opts.map(([v, lbl]) => `<button type="button" class="btn ${cur === v ? '' : 'secondary'}" data-ttl="${v}">${esc(lbl)}</button>`).join('')}</div>`);
     opts.forEach(([v]) => {
       const btn = document.querySelector(`[data-ttl="${v}"]`);
@@ -854,7 +893,7 @@
 
     // Group: let user choose which member to block
     const others = ctx.members.filter(m => m.user_id !== me()?.id);
-    BR.modal(`<div class="modal-head"><h3>🚫 ${esc(T('pickMemberBlock'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('block')} ${esc(T('pickMemberBlock'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="vy-list-scroll">${others.map(m => {
         const p = ctx.profiles.get(m.user_id);
         return `<div class="vy-item-card">
@@ -875,7 +914,7 @@
 
   function openReportModal(ctx, otherMem) {
     const reasons = ['spam', 'abuse', 'violence', 'nudity', 'falseInfo', 'other'];
-    BR.modal(`<div class="modal-head"><h3>🚩 ${esc(T('reportConv'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('info')} ${esc(T('reportConv'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       ${!ctx.isGroup && otherMem ? `<div class="field"><label>${esc(T('reportTarget'))}</label>
         <select id="vyRepTarget"><option value="user">${esc(T('reportUser'))}</option><option value="conversation">${esc(T('reportChat'))}</option></select>
       </div>` : ''}
@@ -906,7 +945,7 @@
   /* ------------------------------------------------------------------ */
   async function openCreateGroup(ctx = null) {
     if (!me()) return;
-    BR.modal(`<div class="modal-head"><h3>👥 ${esc(T('createGroup'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('user')} ${esc(T('createGroup'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="field"><label>${esc(T('groupName'))}</label><input id="vyGrpName" placeholder="${esc(T('groupNamePh'))}"></div>
       <div class="field"><label>${esc(T('groupPhoto'))}</label><input id="vyGrpFile" type="file" accept="image/*"></div>
       <div class="field"><label>${esc(T('selectFriends'))}</label><div id="vyGrpFriends" class="vy-list-scroll"><div class="empty">${esc(BR.tr('loading'))}</div></div></div>
@@ -958,7 +997,7 @@
   }
 
   async function openShareContactModal(ctx) {
-    BR.modal(`<div class="modal-head"><h3>📇 ${esc(T('shareContactPick'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('user')} ${esc(T('shareContactPick'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div id="vyShareContactList" class="vy-list-scroll"><div class="empty">${esc(BR.tr('loading'))}</div></div>`);
     try {
       const people = await api(`/rest/v1/profiles?id=neq.${encodeURIComponent(me().id)}&select=id,full_name,avatar_url&limit=60`);
@@ -967,7 +1006,7 @@
         <div class="vy-item-card" style="cursor:pointer" data-cid="${esc(p.id)}">
           ${ctx.avatarNode(p.avatar_url, p.full_name || 'User', false)}
           <div class="vy-item-card-meta"><b>${esc(p.full_name || 'VYBORA User')}</b></div>
-          <button type="button" class="btn secondary" style="padding:6px 11px;font-size:12px">➤</button>
+          <button type="button" class="btn secondary" style="padding:6px 11px;font-size:12px">${svg('send', 16)}</button>
         </div>
       `).join('') || `<div class="empty">—</div>`;
       box.querySelectorAll('[data-cid]').forEach(el => el.onclick = async () => {
@@ -989,10 +1028,10 @@
       return openCreateGroup(ctx);
     }
     const isAdmin = ctx.conv?.created_by === me()?.id || ctx.members.some(m => m.user_id === me()?.id && m.role === 'admin');
-    BR.modal(`<div class="modal-head"><h3>👥 ${esc(profileModeOnly ? T('viewProfile') : T('manageMembers'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('user')} ${esc(profileModeOnly ? T('viewProfile') : T('manageMembers'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       ${!profileModeOnly && isAdmin ? `<div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
-        <button type="button" class="btn secondary" id="vyEditGrpBtn" style="font-size:12px">✏️ ${esc(T('editGroupInfo'))}</button>
-        <button type="button" class="btn" id="vyAddMemBtn" style="font-size:12px">＋ ${esc(T('addMember'))}</button>
+        <button type="button" class="btn secondary" id="vyEditGrpBtn" style="font-size:12px">${svg('edit', 14)} ${esc(T('editGroupInfo'))}</button>
+        <button type="button" class="btn" id="vyAddMemBtn" style="font-size:12px">${svg('plus', 14)} ${esc(T('addMember'))}</button>
       </div>` : ''}
       <div id="vyMembersList" class="vy-list-scroll">${ctx.members.map(m => {
         const p = ctx.profiles.get(m.user_id);
@@ -1033,7 +1072,7 @@
   }
 
   function openEditGroupInfo(ctx) {
-    BR.modal(`<div class="modal-head"><h3>✏️ ${esc(T('editGroupInfo'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('edit')} ${esc(T('editGroupInfo'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div class="field"><label>${esc(T('groupName'))}</label><input id="vyEdGrpName" value="${esc(ctx.conv?.title || '')}"></div>
       <div class="field"><label>${esc(T('groupPhoto'))}</label><input id="vyEdGrpFile" type="file" accept="image/*"></div>
       <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(T('cancel'))}</button><button class="btn" id="vyEdGrpSave">${esc(T('save'))}</button></div>`);
@@ -1057,7 +1096,7 @@
 
   async function openAddMembersModal(ctx) {
     const existing = new Set(ctx.members.map(m => m.user_id));
-    BR.modal(`<div class="modal-head"><h3>＋ ${esc(T('addMember'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3>${svg('plus')} ${esc(T('addMember'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
       <div id="vyAddMemList" class="vy-list-scroll"><div class="empty">${esc(BR.tr('loading'))}</div></div>
       <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(T('cancel'))}</button><button class="btn" id="vyAddMemGo">${esc(T('save'))}</button></div>`);
     try {
@@ -1083,7 +1122,7 @@
 
   async function deleteConversation(ctx) {
     const scope = await new Promise(resolve => {
-      BR.modal(`<div class="modal-head"><h3>🗑️ ${esc(T('deleteScopeTitle'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+      BR.modal(`<div class="modal-head"><h3>${svg('trash')} ${esc(T('deleteScopeTitle'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
         <div class="post-menu" style="display:grid;gap:8px">
           <button class="btn secondary" id="vyDetDelMine">${esc(T('deleteForMe'))}</button>
           <button class="btn danger" id="vyDetDelAll">${esc(T('deleteForEveryone'))}</button>
@@ -1103,12 +1142,30 @@
       const fxTarget = document.querySelector('.vy-det-hero') || document.querySelector(`[data-cid="${CSS.escape(String(ctx.convId))}"]`);
       try { if (fxTarget) window.VYBORA_TRASH?.suck?.(fxTarget); else window.VYBORA_SOUNDS?.play?.('balloon_deflate'); } catch { }
       if (scope === 'me') {
-        await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        try {
+          await api('/rest/v1/rpc/vybora_delete_conversation_for_me', {
+            method: 'POST',
+            body: JSON.stringify({ p_conversation_id: ctx.convId })
+          });
+        } catch {
+          try {
+            await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ is_hidden: true }) });
+          } catch {
+            await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          }
+        }
       } else {
         try {
-          await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(ctx.convId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          await api('/rest/v1/rpc/vybora_delete_conversation_everyone', {
+            method: 'POST',
+            body: JSON.stringify({ p_conversation_id: ctx.convId })
+          });
         } catch {
-          await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          try {
+            await api(`/rest/v1/conversations?id=eq.${encodeURIComponent(ctx.convId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          } catch {
+            await api(`/rest/v1/conversation_members?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          }
         }
       }
       try {

@@ -26,8 +26,8 @@
       cancel: 'Cancel', reply: 'Reply', react: 'React', copy: 'Copy', copied: 'Copied',
       deleteMsg: 'Delete message', deleteMsgConfirm: 'Delete this message for everyone?',
       replyingTo: 'Replying to {name}', you: 'You', sent: 'Sent', delivered: 'Delivered', seen: 'Seen',
-      photoLabel: '📷 Photo', videoLabel: '🎬 Video', audioLabel: '🎙️ Voice message',
-      fileLabel: '📎 Attachment', strokeLabel: '✍️ Handwritten note', contactLabel: '👤 Contact',
+      photoLabel: 'Photo', videoLabel: 'Video', audioLabel: 'Voice message',
+      fileLabel: 'Attachment', strokeLabel: 'Handwritten note', contactLabel: 'Contact',
       noMessages: 'No messages yet. Say hello!', noChats: 'No conversations yet. Start a new chat!',
       uploading: 'Uploading…', uploadFailed: 'Upload failed', pickFriend: 'Start a conversation',
       searchPeople: 'Search people…', noPeople: 'No people found',
@@ -40,7 +40,9 @@
       minShort: 'm', hourShort: 'h', dayShort: 'd', openChatErr: 'Could not open conversation',
       typing: 'typing…', seenBy: 'Seen', screenshot: 'Screenshot', shotFull: 'Full conversation screenshot',
       shotSelected: 'Selected messages screenshot', saveImage: 'Save image', sendAsImage: 'Send as image',
-      shotReady: 'Screenshot ready', noSelectionForShot: 'Select at least one message first', shotFailed: 'Screenshot failed'
+      shotReady: 'Screenshot ready', noSelectionForShot: 'Select at least one message first', shotFailed: 'Screenshot failed',
+      edited: 'edited', msgDeleted: 'This message was deleted', draft: 'Draft',
+      shotVisible: 'Capture visible screen', shotEntireLbl: 'Capture entire conversation', loadingAll: 'Loading full history…'
     },
     ar: {
       messenger: 'المحادثات', searchChats: 'ابحث في المحادثات…', newChat: 'محادثة جديدة', newGroup: 'مجموعة جديدة',
@@ -54,8 +56,8 @@
       cancel: 'إلغاء', reply: 'رد', react: 'تفاعل', copy: 'نسخ', copied: 'تم النسخ',
       deleteMsg: 'حذف الرسالة', deleteMsgConfirm: 'هل تريد حذف هذه الرسالة؟',
       replyingTo: 'رد على {name}', you: 'أنت', sent: 'تم الإرسال', delivered: 'تم التسليم', seen: 'تمت القراءة',
-      photoLabel: '📷 صورة', videoLabel: '🎬 فيديو', audioLabel: '🎙️ رسالة صوتية',
-      fileLabel: '📎 مرفق', strokeLabel: '✍️ رسالة يدوية', contactLabel: '👤 جهة اتصال',
+      photoLabel: 'صورة', videoLabel: 'فيديو', audioLabel: 'رسالة صوتية',
+      fileLabel: 'مرفق', strokeLabel: 'رسالة يدوية', contactLabel: 'جهة اتصال',
       noMessages: 'لا توجد رسائل بعد. ألقِ التحية!', noChats: 'لا توجد محادثات بعد. ابدأ محادثة جديدة!',
       uploading: 'جارٍ الرفع…', uploadFailed: 'فشل الرفع', pickFriend: 'بدء محادثة جديدة',
       searchPeople: 'ابحث عن أشخاص…', noPeople: 'لم يتم العثور على أشخاص',
@@ -68,7 +70,9 @@
       minShort: 'د', hourShort: 'س', dayShort: 'ي', openChatErr: 'تعذر فتح المحادثة',
       typing: 'يكتب…', seenBy: 'تمت القراءة', screenshot: 'لقطة شاشة', shotFull: 'لقطة للمحادثة كاملة',
       shotSelected: 'لقطة لجزء محدد', saveImage: 'حفظ الصورة', sendAsImage: 'إرسال كصورة',
-      shotReady: 'اللقطة جاهزة', noSelectionForShot: 'اختر رسالة واحدة على الأقل أولاً', shotFailed: 'تعذّر التقاط اللقطة'
+      shotReady: 'اللقطة جاهزة', noSelectionForShot: 'اختر رسالة واحدة على الأقل أولاً', shotFailed: 'تعذّر التقاط اللقطة',
+      edited: 'معدّلة', msgDeleted: 'تم حذف هذه الرسالة', draft: 'مسودة',
+      shotVisible: 'لقطة للشاشة الحالية', shotEntireLbl: 'لقطة للمحادثة كاملة', loadingAll: 'جارٍ تحميل السجل كاملاً…'
     },
     fr: {
       messenger: 'Messenger', searchChats: 'Rechercher une conversation…', newChat: 'Nouvelle discussion', newGroup: 'Nouveau groupe',
@@ -82,8 +86,8 @@
       cancel: 'Annuler', reply: 'Répondre', react: 'Réagir', copy: 'Copier', copied: 'Copié',
       deleteMsg: 'Supprimer', deleteMsgConfirm: 'Supprimer ce message ?',
       replyingTo: 'En réponse à {name}', you: 'Vous', sent: 'Envoyé', delivered: 'Distribué', seen: 'Vu',
-      photoLabel: '📷 Photo', videoLabel: '🎬 Vidéo', audioLabel: '🎙️ Message vocal',
-      fileLabel: '📎 Fichier', strokeLabel: '✍️ Dessin', contactLabel: '👤 Contact',
+      photoLabel: 'Photo', videoLabel: 'Vidéo', audioLabel: 'Message vocal',
+      fileLabel: 'Fichier', strokeLabel: 'Dessin', contactLabel: 'Contact',
       noMessages: 'Aucun message. Dites bonjour !', noChats: 'Aucune conversation.',
       uploading: 'Envoi…', uploadFailed: "Échec de l'envoi", pickFriend: 'Démarrer une discussion',
       searchPeople: 'Rechercher…', noPeople: 'Aucun résultat',
@@ -96,7 +100,9 @@
       minShort: 'min', hourShort: 'h', dayShort: 'j', openChatErr: "Impossible d'ouvrir",
       typing: 'écrit…', seenBy: 'Vu', screenshot: 'Capture', shotFull: 'Capture de toute la conversation',
       shotSelected: 'Capture de la sélection', saveImage: 'Enregistrer l’image', sendAsImage: 'Envoyer comme image',
-      shotReady: 'Capture prête', noSelectionForShot: 'Sélectionnez d’abord un message', shotFailed: 'Échec de la capture'
+      shotReady: 'Capture prête', noSelectionForShot: 'Sélectionnez d’abord un message', shotFailed: 'Échec de la capture',
+      edited: 'modifié', msgDeleted: 'Ce message a été supprimé', draft: 'Brouillon',
+      shotVisible: 'Capturer l’écran visible', shotEntireLbl: 'Capturer toute la conversation', loadingAll: 'Chargement de l’historique…'
     },
     tr: {
       messenger: 'Mesajlar', searchChats: 'Sohbetlerde ara…', newChat: 'Yeni sohbet', newGroup: 'Yeni grup',
@@ -110,8 +116,8 @@
       cancel: 'İptal', reply: 'Yanıtla', react: 'Tepki ver', copy: 'Kopyala', copied: 'Kopyalandı',
       deleteMsg: 'Mesajı sil', deleteMsgConfirm: 'Bu mesaj silinsin mi?',
       replyingTo: '{name} yanıtlanıyor', you: 'Sen', sent: 'Gönderildi', delivered: 'İletildi', seen: 'Görüldü',
-      photoLabel: '📷 Fotoğraf', videoLabel: '🎬 Video', audioLabel: '🎙️ Sesli mesaj',
-      fileLabel: '📎 Dosya', strokeLabel: '✍️ El yazısı', contactLabel: '👤 Kişi',
+      photoLabel: 'Fotoğraf', videoLabel: 'Video', audioLabel: 'Sesli mesaj',
+      fileLabel: 'Dosya', strokeLabel: 'El yazısı', contactLabel: 'Kişi',
       noMessages: 'Henüz mesaj yok. Merhaba deyin!', noChats: 'Henüz sohbet yok.',
       uploading: 'Yükleniyor…', uploadFailed: 'Yükleme başarısız', pickFriend: 'Sohbet başlat',
       searchPeople: 'Kişi ara…', noPeople: 'Kimse bulunamadı',
@@ -124,7 +130,9 @@
       minShort: 'dk', hourShort: 'sa', dayShort: 'g', openChatErr: 'Sohbet açılamadı',
       typing: 'yazıyor…', seenBy: 'Görüldü', screenshot: 'Ekran görüntüsü', shotFull: 'Tüm sohbetin ekran görüntüsü',
       shotSelected: 'Seçili mesajların ekran görüntüsü', saveImage: 'Görseli kaydet', sendAsImage: 'Görsel olarak gönder',
-      shotReady: 'Ekran görüntüsü hazır', noSelectionForShot: 'Önce en az bir mesaj seçin', shotFailed: 'Ekran görüntüsü alınamadı'
+      shotReady: 'Ekran görüntüsü hazır', noSelectionForShot: 'Önce en az bir mesaj seçin', shotFailed: 'Ekran görüntüsü alınamadı',
+      edited: 'düzenlendi', msgDeleted: 'Bu mesaj silindi', draft: 'Taslak',
+      shotVisible: 'Görünen ekranı yakala', shotEntireLbl: 'Tüm sohbeti yakala', loadingAll: 'Tüm geçmiş yükleniyor…'
     }
   };
 
@@ -273,6 +281,8 @@
     down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
     doc: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
   };
+  // Unified VYBORA icon system (vybora-icons.js). Falls back to inline IC glyphs.
+  const SVGI = (n, s = 16) => (window.VYBORA_ICONS && window.VYBORA_ICONS.ico ? window.VYBORA_ICONS.ico(n, s) : '');
 
   /* ------------------------------------------------------------------ */
   /* Styles                                                             */
@@ -310,6 +320,11 @@
       .vy-ci-row2{display:flex;align-items:center;justify-content:space-between;gap:6px}
       .vy-ci-preview{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .vy-ci-flags{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+      .vy-ci-ic{display:inline-flex;align-items:center;color:var(--muted)}
+      .vy-ci-ic svg{width:14px;height:14px}
+      .vy-tick{display:inline-flex;align-items:center}
+      .vy-voice-play svg{width:15px;height:15px}
+      .vy-voice-play{display:inline-flex;align-items:center;justify-content:center}
       .vy-unread-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.2)}
       .vy-unread-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;display:inline-grid;place-items:center;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.15)}
 
@@ -440,8 +455,19 @@
       .vy-react-picker button{width:34px;height:34px;border-radius:50%;background:transparent;font-size:20px;display:grid;place-items:center;transition:transform .12s}
       .vy-react-picker button:hover{transform:scale(1.25);background:var(--surface2)}
 
+      /* Screenshot / export menu (header camera button) */
+      .vy-shot-menu{position:fixed;z-index:2147483500;min-width:236px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.32);padding:6px;display:grid;gap:2px;animation:vyMsgIn .13s ease}
+      .vy-shot-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:13px;text-align:start;cursor:pointer}
+      .vy-shot-menu button:hover{background:rgba(var(--accent-rgb),.12);color:var(--accent)}
+      .vy-shot-menu .vy-cm-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;flex:0 0 auto}
+      .vy-shot-menu .vy-cm-ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75}
+
       /* Metadata & read receipts */
       .vy-msg-meta{display:flex;align-items:center;gap:5px;margin:2px 6px 0;font-size:10.5px;color:var(--muted)}
+      .vy-edited-lbl{font-style:italic;opacity:.85}
+      .vy-mrow-deleted .vy-bubble-deleted{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px dashed var(--line);color:var(--muted);font-style:italic;font-size:12.5px;padding:7px 12px}
+      .vy-mrow-deleted .vy-del-ic{display:inline-flex;opacity:.7}
+      .vy-mrow-deleted .vy-del-ic svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.75}
       .vy-tick{font-weight:800;letter-spacing:-1px}
       .vy-tick.sent{color:rgba(120,130,160,.9)}
       .vy-tick.delivered{color:rgba(120,130,160,.95)}
@@ -516,6 +542,11 @@
       .vy-rec-wave span:nth-child(2){animation-delay:.05s}.vy-rec-wave span:nth-child(3){animation-delay:.1s}.vy-rec-wave span:nth-child(4){animation-delay:.15s}.vy-rec-wave span:nth-child(5){animation-delay:.2s}.vy-rec-wave span:nth-child(6){animation-delay:.25s}.vy-rec-wave span:nth-child(7){animation-delay:.3s}.vy-rec-wave span:nth-child(8){animation-delay:.35s}.vy-rec-wave span:nth-child(9){animation-delay:.4s}.vy-rec-wave span:nth-child(10){animation-delay:.45s}.vy-rec-wave span:nth-child(11){animation-delay:.5s}.vy-rec-wave span:nth-child(12){animation-delay:.55s}
       @keyframes vyWave{0%,100%{height:5px;opacity:.45}50%{height:20px;opacity:1}}
       .vy-rec-time{font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto}
+      .vy-up-bar{display:flex;align-items:center;gap:10px;padding:5px 6px}
+      .vy-up-name{font-size:12px;color:var(--muted);max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+      .vy-up-track{flex:1;height:6px;border-radius:6px;background:var(--surface2);overflow:hidden;min-width:60px}
+      .vy-up-fill{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--accent),#ff7ac8);transition:width .18s ease}
+      .vy-up-pct{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto;color:var(--muted)}
       @media(max-width:640px){
         .vy-compose-wrap{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
         .vy-compose-tools{gap:4px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
@@ -630,7 +661,7 @@
     if (t === 'image') return T('photoLabel');
     if (t === 'video') return T('videoLabel');
     if (t === 'audio') return T('audioLabel');
-    if (t === 'file') return (m.file_name ? '📎 ' + m.file_name : T('fileLabel'));
+    if (t === 'file') return (m.file_name || T('fileLabel'));
     if (t === 'stroke') return T('strokeLabel');
     if (t === 'contact') return T('contactLabel');
     return String(m.content || m.body || '').slice(0, 60);
@@ -785,7 +816,7 @@
               <textarea id="chatInput" rows="1" placeholder="${esc(T('writeMsg'))}" dir="auto"></textarea>
               <button type="button" class="vy-in-icon" id="vyEmojiBtn" title="${esc(T('emoji'))}">${IC.emoji}</button>
             </div>
-            <button type="button" class="vy-quick-emoji-btn" id="vyQuickEmojiBtn" title="Quick emoji">👍</button>
+            <button type="button" class="vy-quick-emoji-btn" id="vyQuickEmojiBtn" title="${esc(T('emoji'))}" aria-label="${esc(T('emoji'))}">${SVGI('smile', 21)}</button>
             <button type="button" class="vy-mic-main-btn" id="vyMicBtn" title="${esc(T('voiceNote'))}" aria-label="${esc(T('voiceNote'))}">${IC.mic}</button>
             <button type="button" class="vy-send-btn" id="sendMessage" title="${esc(T('send'))}">${IC.send}</button>
           </div>
@@ -795,6 +826,11 @@
             <span class="vy-rec-time" id="vyRecTime">0:00</span>
             <button type="button" class="btn secondary" id="vyRecCancel" style="padding:7px 12px;font-size:12px">${esc(T('cancel'))}</button>
             <button type="button" class="btn" id="vyRecSend" style="padding:7px 14px;font-size:12px">${esc(T('send'))}</button>
+          </div>
+          <div class="vy-up-bar hidden" id="vyUploadBar">
+            <span class="vy-up-name" id="vyUploadName"></span>
+            <div class="vy-up-track"><span class="vy-up-fill" id="vyUploadFill"></span></div>
+            <span class="vy-up-pct" id="vyUploadPct">0%</span>
           </div>
           <div class="small muted hidden" id="voiceStatus"></div>
         </div>
@@ -838,7 +874,7 @@
     };
     $('vyCallAudio').onclick = () => window.VYBORA_CHAT?.startCall?.('audio', state.convId);
     $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video', state.convId);
-    $('vyChatShotBtn').onclick = () => openScreenshot('full');
+    $('vyChatShotBtn').onclick = e => openShotMenu(e.currentTarget);
     $('vyChatInfoBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.open(getDetailsContext());
 
     $('vyImgBtn').onclick = () => $('vyImgFile').click();
@@ -874,12 +910,14 @@
       inp.style.height = 'auto';
       inp.style.height = Math.min(110, inp.scrollHeight) + 'px';
       try { localTyped(); } catch (e) { }
+      try { saveDraft(state.convId, inp.value); } catch (e) { }
     };
     inp.onkeydown = e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendText();
-      }
+      if (e.key !== 'Enter') return;
+      const MS = window.VYBORA_MSG_SETTINGS;
+      const wantSend = MS && MS.get ? MS.get('enterToSend') !== false : true;
+      if (wantSend && !e.shiftKey) { e.preventDefault(); sendText(); }
+      else if (!wantSend && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendText(); }
     };
     $('sendMessage').onclick = sendText;
 
@@ -972,11 +1010,12 @@
           return Math.max(mx, new Date(m.last_read_at).getTime() || 0);
         }, 0);
         const seenMini = !!(myLastOut && myLastOut.created_at && otherReadTs && new Date(myLastOut.created_at).getTime() <= otherReadTs);
+        const _draft = getDraft(c.id);
         return {
           conv: c, mems, myMem, otherProf, group, title, avatar,
           online: !group && isOnline(otherProf),
           verified: !group && BR.vyIsVerifiedRow?.(otherProf),
-          preview: restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || '')),
+          preview: _draft ? (T('draft') + ': ' + _draft) : (restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || ''))),
           lastAt, unread: unread || unreadMarked, unreadCount: unreadMarked && !unreadCount ? 1 : unreadCount,
           muted, restricted, pinned, archived, hidden, seenMini
         };
@@ -1015,7 +1054,7 @@
         ${avatarNode(x.avatar, x.title, x.online)}
         <div class="vy-ci-body">
           <div class="vy-ci-row1">
-            <span class="vy-ci-name">${x.group ? '<span title="' + esc(T('groupChat')) + '" style="margin-inline-end:4px">👥</span>' : ''}${esc(x.title)}${x.verified ? BR.vyBadgeHTML() : ''}</span>
+            <span class="vy-ci-name">${x.group ? '<span class="vy-ci-ic" title="' + esc(T('groupChat')) + '" style="margin-inline-end:4px">' + SVGI('group', 14) + '</span>' : ''}${esc(x.title)}${x.verified ? BR.vyBadgeHTML() : ''}</span>
             <span class="vy-ci-time">${esc(fmtRelativeShort(x.lastAt))}</span>
           </div>
           <div class="vy-ci-row2">
@@ -1027,11 +1066,11 @@
             })()}
             <span class="vy-ci-flags">
               ${(!typingUsersFor(x.conv.id).length && x.seenMini) ? `<span class="vy-seen-mini" title="${esc(T('seenBy'))}">${x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span>V</span>'}</span>` : ''}
-              ${x.pinned ? '<span title="Pinned">📌</span>' : ''}
-              ${x.muted ? '<span title="' + esc(T('muted')) + '">🔕</span>' : ''}
-              ${x.restricted ? '<span title="' + esc(T('restricted')) + '">🛡️</span>' : ''}
+              ${x.pinned ? '<span class="vy-ci-ic" title="Pinned">' + SVGI('pin', 14) + '</span>' : ''}
+              ${x.muted ? '<span class="vy-ci-ic" title="' + esc(T('muted')) + '">' + SVGI('bell-off', 14) + '</span>' : ''}
+              ${x.restricted ? '<span class="vy-ci-ic" title="' + esc(T('restricted')) + '">' + SVGI('lock', 14) + '</span>' : ''}
               ${x.unread ? `<span class="vy-unread-badge" aria-label="unread">${x.unreadCount > 99 ? '99+' : (x.unreadCount || 1)}</span>` : ''}
-              <button type="button" class="vy-ci-more" data-cid-menu="${esc(x.conv.id)}" aria-label="More" style="border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;font-size:15px">⋮</button>
+              <button type="button" class="vy-ci-more" data-cid-menu="${esc(x.conv.id)}" aria-label="More" style="border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px">${SVGI('more-v', 18)}</button>
             </span>
           </div>
         </div>
@@ -1051,6 +1090,14 @@
   /* ------------------------------------------------------------------ */
   /* Open / Close Conversation                                          */
   /* ------------------------------------------------------------------ */
+  const draftKey = cid => 'vybora_draft_' + cid;
+  function saveDraft(cid, val) {
+    if (!cid) return;
+    try { if (val && val.trim()) localStorage.setItem(draftKey(cid), val); else localStorage.removeItem(draftKey(cid)); } catch (e) { }
+  }
+  function getDraft(cid) { try { return cid ? (localStorage.getItem(draftKey(cid)) || '') : ''; } catch (e) { return ''; } }
+  function clearDraft(cid) { try { if (cid) localStorage.removeItem(draftKey(cid)); } catch (e) { } }
+
   function closeActiveChat() {
     stopLocalTyping();
     stopLiveSync();
@@ -1084,6 +1131,16 @@
     }
     if (!opts.keepDetails) window.VYBORA_CHAT_DETAILS?.close?.();
     renderReplyBanner();
+    // Restore any unsent draft for this conversation.
+    {
+      const inp = $('chatInput');
+      const d = getDraft(id);
+      if (inp) {
+        inp.value = d || '';
+        inp.style.height = 'auto';
+        if (d) inp.style.height = Math.min(110, inp.scrollHeight) + 'px';
+      }
+    }
 
     const box = $('chatMessages');
     if (box) box.innerHTML = `<div class="empty">${esc(BR.tr('loading'))}</div>`;
@@ -1148,7 +1205,7 @@
 
     if (state.blockedOther) {
       banner.classList.remove('hidden');
-      banner.innerHTML = `<span>🚫 ${esc(T('blockedBanner'))}</span><button type="button" class="btn secondary" id="vyBannerUnblock" style="padding:5px 11px;font-size:12px">${esc(T('unblock'))}</button>`;
+      banner.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${SVGI('block', 15)}${esc(T('blockedBanner'))}</span><button type="button" class="btn secondary" id="vyBannerUnblock" style="padding:5px 11px;font-size:12px">${esc(T('unblock'))}</button>`;
       $('vyBannerUnblock').onclick = async () => {
         try {
           await api(`/rest/v1/blocked_users?id=eq.${encodeURIComponent(state.blockedRowId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
@@ -1165,7 +1222,7 @@
 
     if (restricted) {
       banner.classList.remove('hidden');
-      banner.innerHTML = `<span>🛡️ ${esc(T('restrictedBanner'))}</span><button type="button" class="btn secondary" id="vyBannerUnrestrict" style="padding:5px 11px;font-size:12px">${esc(T('unrestrict'))}</button>`;
+      banner.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px">${SVGI('lock', 15)}${esc(T('restrictedBanner'))}</span><button type="button" class="btn secondary" id="vyBannerUnrestrict" style="padding:5px 11px;font-size:12px">${esc(T('unrestrict'))}</button>`;
       $('vyBannerUnrestrict').onclick = async () => {
         saveConvPrefsLocal(state.convId, { restricted: false });
         try { await resilientWrite('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(state.convId)}&user_id=eq.${encodeURIComponent(me().id)}`, { is_restricted: false }, 'return=minimal'); } catch { }
@@ -1295,16 +1352,33 @@
     if (qBtn) qBtn.textContent = getDisplayEmoji(state.convId);
   }
 
+  const VY_BG_PRESETS = {
+    default: '',
+    dusk: 'radial-gradient(120% 90% at 12% 0%, rgba(114,87,232,.20), transparent 55%), radial-gradient(120% 90% at 100% 100%, rgba(56,189,248,.16), transparent 60%), var(--bg)',
+    ocean: 'linear-gradient(160deg, rgba(14,116,144,.22), rgba(8,47,73,.10)), var(--bg)',
+    forest: 'linear-gradient(160deg, rgba(22,101,52,.20), rgba(6,78,59,.10)), var(--bg)',
+    rose: 'linear-gradient(160deg, rgba(190,24,93,.18), rgba(131,24,67,.08)), var(--bg)',
+    mono: 'linear-gradient(160deg, rgba(120,120,140,.14), rgba(60,60,80,.08)), var(--bg)'
+  };
   function applyAppearance() {
     const box = $('chatMessages');
     if (!box) return;
-    const app = getConvPrefs(state.convId).appearance || {};
+    const convApp = getConvPrefs(state.convId).appearance || {};
+    const MS = window.VYBORA_MSG_SETTINGS;
+    const g = (MS && MS.get) ? { shape: MS.get('bubbleShape'), density: MS.get('density'), textSize: MS.get('textSize'), background: MS.get('chatBackground') } : {};
+    const shape = convApp.shape || g.shape || 'default';
+    const density = convApp.density || g.density || 'cozy';
+    const textSize = convApp.textSize || g.textSize || 'medium';
+    const background = convApp.background || g.background || 'default';
     box.classList.remove('vy-shape-pill', 'vy-shape-classic', 'vy-density-compact', 'vy-size-small', 'vy-size-large');
-    if (app.shape === 'pill') box.classList.add('vy-shape-pill');
-    if (app.shape === 'classic') box.classList.add('vy-shape-classic');
-    if (app.density === 'compact') box.classList.add('vy-density-compact');
-    if (app.textSize === 'small') box.classList.add('vy-size-small');
-    if (app.textSize === 'large') box.classList.add('vy-size-large');
+    if (shape === 'pill') box.classList.add('vy-shape-pill');
+    if (shape === 'classic') box.classList.add('vy-shape-classic');
+    if (density === 'compact') box.classList.add('vy-density-compact');
+    if (textSize === 'small') box.classList.add('vy-size-small');
+    if (textSize === 'large') box.classList.add('vy-size-large');
+    const bg = VY_BG_PRESETS[background];
+    if (bg) box.style.setProperty('--vy-chat-bg', bg);
+    else box.style.removeProperty('--vy-chat-bg');
   }
 
   /* ------------------------------------------------------------------ */
@@ -1517,10 +1591,10 @@
     }
     if (type === 'audio' || (m.media_url && /\.(webm|ogg|mp3|m4a|wav)(\?|$)/i.test(m.media_url))) {
       return `<div class="vy-voice-card" data-audio-src="${esc(m.media_url)}">
-        <button type="button" class="vy-voice-play">▶</button>
+        <button type="button" class="vy-voice-play" aria-label="Play">${SVGI('play', 15)}</button>
         <div class="vy-voice-track">
           <div class="vy-voice-bar"><div class="vy-voice-fill"></div></div>
-          <div class="vy-voice-time"><span class="vy-vt-cur">0:00</span><span class="vy-vt-dur">${meta.duration ? fmtDuration(meta.duration) : '🎙️'}</span></div>
+          <div class="vy-voice-time"><span class="vy-vt-cur">0:00</span><span class="vy-vt-dur">${meta.duration ? fmtDuration(meta.duration) : SVGI('mic', 13)}</span></div>
         </div>
       </div>`;
     }
@@ -1627,6 +1701,22 @@
         const samePrev = prev && prev.message_type !== 'system' && prev.sender_id === m.sender_id && (new Date(m.created_at) - new Date(prev.created_at) < 180000);
         const sameNext = next && next.message_type !== 'system' && next.sender_id === m.sender_id && (new Date(next.created_at) - new Date(m.created_at) < 180000);
 
+        // Deleted-for-everyone tombstone: real server state (is_deleted), never
+        // simulated. Body/media are blanked server-side; we only show the marker.
+        if (m.is_deleted) {
+          parts.push(`
+            <div class="vy-mrow vy-mrow-deleted ${mine ? 'mine' : ''} ${samePrev ? 'grouped-mid' : 'new-group'}" data-mid="${esc(m.id)}">
+              ${!mine ? `<div class="vy-mrow-av"></div>` : ''}
+              <div class="vy-mrow-col">
+                <div class="vy-bub-shell">
+                  <div class="vy-bubble vy-bubble-deleted" dir="auto"><span class="vy-del-ic">${SVGI('trash', 13)}</span> ${esc(T('msgDeleted'))}</div>
+                </div>
+                <div class="vy-msg-meta"><span>${esc(fmtTime(m.created_at))}</span></div>
+              </div>
+            </div>`);
+          return;
+        }
+
         const prof = state.profiles.get(m.sender_id);
         const sName = displayNameFor(m.sender_id);
         const text = m.content || m.body || '';
@@ -1641,13 +1731,13 @@
           const isRead = !!m.read_at || (otherReadTs > 0 && otherReadTs >= msgTs);
           const isDelivered = isRead || !!m.delivered_at;
           if (isRead) {
-            tickHtml = `<span class="vy-tick seen" title="${esc(T('seen'))}" aria-label="${esc(T('seen'))}">✓✓</span>`;
+            tickHtml = `<span class="vy-tick seen" title="${esc(T('seen'))}" aria-label="${esc(T('seen'))}">${SVGI('check-double', 13)}</span>`;
             const readers = (state._readerMap && state._readerMap.get(m.id)) || [];
             if (readers.length) readerHtml = renderReaderAvatars(readers);
           } else if (isDelivered) {
-            tickHtml = `<span class="vy-tick delivered" title="${esc(T('delivered'))}" aria-label="${esc(T('delivered'))}">✓✓</span>`;
+            tickHtml = `<span class="vy-tick delivered" title="${esc(T('delivered'))}" aria-label="${esc(T('delivered'))}">${SVGI('check-double', 13)}</span>`;
           } else {
-            tickHtml = `<span class="vy-tick sent" title="${esc(T('sent'))}" aria-label="${esc(T('sent'))}">✓</span>`;
+            tickHtml = `<span class="vy-tick sent" title="${esc(T('sent'))}" aria-label="${esc(T('sent'))}">${SVGI('check', 13)}</span>`;
           }
         }
 
@@ -1665,14 +1755,14 @@
                   ${renderBubbleContent(m)}
                 </div>
                 <div class="vy-msg-acts">
-                  <button type="button" class="vy-msg-act" data-act="react" data-mid="${esc(m.id)}" title="${esc(T('react'))}">😊</button>
-                  <button type="button" class="vy-msg-act" data-act="reply" data-mid="${esc(m.id)}" title="${esc(T('reply'))}">${IC.reply}</button>
-                  ${canCopy ? `<button type="button" class="vy-msg-act" data-act="copy" data-mid="${esc(m.id)}" title="${esc(T('copy'))}">📋</button>` : ''}
-                  ${mine ? `<button type="button" class="vy-msg-act" data-act="del" data-mid="${esc(m.id)}" title="${esc(T('deleteMsg'))}">${IC.trash}</button>` : ''}
+                  <button type="button" class="vy-msg-act" data-act="react" data-mid="${esc(m.id)}" title="${esc(T('react'))}" aria-label="${esc(T('react'))}">${SVGI('heart', 15) || IC.emoji}</button>
+                  <button type="button" class="vy-msg-act" data-act="reply" data-mid="${esc(m.id)}" title="${esc(T('reply'))}" aria-label="${esc(T('reply'))}">${IC.reply}</button>
+                  ${canCopy ? `<button type="button" class="vy-msg-act" data-act="copy" data-mid="${esc(m.id)}" title="${esc(T('copy'))}" aria-label="${esc(T('copy'))}">${SVGI('copy', 15) || '📋'}</button>` : ''}
+                  ${mine ? `<button type="button" class="vy-msg-act" data-act="del" data-mid="${esc(m.id)}" title="${esc(T('deleteMsg'))}" aria-label="${esc(T('deleteMsg'))}">${IC.trash}</button>` : ''}
                 </div>
               </div>
               ${renderReactionsHTML(m.id)}
-              ${showMeta ? `<div class="vy-msg-meta"><span>${esc(fmtTime(m.created_at))}</span>${tickHtml}</div>` : ''}
+              ${showMeta ? `<div class="vy-msg-meta">${m.is_edited ? `<span class="vy-edited-lbl">${esc(T('edited'))}</span>` : ''}<span>${esc(fmtTime(m.created_at))}</span>${tickHtml}</div>` : ''}
               ${readerHtml ? `<div class="vy-read-row">${readerHtml}</div>` : ''}
             </div>
           </div>
@@ -1766,7 +1856,7 @@
         curEl.textContent = fmtDuration(audio.currentTime);
         if (audio.duration) fill.style.width = ((audio.currentTime / audio.duration) * 100) + '%';
       };
-      audio.onended = () => { playBtn.textContent = '▶'; fill.style.width = '0%'; curEl.textContent = '0:00'; };
+      audio.onended = () => { playBtn.innerHTML = SVGI('play', 15); fill.style.width = '0%'; curEl.textContent = '0:00'; };
       return audio;
     };
 
@@ -1774,10 +1864,10 @@
       const a = ensureAudio();
       if (a.paused) {
         state.audioEls.forEach(x => { if (x !== a) { try { x.pause(); } catch { } } });
-        a.play().then(() => { playBtn.textContent = '⏸'; }).catch(() => { });
+        a.play().then(() => { playBtn.innerHTML = SVGI('pause', 15); }).catch(() => { });
       } else {
         a.pause();
-        playBtn.textContent = '▶';
+        playBtn.innerHTML = SVGI('play', 15);
       }
     };
     bar.onclick = e => {
@@ -1897,7 +1987,7 @@
       } else if (m.media_url && m.message_type !== 'text') {
         ctx.font = '600 22px system-ui, sans-serif';
         ctx.fillStyle = mine ? '#e9e2ff' : '#6d6686';
-        ctx.fillText('📎 ' + (m.file_name || m.message_type), bx + 28, ty + 8);
+        ctx.fillText(String(m.file_name || m.message_type), bx + 28, ty + 8);
       }
       y += it.bubbleH + 24;
     });
@@ -1909,17 +1999,84 @@
     return canvas;
   }
 
+  // Screenshot / export menu: capture only what is on screen, or the whole history.
+  let shotMenuEl = null;
+  function openShotMenu(anchorEl) {
+    closeShotMenu();
+    const menu = document.createElement('div');
+    menu.className = 'vy-shot-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = `
+      <button type="button" role="menuitem" data-shot="visible"><span class="vy-cm-ico">${IC.shot}</span><span>${esc(T('shotVisible'))}</span></button>
+      <button type="button" role="menuitem" data-shot="entire"><span class="vy-cm-ico">${IC.doc}</span><span>${esc(T('shotEntireLbl'))}</span></button>`;
+    document.body.appendChild(menu);
+    shotMenuEl = menu;
+    const r = anchorEl.getBoundingClientRect();
+    const mw = 250, mh = 96;
+    let left = Math.min(window.innerWidth - mw - 10, r.left - mw + r.width);
+    if (left < 10) left = 10;
+    const top = Math.min(window.innerHeight - mh - 10, r.bottom + 6);
+    menu.style.left = left + 'px';
+    menu.style.top = Math.max(10, top) + 'px';
+    menu.querySelectorAll('[data-shot]').forEach(b => {
+      b.onclick = () => { closeShotMenu(); openScreenshot(b.dataset.shot); };
+    });
+    setTimeout(() => document.addEventListener('click', onShotMenuOutside, { once: true }), 0);
+  }
+  function onShotMenuOutside(e) { if (shotMenuEl && !shotMenuEl.contains(e.target)) closeShotMenu(); }
+  function closeShotMenu() { if (shotMenuEl) { shotMenuEl.remove(); shotMenuEl = null; } }
+
+  // Messages actually visible in the conversation viewport right now (for the
+  // "capture visible screen" option). Uses rendered rows, not the OS screen.
+  function visibleMessages() {
+    const box = $('chatMessages');
+    if (!box) return [...(state.messages || [])];
+    const boxRect = box.getBoundingClientRect();
+    const rows = [...box.querySelectorAll('.vy-mrow[data-mid]')];
+    if (!rows.length) return [...(state.messages || [])];
+    const ids = rows.filter(r => {
+      const rr = r.getBoundingClientRect();
+      return rr.bottom > boxRect.top + 2 && rr.top < boxRect.bottom - 2;
+    }).map(r => r.dataset.mid);
+    if (!ids.length) return [...(state.messages || [])].slice(-12);
+    const set = new Set(ids);
+    return (state.messages || []).filter(m => set.has(m.id));
+  }
+
+  // Load the full conversation history (paginated) for the "entire" export.
+  // Bounded so very long threads cannot freeze the browser; each page yields to
+  // the event loop before the next fetch.
+  async function loadEntireHistory(maxPages = 40) {
+    let pages = 0;
+    while (state.hasMore && pages < maxPages) {
+      pages++;
+      await loadOlderMessages();
+      await new Promise(r => setTimeout(r, 0));
+    }
+    return [...(state.messages || [])];
+  }
+
   async function openScreenshot(mode) {
     if (!state.convId) { BR.toast(T('shotFailed')); return; }
-    let list = [...(state.messages || [])];
+    if (mode === 'full') mode = 'entire';
+    let list;
     if (mode === 'selected') {
       const sel = window.VYBORA_MSG_INTERACTIONS?.selectedIds?.() || [];
       if (!sel.length) { BR.toast(T('noSelectionForShot')); return; }
-      list = list.filter(m => sel.includes(m.id));
+      list = (state.messages || []).filter(m => sel.includes(m.id));
+    } else if (mode === 'visible') {
+      list = visibleMessages();
+    } else {
+      list = [...(state.messages || [])];
     }
     if (!list.length) { BR.toast(T('shotFailed')); return; }
+    if (mode === 'entire' && state.hasMore) {
+      BR.toast(T('loadingAll'));
+      try { list = await loadEntireHistory(); } catch { }
+    }
+    const titleTxt = mode === 'selected' ? T('shotSelected') : mode === 'visible' ? T('shotVisible') : T('shotEntireLbl');
     try {
-      BR.modal(`<div class="modal-head"><h3>📸 ${esc(T(mode === 'selected' ? 'shotSelected' : 'shotFull'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+      BR.modal(`<div class="modal-head"><h3>${esc(titleTxt)}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${SVGI('close', 18)}</button></div>
         <div style="display:grid;place-items:center;gap:12px">
           <div id="vyShotLoading" class="small muted">${esc(T('shotReady'))}…</div>
           <img id="vyShotPreview" alt="VYBORA screenshot" style="display:none;max-width:100%;max-height:56vh;border-radius:12px;border:1px solid var(--line)">
@@ -1965,7 +2122,7 @@
     lb.innerHTML = `
       <div class="vy-lightbox-bar">
         <a href="${esc(url)}" download target="_blank" rel="noopener">${esc(T('download'))}</a>
-        <button type="button" id="vyLbClose">✕</button>
+        <button type="button" id="vyLbClose" aria-label="close">${SVGI('close', 18)}</button>
       </div>
       <img src="${esc(url)}" alt="">
     `;
@@ -2047,8 +2204,21 @@
   async function deleteMessage(msgId) {
     if (!await BR.vyConfirm(T('deleteMsgConfirm'))) return;
     try {
-      await api(`/rest/v1/messages?id=eq.${encodeURIComponent(msgId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-      state.messages = state.messages.filter(m => m.id !== msgId);
+      // Prefer the server-authorised RPC (sender-only, sets is_deleted tombstone).
+      // Fall back to a raw DELETE for older databases.
+      try {
+        await api('/rest/v1/rpc/vybora_delete_message_everyone', {
+          method: 'POST', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ p_message_id: msgId })
+        });
+        const m = state.messages.find(x => x.id === msgId);
+        if (m) { m.is_deleted = true; m.is_deleted_everyone = true; m.content = ''; m.body = ''; m.media_url = null; }
+      } catch (e) {
+        const msg = String(e?.message || e);
+        if (!/404|not found|could not find/i.test(msg)) throw e;
+        await api(`/rest/v1/messages?id=eq.${encodeURIComponent(msgId)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        state.messages = state.messages.filter(m => m.id !== msgId);
+      }
       renderMessagesList(false);
     } catch (e) { BR.toast(e.message); }
   }
@@ -2063,7 +2233,7 @@
         <b>${esc(T('replyingTo', { name: displayNameFor(state.replyTo.sender_id) }))}</b>
         <span>${esc(msgPreviewText(state.replyTo))}</span>
       </div>
-      <button type="button" class="iconbtn" id="vyCancelReply" style="width:30px;height:30px">✕</button>
+      <button type="button" class="iconbtn" id="vyCancelReply" style="width:30px;height:30px" aria-label="${esc(T('cancel'))}">${SVGI('close', 16)}</button>
     `;
     $('vyCancelReply').onclick = () => { state.replyTo = null; renderReplyBanner(); };
   }
@@ -2120,15 +2290,29 @@
     stopLocalTyping();
     inp.value = '';
     inp.style.height = 'auto';
+    clearDraft(state.convId);
     try { await sendPayload({ message_type: 'text', body: txt }); }
     catch (e) { BR.toast(e.message); }
   }
 
+  function setUploadProgress(pct, fill, pctEl) {
+    fill = fill || $('vyUploadFill');
+    pctEl = pctEl || $('vyUploadPct');
+    const v = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    if (fill) fill.style.width = v + '%';
+    if (pctEl) pctEl.textContent = v + '%';
+  }
+
   async function sendAttachment(file) {
     if (!file || !state.convId) return;
-    BR.toast(T('uploading'));
+    if (state.uploading) { BR.toast(T('uploading')); return; }
+    state.uploading = true;
+    const bar = $('vyUploadBar'), fill = $('vyUploadFill'), pctEl = $('vyUploadPct'), nameEl = $('vyUploadName');
+    const showBar = () => { if (nameEl) nameEl.textContent = file.name || ''; if (bar) bar.classList.remove('hidden'); setUploadProgress(0); };
+    const hideBar = () => { if (bar) bar.classList.add('hidden'); if (fill) fill.style.width = '0%'; if (pctEl) pctEl.textContent = '0%'; };
+    showBar();
     try {
-      const url = await BR.uploadMedia(file, 'chat');
+      const url = await BR.uploadMedia(file, 'chat', pct => setUploadProgress(pct, fill, pctEl));
       if (file.type.startsWith('image/')) {
         await sendPayload({ message_type: 'image', body: '', media_url: url, mime_type: file.type });
       } else if (file.type.startsWith('video/')) {
@@ -2149,6 +2333,9 @@
       BR.toast(T('sent'));
     } catch (e) {
       BR.toast(e.message || T('uploadFailed'));
+    } finally {
+      state.uploading = false;
+      hideBar();
     }
   }
 
@@ -2350,7 +2537,7 @@
 
   async function openNewChatModal() {
     if (!me()) return;
-    BR.modal(`<div class="modal-head"><h3>💬 ${esc(T('pickFriend'))}</h3><button class="iconbtn" onclick="closeModal()">×</button></div>
+    BR.modal(`<div class="modal-head"><h3 style="display:inline-flex;align-items:center;gap:8px">${SVGI('user', 18)}${esc(T('pickFriend'))}</h3><button class="iconbtn" onclick="closeModal()" aria-label="close">${SVGI('close', 18)}</button></div>
       <div class="field"><input id="vyNewChatSearch" placeholder="${esc(T('searchPeople'))}"></div>
       <div id="vyNewChatPeople" style="max-height:55vh;overflow:auto"><div class="empty">${esc(BR.tr('loading'))}</div></div>`);
     try {
@@ -2625,6 +2812,7 @@
       getDisplayEmoji,
       saveConvPrefsLocal,
       getConvPrefs,
+      applyAppearance,
       onWire(fn) { if (typeof fn === 'function') wireHooks.push(fn); }
     }
   };

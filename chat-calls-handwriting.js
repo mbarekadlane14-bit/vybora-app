@@ -36,6 +36,7 @@
       needChat: 'Open a conversation first',
       caller: 'Calling…', incoming: 'Incoming call', accept: 'Accept', decline: 'Decline',
       end: 'End call', mute: 'Mute', unmute: 'Unmute', camOff: 'Stop camera', camOn: 'Start camera',
+      speaker: 'Speaker', minimize: 'Minimize call', speakerOn: 'Speaker on', speakerOff: 'Speaker off',
       callUnavailable: 'Calls need the Supabase signaling table (vy_call_signals). Setup required.',
       callFailed: 'Call failed', connected: 'Connected', ringing: 'Ringing…', callEnded: 'Call ended',
       you: 'You', cancel: 'Cancel',
@@ -64,6 +65,7 @@
       needChat: 'افتح محادثة أولاً',
       caller: 'جارٍ الاتصال…', incoming: 'مكالمة واردة', accept: 'قبول', decline: 'رفض',
       end: 'إنهاء المكالمة', mute: 'كتم', unmute: 'إلغاء الكتم', camOff: 'إيقاف الكاميرا', camOn: 'تشغيل الكاميرا',
+      speaker: 'مكبر الصوت', minimize: 'تصغير المكالمة', speakerOn: 'مكبر الصوت قيد التشغيل', speakerOff: 'مكبر الصوت متوقف',
       callUnavailable: 'تتطلب المكالمات جدول الإشارات في Supabase (vy_call_signals).',
       callFailed: 'فشلت المكالمة', connected: 'متصل', ringing: 'يرن…', callEnded: 'انتهت المكالمة',
       you: 'أنت', cancel: 'إلغاء',
@@ -92,6 +94,7 @@
       needChat: 'Ouvrez d’abord une conversation',
       caller: 'Appel en cours…', incoming: 'Appel entrant', accept: 'Accepter', decline: 'Refuser',
       end: 'Terminer', mute: 'Muet', unmute: 'Activer le micro', camOff: 'Couper la caméra', camOn: 'Activer la caméra',
+      speaker: 'Haut-parleur', minimize: 'Réduire l’appel', speakerOn: 'Haut-parleur activé', speakerOff: 'Haut-parleur désactivé',
       callUnavailable: 'Les appels nécessitent la table de signalisation Supabase (vy_call_signals).',
       callFailed: 'Échec de l’appel', connected: 'Connecté', ringing: 'Sonnerie…', callEnded: 'Appel terminé',
       you: 'Vous', cancel: 'Annuler',
@@ -120,6 +123,7 @@
       needChat: 'Önce bir sohbet açın',
       caller: 'Aranıyor…', incoming: 'Gelen arama', accept: 'Kabul et', decline: 'Reddet',
       end: 'Aramayı bitir', mute: 'Sessiz', unmute: 'Sesi aç', camOff: 'Kamerayı kapat', camOn: 'Kamerayı aç',
+      speaker: 'Hoparlör', minimize: 'Aramayı küçült', speakerOn: 'Hoparlör açık', speakerOff: 'Hoparlör kapalı',
       callUnavailable: 'Aramalar Supabase sinyal tablosu gerektirir (vy_call_signals).',
       callFailed: 'Arama başarısız', connected: 'Bağlandı', ringing: 'Çalıyor…', callEnded: 'Arama sona erdi',
       you: 'Sen', cancel: 'İptal',
@@ -371,6 +375,19 @@
     #vyCallOverlay .vy-co-btn.danger{background:#e0395d;color:#fff;width:68px;height:68px;font-size:24px;border-color:#e0395d}
     #vyCallOverlay .vy-co-caption{font-size:11px;opacity:.75;text-align:center;width:100%}
     #vyCallOverlay .hidden{display:none!important}
+    #vyCallOverlay .vy-co-btn svg{pointer-events:none}
+    #vyCallOverlay .vy-co-btn.muted,#vyCallOverlay .vy-co-btn.off{background:rgba(224,57,93,.30);border-color:rgba(224,57,93,.6);color:#fff}
+    #vyCallOverlay .vy-co-min{position:absolute;top:max(14px,env(safe-area-inset-top));inset-inline-end:14px;width:42px;height:42px;border-radius:50%;
+      border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center;cursor:pointer;
+      z-index:6;backdrop-filter:blur(8px);pointer-events:auto;transition:transform .15s ease,background .15s ease}
+    #vyCallOverlay .vy-co-min:hover{transform:scale(1.06);background:rgba(255,255,255,.22)}
+    #vyCallMini{position:fixed;z-index:2147483646;top:max(12px,env(safe-area-inset-top));inset-inline-end:12px;display:none;align-items:center;gap:10px;
+      padding:8px 16px 8px 10px;border:1px solid rgba(255,255,255,.18);border-radius:999px;cursor:pointer;
+      background:linear-gradient(135deg,#2a2350,#17142c);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
+    #vyCallMini .vy-mini-ic{width:34px;height:34px;border-radius:50%;background:#25d366;color:#062b14;display:grid;place-items:center;flex:0 0 auto}
+    #vyCallMini .vy-mini-txt{display:grid;line-height:1.15;text-align:start}
+    #vyCallMini .vy-mini-name{font-size:13px;font-weight:800;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #vyCallMini .vy-mini-time{font-size:11px;opacity:.85;font-variant-numeric:tabular-nums}
     body.vy-call-active{overflow:hidden}
     /* In-chat call history cards */
     #vyCallHistoryStrip{flex:0 0 auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
@@ -704,6 +721,13 @@
 
   const callLabel = kind => T(kind === 'video' ? 'videoCall' : 'voiceCall');
 
+  // Guarded icon helper: the SVG icon set (window.VYBORA_ICONS) is an additive
+  // module, so degrade gracefully to an empty string if it is not loaded yet.
+  const callIco = (name, size) => {
+    const I = window.VYBORA_ICONS;
+    return (I && typeof I.ico === 'function') ? I.ico(name, size || 22) : '';
+  };
+
   /* ---- full-screen overlay mounted directly on <body> ---- */
   function getCallOverlay() {
     if (!$('vyCallOverlayStyles')) {
@@ -741,15 +765,68 @@
     const ov = $('vyCallOverlay');
     if (ov) { ov.innerHTML = ''; ov.style.display = 'none'; }
     document.body.classList.remove('vy-call-active');
+    hideCallMini();
   }
   const callOnOverlay = () => !!($('vyCallOverlay') && $('vyCallOverlay').style.display === 'flex');
 
-  /* ---- Web Audio ring tones (respect Master Sound settings) ---- */
+  /* ---- Minimize: hide the full overlay, show a floating "call in progress"
+     pill. The call keeps running; tapping the pill restores the overlay. ---- */
+  function syncCallMini() {
+    const pill = $('vyCallMini');
+    if (!pill) return;
+    const nameEl = $('vyCallPeerName');
+    const timerEl = $('vyCallTimer');
+    const n = pill.querySelector('.vy-mini-name');
+    if (n) n.textContent = (nameEl && nameEl.textContent) || T('caller');
+    const t = pill.querySelector('.vy-mini-time');
+    if (t && timerEl) t.textContent = timerEl.textContent || '00:00';
+  }
+  function showCallMini() {
+    const ov = $('vyCallOverlay');
+    if (ov) ov.style.display = 'none';
+    document.body.classList.remove('vy-call-active');
+    let pill = $('vyCallMini');
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = 'vyCallMini';
+      pill.type = 'button';
+      pill.setAttribute('aria-label', T('minimize'));
+      pill.innerHTML = '<span class="vy-mini-ic">' + callIco('phone', 18) + '</span>' +
+        '<span class="vy-mini-txt"><b class="vy-mini-name"></b><span class="vy-mini-time">00:00</span></span>';
+      pill.onclick = restoreCallOverlay;
+      document.body.appendChild(pill);
+    }
+    syncCallMini();
+    pill.style.display = 'flex';
+  }
+  function restoreCallOverlay() {
+    const ov = $('vyCallOverlay');
+    if (ov) { ov.style.display = 'flex'; document.body.classList.add('vy-call-active'); }
+    hideCallMini();
+  }
+  function hideCallMini() {
+    const pill = $('vyCallMini');
+    if (pill) pill.remove();
+  }
+
+  /* ---- Web Audio ring tones (respect Master Sound + Messaging Settings) ---- */
+  let activeRingKey = null;
   function startCallTone(which) {
-    try { window.VYBORA_SOUNDS?.startLoop?.(which === 'ringback' ? 'ringback' : 'crystal_ringtone'); } catch { }
+    try {
+      if (which === 'ringback') { activeRingKey = 'ringback'; window.VYBORA_SOUNDS?.startLoop?.('ringback'); return; }
+      const MS = window.VYBORA_MSG_SETTINGS;
+      if (MS && MS.get && MS.get('dnd')) { activeRingKey = null; return; }        // Do Not Disturb
+      const name = (MS && MS.get && MS.get('callRingtone')) || 'crystal_ringtone';
+      if (name === 'none') { activeRingKey = null; return; }
+      activeRingKey = name;
+      window.VYBORA_SOUNDS?.startLoop?.(name);
+    } catch { }
   }
   function stopCallTone(which) {
-    try { window.VYBORA_SOUNDS?.stopLoop?.(which === 'ringback' ? 'ringback' : 'crystal_ringtone'); } catch { }
+    try {
+      if (which === 'ringback') { window.VYBORA_SOUNDS?.stopLoop?.('ringback'); return; }
+      if (activeRingKey) { window.VYBORA_SOUNDS?.stopLoop?.(activeRingKey); activeRingKey = null; }
+    } catch { }
   }
   function stopCallTones() { stopCallTone('ringtone'); stopCallTone('ringback'); }
 
@@ -764,6 +841,7 @@
         <audio id="vyCallRemoteAudio" autoplay playsinline></audio>
         <video class="vy-co-local ${video ? '' : 'hidden'}" id="vyCallLocal" autoplay playsinline muted></video>
       </div>
+      <button class="vy-co-min" id="vyCallMinBtn" type="button" aria-label="${esc(T('minimize'))}" title="${esc(T('minimize'))}">${callIco('minimize', 22)}</button>
       <div class="vy-co-top">
         <div class="vy-co-name" id="vyCallPeerName">${esc(label)}</div>
         <div class="vy-co-label">${esc(label)}</div>
@@ -772,12 +850,14 @@
       </div>
       <div class="vy-co-controls">
         ${incoming
-          ? `<button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">✕</button>
-             <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">✓</button>`
-          : `<button class="vy-co-btn active" id="vyCallMute" type="button" title="${esc(T('mute'))}">🎙</button>
-             ${video ? '<button class="vy-co-btn" id="vyCallCamToggle" type="button" title="' + esc(T('camOff')) + '">📷</button>' : ''}
-             ${video ? '<button class="vy-co-btn" id="vyCallCam" type="button" title="Flip camera">🔄</button>' : ''}
-             <button class="vy-co-btn" id="vyCallEnd" type="button" title="${esc(T('end'))}">✕</button>`}
+          ? `<button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">${callIco('close', 24)}</button>
+             <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">${callIco('phone', 24)}</button>`
+          : `<button class="vy-co-btn active" id="vyCallMute" type="button" title="${esc(T('mute'))}" aria-label="${esc(T('mute'))}">${callIco('mic', 22)}</button>
+             ${video
+              ? `<button class="vy-co-btn" id="vyCallCamToggle" type="button" title="${esc(T('camOff'))}" aria-label="${esc(T('camOff'))}">${callIco('video', 22)}</button>
+                 <button class="vy-co-btn" id="vyCallCam" type="button" title="Flip camera" aria-label="Flip camera">${callIco('switch-cam', 22)}</button>`
+              : `<button class="vy-co-btn" id="vyCallSpeaker" type="button" title="${esc(T('speaker'))}" aria-label="${esc(T('speaker'))}">${callIco('speaker-off', 22)}</button>`}
+             <button class="vy-co-btn danger" id="vyCallEnd" type="button" title="${esc(T('end'))}" aria-label="${esc(T('end'))}">${callIco('phone-off', 24)}</button>`}
       </div>
       <div class="vy-co-caption">${esc(incoming ? T('accept') + ' / ' + T('decline') : T('end'))}</div>`;
   }
@@ -797,8 +877,8 @@
         <div class="vy-co-timer" id="vyCallTimer">00:00</div>
       </div>
       <div class="vy-co-controls">
-        <button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">✕</button>
-        <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">✓</button>
+        <button class="vy-co-btn danger" id="vyDecline" type="button" aria-label="${esc(T('decline'))}">${callIco('close', 24)}</button>
+        <button class="vy-co-btn accept" id="vyAccept" type="button" aria-label="${esc(T('accept'))}">${callIco('phone', 24)}</button>
       </div>
       <div class="vy-co-caption">${esc(T('accept'))} · ${esc(T('decline'))}</div>`;
   }
@@ -958,27 +1038,40 @@
   }
 
   function wireCallUi(pc, stream, kind, sigId, peer) {
-    let muted = false, camOff = false, facing = 'user';
+    let muted = false, camOff = false, facing = 'user', speakerOn = false;
     const local = $('vyCallLocal');
     if (local && kind === 'video') local.srcObject = stream;
     const nameEl = $('vyCallPeerName'); if (nameEl && peer && peer.name) nameEl.textContent = peer.name;
     const muteBtn = $('vyCallMute');
     if (muteBtn) {
-      muteBtn.textContent = '🎙';
+      const renderMute = () => {
+        muteBtn.innerHTML = callIco(muted ? 'mic-off' : 'mic', 22);
+        muteBtn.classList.toggle('active', !muted);
+        muteBtn.classList.toggle('muted', muted);
+        muteBtn.title = muted ? T('unmute') : T('mute');
+        muteBtn.setAttribute('aria-label', muteBtn.title);
+      };
+      renderMute();
       muteBtn.onclick = () => {
         muted = !muted;
         stream.getAudioTracks().forEach(t => t.enabled = !muted);
-        muteBtn.classList.toggle('active', !muted);
-        muteBtn.title = muted ? T('unmute') : T('mute');
+        renderMute();
       };
     }
     const camToggleBtn = $('vyCallCamToggle');
     if (camToggleBtn && kind === 'video') {
+      const renderCam = () => {
+        camToggleBtn.innerHTML = callIco(camOff ? 'video-off' : 'video', 22);
+        camToggleBtn.classList.toggle('off', camOff);
+        camToggleBtn.title = camOff ? T('camOn') : T('camOff');
+        camToggleBtn.setAttribute('aria-label', camToggleBtn.title);
+      };
+      renderCam();
       camToggleBtn.onclick = () => {
         const vt = stream.getVideoTracks(); if (!vt.length) return;
         camOff = !camOff;
         vt.forEach(t => t.enabled = !camOff);
-        camToggleBtn.textContent = camOff ? T('camOn') : T('camOff');
+        renderCam();
       };
     }
     const camBtn = $('vyCallCam');
@@ -997,6 +1090,43 @@
           if (local) local.srcObject = stream;
         } catch (e) { BR.toast(callErrMessage(e)); }
       };
+    }
+    const spkBtn = $('vyCallSpeaker');
+    if (spkBtn) {
+      const renderSpk = () => {
+        spkBtn.innerHTML = callIco(speakerOn ? 'speaker' : 'speaker-off', 22);
+        spkBtn.classList.toggle('active', speakerOn);
+        spkBtn.title = speakerOn ? T('speakerOn') : T('speaker');
+        spkBtn.setAttribute('aria-label', speakerOn ? T('speakerOff') : T('speaker'));
+      };
+      renderSpk();
+      // Best-effort routing: toggle local state and, when the browser exposes
+      // setSinkId + a labelled loudspeaker output device, apply it. Otherwise
+      // this is a visual/state toggle only (never a fake route).
+      spkBtn.onclick = async () => {
+        speakerOn = !speakerOn;
+        renderSpk();
+        try {
+          const remote = $('vyCallRemoteAudio') || $('vyCallRemote');
+          const canSink = remote && typeof remote.setSinkId === 'function' &&
+            typeof HTMLMediaElement !== 'undefined' && HTMLMediaElement.prototype &&
+            typeof HTMLMediaElement.prototype.setSinkId === 'function';
+          if (canSink) {
+            let target = '';
+            if (speakerOn && navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === 'function') {
+              const devs = await navigator.mediaDevices.enumerateDevices();
+              const spk = devs.find(d => d.kind === 'audiooutput' && /speaker|loudspeaker|horn/i.test(d.label || ''));
+              if (spk) target = spk.deviceId;
+            }
+            await remote.setSinkId(target);
+          }
+        } catch { /* unsupported -> state toggle only */ }
+      };
+    }
+    const minBtn = $('vyCallMinBtn');
+    if (minBtn) {
+      minBtn.innerHTML = callIco('minimize', 22);
+      minBtn.onclick = () => showCallMini();
     }
     const fullBtn = $('vyCallFull');
     if (fullBtn) {
@@ -1028,6 +1158,7 @@
         const mm = String(Math.floor(s / 60)).padStart(2, '0');
         const ss = String(s % 60).padStart(2, '0');
         if (timerEl) timerEl.textContent = mm + ':' + ss;
+        syncCallMini();
       }, 1000);
     }
     function stopTimer() { if (timerIv) { clearInterval(timerIv); timerIv = null; } }

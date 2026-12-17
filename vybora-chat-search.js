@@ -47,6 +47,11 @@
       .vy-csearch-item{display:flex;flex-direction:column;gap:2px;padding:7px 10px;border-radius:10px;background:var(--surface2);border:1px solid transparent;text-align:start;cursor:pointer;color:var(--text)}
       .vy-csearch-item:hover,.vy-csearch-item.active{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
       .vy-csearch-item mark{background:rgba(250,204,21,.45);color:inherit;border-radius:3px;padding:0 2px}
+      .vy-conv-menu .vy-cm-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;flex:0 0 auto}
+      .vy-conv-menu button.danger .vy-cm-ico{color:#ef4444}
+      .vy-mi-jump{animation:vyJumpFlash 1.6s ease}
+      @keyframes vyJumpFlash{0%{background:rgba(var(--accent-rgb),.30)}100%{background:transparent}}
+      .vy-csearch-item mark,.vy-msg-highlight mark{background:rgba(250,204,21,.5)}
     `;
     document.head.appendChild(st);
   }
@@ -91,32 +96,90 @@
     await window.VYBORA_CHAT_UI?.refresh?.();
   }
 
-  function openConvMenu(cid, anchorEl) {
+  const readPrefs = cid => { try { return JSON.parse(localStorage.getItem('vybora_conv_prefs_' + cid) || '{}') || {}; } catch { return {}; } };
+  const cmIco = n => (window.VYBORA_ICONS && window.VYBORA_ICONS.ico ? window.VYBORA_ICONS.ico(n, 17) : '');
+
+  async function isUserBlocked(otherId) {
+    if (!otherId) return false;
+    try {
+      const rows = await EXT.api(`/rest/v1/blocked_users?blocker_id=eq.${encodeURIComponent(EXT.me().id)}&blocked_id=eq.${encodeURIComponent(otherId)}&select=id&limit=1`);
+      return Array.isArray(rows) && rows.length > 0;
+    } catch { return false; }
+  }
+
+  function openDeleteConvDialog(cid) {
+    closeConvMenu();
+    BR.modal(`<div class="modal-head"><h3>${cmIco('trash')} ${esc(L3('Delete conversation', 'حذف المحادثة', 'Supprimer la discussion'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${cmIco('close')}</button></div>
+      <p class="muted small" style="margin:4px 0 12px">${esc(L3('Delete this conversation?', 'هل تريد حذف هذه المحادثة؟', 'Supprimer cette discussion ?'))}</p>
+      <div class="post-menu" style="display:grid;gap:8px">
+        <button class="btn secondary" id="vyConvDelMe">${cmIco('trash')} ${esc(L3('Delete for me', 'حذف لدي فقط', 'Supprimer pour moi'))}</button>
+        <button class="btn danger" id="vyConvDelAll">${cmIco('trash')} ${esc(L3('Delete for everyone', 'حذف لدى الجميع', 'Supprimer pour tout le monde'))}</button>
+      </div>
+      <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(L3('Cancel', 'إلغاء', 'Annuler'))}</button></div>`);
+    $('vyConvDelMe').onclick = async () => {
+      BR.closeModal?.();
+      try {
+        await EXT.api('/rest/v1/rpc/vybora_delete_conversation_for_me', { method: 'POST', body: JSON.stringify({ p_conversation_id: cid }) });
+      } catch {
+        EXT.saveConvPrefsLocal?.(cid, { hidden: true });
+        try { await EXT.resilientWrite?.('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(EXT.me().id)}`, { is_hidden: true }, 'return=minimal'); } catch { }
+      }
+      try { localStorage.removeItem('vybora_conv_prefs_' + cid); localStorage.removeItem('vybora_chat_theme_' + cid); } catch { }
+      if (EXT.state.convId === cid) window.VYBORA_CHAT_UI?.closeActiveChat?.();
+      window.VYBORA_CHAT_UI?.refresh?.();
+      BR.toast?.(L3('Conversation deleted for you', 'تم حذف المحادثة لديك', 'Discussion supprimée pour vous'));
+    };
+    $('vyConvDelAll').onclick = async () => {
+      BR.closeModal?.();
+      const ok = BR?.vyConfirm ? await BR.vyConfirm(L3('This permanently deletes the conversation and all its messages for every participant. Continue?', 'سيؤدي هذا إلى حذف المحادثة وكل رسائلها نهائيًا لدى جميع المشاركين. متابعة؟', 'Cela supprimera définitivement la discussion et tous ses messages pour tout le monde. Continuer ?')) : window.confirm(L3('Delete for everyone?', 'حذف لدى الجميع؟', 'Supprimer pour tout le monde ?'));
+      if (!ok) return;
+      try {
+        await EXT.api('/rest/v1/rpc/vybora_delete_conversation_everyone', { method: 'POST', body: JSON.stringify({ p_conversation_id: cid }) });
+      } catch (e) {
+        BR.toast?.(L3('You are not allowed to delete this conversation for everyone', 'غير مسموح لك بحذف هذه المحادثة لدى الجميع', 'Action non autorisée'));
+        return;
+      }
+      try { localStorage.removeItem('vybora_conv_prefs_' + cid); localStorage.removeItem('vybora_chat_theme_' + cid); } catch { }
+      if (EXT.state.convId === cid) window.VYBORA_CHAT_UI?.closeActiveChat?.();
+      window.VYBORA_CHAT_UI?.refresh?.();
+      BR.toast?.(L3('Conversation deleted', 'تم حذف المحادثة', 'Discussion supprimée'));
+    };
+  }
+
+  async function openConvMenu(cid, anchorEl) {
     closeConvMenu();
     const item = EXT.state.chats.find(x => x.conv.id === cid);
     if (!item) return;
+    const prefs = readPrefs(cid);
+    const notifOff = !!prefs.notifOff;
+    const blocked = (!item.group && item.otherProf?.id) ? await isUserBlocked(item.otherProf.id) : false;
+
     const menu = document.createElement('div');
     menu.className = 'vy-conv-menu';
+    menu.setAttribute('role', 'menu');
     const acts = [
-      ['open', '💬', L3('Open conversation', 'فتح المحادثة', 'Ouvrir')],
-      ['pin', '📌', item.pinned ? L3('Unpin', 'إلغاء التثبيت', 'Désépingler') : L3('Pin conversation', 'تثبيت المحادثة', 'Épingler')],
-      ['mute', '🔕', item.muted ? L3('Unmute', 'إلغاء الكتم', 'Réactiver le son') : L3('Mute notifications', 'كتم الإشعارات', 'Mettre en sourdine')],
-      ['unread', '🔵', item.unread ? L3('Mark as read', 'تحديد كمقروءة', 'Marquer comme lu') : L3('Mark as unread', 'تحديد كغير مقروءة', 'Marquer comme non lu')],
-      ['archive', '📦', item.archived ? L3('Unarchive', 'إلغاء الأرشفة', 'Désarchiver') : L3('Archive conversation', 'أرشفة المحادثة', 'Archiver')]
+      ['open', cmIco('chevron-left'), L3('Open conversation', 'فتح المحادثة', 'Ouvrir la discussion')],
+      [item.pinned ? 'unpin' : 'pin', item.pinned ? cmIco('pin-off') : cmIco('pin'), item.pinned ? L3('Unpin', 'إلغاء التثبيت', 'Désépingler') : L3('Pin conversation', 'تثبيت المحادثة', 'Épingler la discussion')],
+      [item.unread ? 'read' : 'unread', item.unread ? cmIco('mark-read') : cmIco('mark-unread'), item.unread ? L3('Mark as read', 'تحديد كمقروءة', 'Marquer comme lu') : L3('Mark as unread', 'تحديد كغير مقروءة', 'Marquer comme non lu')],
+      [item.muted ? 'unmute' : 'mute', item.muted ? cmIco('bell') : cmIco('bell-off'), item.muted ? L3('Unmute notifications', 'إلغاء كتم الإشعارات', 'Réactiver les notifications') : L3('Mute notifications', 'كتم الإشعارات', 'Mettre en sourdine')],
+      [notifOff ? 'notif_on' : 'notif_off', notifOff ? cmIco('bell') : cmIco('bell-off'), notifOff ? L3('Enable notifications', 'تشغيل الإشعارات', 'Activer les notifications') : L3('Disable notifications', 'إيقاف الإشعارات', 'Désactiver les notifications')],
+      [item.archived ? 'unarchive' : 'archive', cmIco('archive'), item.archived ? L3('Unarchive', 'إلغاء الأرشفة', 'Désarchiver') : L3('Archive conversation', 'أرشفة المحادثة', 'Archiver la discussion')],
+      ['search', cmIco('search'), L3('Search in conversation', 'بحث في المحادثة', 'Rechercher dans la discussion')]
     ];
     if (!item.group && item.otherProf?.id) {
-      acts.push(['profile', '👤', L3('View profile', 'عرض الملف الشخصي', 'Voir le profil')]);
+      acts.push(['profile', cmIco('user'), L3('View profile', 'عرض الملف الشخصي', 'Voir le profil')]);
+      acts.push([blocked ? 'unblock' : 'block', cmIco('block'), blocked ? L3('Unblock user', 'إلغاء حظر المستخدم', 'Débloquer') : L3('Block user', 'حظر المستخدم', 'Bloquer')]);
     }
-    acts.push(['delete_me', '🗑️', L3('Delete for me', 'حذف المحادثة عندي فقط', 'Supprimer pour moi'), true]);
+    acts.push(['delete', cmIco('trash'), L3('Delete conversation', 'حذف المحادثة', 'Supprimer la discussion'), true]);
 
     menu.innerHTML = acts.map(([k, ico, lbl, danger]) =>
-      `<button type="button" class="${danger ? 'danger' : ''}" data-cact="${k}"><span>${ico}</span><span>${esc(lbl)}</span></button>`
+      `<button type="button" role="menuitem" class="${danger ? 'danger' : ''}" data-cact="${k}"><span class="vy-cm-ico">${ico}</span><span>${esc(lbl)}</span></button>`
     ).join('');
     document.body.appendChild(menu);
     activeMenu = menu;
 
     const r = anchorEl.getBoundingClientRect();
-    const mw = 215, mh = acts.length * 38 + 12;
+    const mw = 240, mh = acts.length * 38 + 12;
     const left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left - mw + r.width));
     const top = Math.min(window.innerHeight - mh - 8, Math.max(8, r.bottom + 4));
     menu.style.left = left + 'px';
@@ -127,26 +190,43 @@
         const act = btn.dataset.cact;
         closeConvMenu();
         if (act === 'open') {
-          EXT.state.chats.find(x => x.conv.id === cid);
           window.VYBORA_CHAT_UI?.openChat?.(cid, item.title);
-        } else if (act === 'pin') {
+        } else if (act === 'pin' || act === 'unpin') {
           await updateMemberFlag(cid, { pinned: !item.pinned }, { is_pinned: !item.pinned });
-        } else if (act === 'mute') {
+        } else if (act === 'mute' || act === 'unmute') {
           const next = item.muted ? null : new Date(Date.now() + 365 * 86400000).toISOString();
           await updateMemberFlag(cid, { mutedUntil: next }, { muted_until: next });
-        } else if (act === 'unread') {
-          const next = !item.unread;
-          EXT.saveConvPrefsLocal?.(cid, { markedUnread: next, lastReadAt: next ? '' : new Date().toISOString() });
+        } else if (act === 'notif_off' || act === 'notif_on') {
+          EXT.saveConvPrefsLocal?.(cid, { notifOff: act === 'notif_off' });
           window.VYBORA_CHAT_UI?.refresh?.();
-        } else if (act === 'archive') {
+        } else if (act === 'read') {
+          EXT.saveConvPrefsLocal?.(cid, { markedUnread: false, lastReadAt: new Date().toISOString() });
+          try { await EXT.resilientWrite?.('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(cid)}&user_id=eq.${encodeURIComponent(EXT.me().id)}`, { marked_unread: false }, 'return=minimal'); } catch { }
+          window.VYBORA_CHAT_UI?.refresh?.();
+        } else if (act === 'unread') {
+          EXT.saveConvPrefsLocal?.(cid, { markedUnread: true, lastReadAt: '' });
+          try { await EXT.api('/rest/v1/rpc/vybora_mark_conversation_unread', { method: 'POST', body: JSON.stringify({ p_conversation_id: cid }) }); } catch { }
+          window.VYBORA_CHAT_UI?.refresh?.();
+        } else if (act === 'archive' || act === 'unarchive') {
           await updateMemberFlag(cid, { archived: !item.archived }, { is_archived: !item.archived });
+        } else if (act === 'search') {
+          window.VYBORA_CHAT_UI?.openChat?.(cid, item.title);
+          setTimeout(() => { window.VYBORA_CHAT_SEARCH?.toggleSearchPanel?.(); }, 350);
         } else if (act === 'profile' && item.otherProf?.id) {
           document.querySelector(`[data-profile-id="${item.otherProf.id}"]`)?.click() || BR?.navigate?.('profile');
-        } else if (act === 'delete_me') {
-          const ok = BR?.vyConfirm ? await BR.vyConfirm(L3('Hide this conversation for you only? Other participants keep their messages.', 'هل تريد حذف هذه المحادثة من حسابك فقط؟ تبقى الرسائل لدى الطرف الآخر.', 'Masquer cette discussion pour vous uniquement ?')) : true;
-          if (!ok) return;
-          await updateMemberFlag(cid, { hidden: true }, { is_hidden: true });
-          if (EXT.state.convId === cid) window.VYBORA_CHAT_UI?.closeActiveChat?.();
+        } else if (act === 'block' || act === 'unblock') {
+          try {
+            const uid = EXT.me().id, oid = item.otherProf.id;
+            if (act === 'block') {
+              await EXT.api('/rest/v1/blocked_users', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ blocker_id: uid, blocked_id: oid, block_type: 'user' }) });
+              BR.toast?.(L3('User blocked', 'تم حظر المستخدم', 'Utilisateur bloqué'));
+            } else {
+              await EXT.api(`/rest/v1/blocked_users?blocker_id=eq.${encodeURIComponent(uid)}&blocked_id=eq.${encodeURIComponent(oid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+              BR.toast?.(L3('User unblocked', 'تم إلغاء الحظر', 'Utilisateur débloqué'));
+            }
+          } catch (e) { BR.toast?.(e.message || 'Error'); }
+        } else if (act === 'delete') {
+          openDeleteConvDialog(cid);
         }
       };
     });
@@ -156,6 +236,22 @@
     ensureConvTabs();
     box.querySelectorAll('[data-cid-menu]').forEach(btn => {
       btn.onclick = e => { e.stopPropagation(); openConvMenu(btn.dataset.cidMenu, btn); };
+    });
+    // Right-click (desktop) and long-press (mobile) on the whole row open the same menu.
+    box.querySelectorAll('.vy-chat-item').forEach(row => {
+      const cid = row.dataset.cid;
+      if (!cid || row._vyCtxBound) return;
+      row._vyCtxBound = true;
+      const anchor = () => row.querySelector('[data-cid-menu]') || row;
+      row.addEventListener('contextmenu', e => { e.preventDefault(); openConvMenu(cid, anchor()); });
+      let lpTimer = null;
+      const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+      row.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') return;
+        cancelLp();
+        lpTimer = setTimeout(() => { lpTimer = null; openConvMenu(cid, anchor()); }, 480);
+      });
+      ['pointerup', 'pointerleave', 'pointermove', 'pointercancel'].forEach(ev => row.addEventListener(ev, cancelLp, { passive: true }));
     });
   }
 
@@ -185,9 +281,9 @@
         <div class="vy-csearch-bar">
           <input id="vyCSearchInput" type="search" placeholder="${esc(L3('Search messages (Arabic / English)…', 'ابحث في رسائل المحادثة…', 'Rechercher des messages…'))}">
           <span id="vyCSearchCount" class="small muted" style="min-width:44px;text-align:center">0 / 0</span>
-          <button type="button" class="iconbtn" id="vyCSearchPrev" title="Previous">‹</button>
-          <button type="button" class="iconbtn" id="vyCSearchNext" title="Next">›</button>
-          <button type="button" class="iconbtn" id="vyCSearchClose" title="Close">✕</button>
+          <button type="button" class="iconbtn" id="vyCSearchPrev" title="Previous" aria-label="Previous">${cmIco('chevron-up')}</button>
+          <button type="button" class="iconbtn" id="vyCSearchNext" title="Next" aria-label="Next">${cmIco('chevron-down')}</button>
+          <button type="button" class="iconbtn" id="vyCSearchClose" title="Close" aria-label="Close">${cmIco('close')}</button>
         </div>
         <div class="vy-csearch-chips">
           ${[
@@ -328,12 +424,13 @@
 
   async function jumpToMatch(msg) {
     if (!msg) return;
-    let row = document.querySelector(`.vy-msg-row[data-mid="${msg.id}"]`);
+    const sel = `.vy-mrow[data-mid="${CSS.escape(String(msg.id))}"]`;
+    let row = document.querySelector(sel);
     let tries = 0;
-    while (!row && EXT?.state?.hasMore && tries < 4) {
+    while (!row && EXT?.state?.hasMore && tries < 6) {
       tries++;
       await EXT.loadOlderMessages?.();
-      row = document.querySelector(`.vy-msg-row[data-mid="${msg.id}"]`);
+      row = document.querySelector(sel);
     }
     if (!row) {
       BR?.toast?.(L3('Message loaded in search results.', 'الرسالة ظاهرة في نتائج البحث.', 'Message affiché dans les résultats.'));
