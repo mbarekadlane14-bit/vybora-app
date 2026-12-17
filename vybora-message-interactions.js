@@ -297,6 +297,16 @@
         ${menuItem('more', ICO('more'), S('moreOptions'))}`;
     }
 
+    // §10 extras (Save, Remind me, Translate, Private note) — additive extension.
+    try {
+      const ex = window.VYBORA_MSG_EXTRAS;
+      const items = ex && ex.menuItems ? (ex.menuItems(mid) || []) : [];
+      if (items.length) {
+        menu.insertAdjacentHTML('beforeend', '<div class="vy-mi-sep"></div>' +
+          items.map(it => menuItem(it.act, it.icon, it.label, it.opts || {})).join(''));
+      }
+    } catch { }
+
     document.body.append(menu);
     // Measure before final placement, then clamp inside the viewport.
     menu.style.left = Math.max(8, pt.x) + 'px';
@@ -337,6 +347,8 @@
       case 'more': return openMenu(mid, pt, 'more');
       case 'back': return openMenu(mid, pt, 'main');
       case 'info': return messageInfo(m);
+      default:
+        try { if (window.VYBORA_MSG_EXTRAS && window.VYBORA_MSG_EXTRAS.handleAct && window.VYBORA_MSG_EXTRAS.handleAct(act, mid, pt)) return; } catch { }
     }
   }
 

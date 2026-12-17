@@ -17,7 +17,7 @@
     en: {
       messenger: 'Messenger', searchChats: 'Search conversations…', newChat: 'New chat', newGroup: 'New group',
       activeNow: 'Active now', activeAgo: 'Active {t} ago', offline: 'Offline', membersCount: '{n} members',
-      activeMembers: '{n} active', back: 'Back', chatInfo: 'Conversation details',
+      activeMembers: '{n} active', back: 'Back', chatInfo: 'Conversation details', messagingSettings: 'Messaging Settings',
       voiceCall: 'Voice call', videoCall: 'Video call', loadOlder: 'Load older messages',
       loadingOlder: 'Loading older messages…', unreadDivider: 'Unread messages',
       today: 'Today', yesterday: 'Yesterday', writeMsg: 'Write a message…',
@@ -47,7 +47,7 @@
     ar: {
       messenger: 'المحادثات', searchChats: 'ابحث في المحادثات…', newChat: 'محادثة جديدة', newGroup: 'مجموعة جديدة',
       activeNow: 'متصل الآن', activeAgo: 'نشط منذ {t}', offline: 'غير متصل', membersCount: '{n} أعضاء',
-      activeMembers: '{n} متصلون', back: 'رجوع', chatInfo: 'تفاصيل المحادثة',
+      activeMembers: '{n} متصلون', back: 'رجوع', chatInfo: 'تفاصيل المحادثة', messagingSettings: 'إعدادات المحادثات',
       voiceCall: 'مكالمة صوتية', videoCall: 'مكالمة فيديو', loadOlder: 'تحميل الرسائل الأقدم',
       loadingOlder: 'جارٍ تحميل الرسائل الأقدم…', unreadDivider: 'رسائل غير مقروءة',
       today: 'اليوم', yesterday: 'أمس', writeMsg: 'اكتب رسالة…',
@@ -77,7 +77,7 @@
     fr: {
       messenger: 'Messenger', searchChats: 'Rechercher une conversation…', newChat: 'Nouvelle discussion', newGroup: 'Nouveau groupe',
       activeNow: 'En ligne', activeAgo: 'Actif il y a {t}', offline: 'Hors ligne', membersCount: '{n} membres',
-      activeMembers: '{n} en ligne', back: 'Retour', chatInfo: 'Détails de la discussion',
+      activeMembers: '{n} en ligne', back: 'Retour', chatInfo: 'Détails de la discussion', messagingSettings: 'Paramètres de messagerie',
       voiceCall: 'Appel vocal', videoCall: 'Appel vidéo', loadOlder: 'Charger les anciens messages',
       loadingOlder: 'Chargement…', unreadDivider: 'Messages non lus',
       today: "Aujourd'hui", yesterday: 'Hier', writeMsg: 'Écrire un message…',
@@ -107,7 +107,7 @@
     tr: {
       messenger: 'Mesajlar', searchChats: 'Sohbetlerde ara…', newChat: 'Yeni sohbet', newGroup: 'Yeni grup',
       activeNow: 'Şimdi aktif', activeAgo: '{t} önce aktifti', offline: 'Çevrimdışı', membersCount: '{n} üye',
-      activeMembers: '{n} aktif', back: 'Geri', chatInfo: 'Sohbet bilgileri',
+      activeMembers: '{n} aktif', back: 'Geri', chatInfo: 'Sohbet bilgileri', messagingSettings: 'Mesajlaşma ayarları',
       voiceCall: 'Sesli arama', videoCall: 'Görüntülü arama', loadOlder: 'Eski mesajları yükle',
       loadingOlder: 'Yükleniyor…', unreadDivider: 'Okunmamış mesajlar',
       today: 'Bugün', yesterday: 'Dün', writeMsg: 'Bir mesaj yazın…',
@@ -230,6 +230,7 @@
     conv: null,
     members: [],
     profiles: new Map(), // userId -> profile
+    privateNicks: new Map(), // userId -> my private nickname for them (per-viewer)
     messages: [],
     reactions: new Map(), // messageId -> [{ user_id, emoji }]
     oldestCursor: null,
@@ -279,8 +280,10 @@
     group: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87m-4-12a4 4 0 0 1 0 7.75"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
-    doc: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+    doc: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a1.65 1.65 0 0 1 0 2.34 1.65 1.65 0 0 1-2.34 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a1.65 1.65 0 0 1-3.3 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a1.65 1.65 0 0 1-2.34-2.34l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a1.65 1.65 0 0 1 0-3.3h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a1.65 1.65 0 0 1 2.34-2.34l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a1.65 1.65 0 0 1 3.3 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a1.65 1.65 0 0 1 2.34 2.34l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a1.65 1.65 0 0 1 0 3.3h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'
   };
+  const svg = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[name] || ''}</svg>`;
   // Unified VYBORA icon system (vybora-icons.js). Falls back to inline IC glyphs.
   const SVGI = (n, s = 16) => (window.VYBORA_ICONS && window.VYBORA_ICONS.ico ? window.VYBORA_ICONS.ico(n, s) : '');
 
@@ -330,6 +333,7 @@
 
       /* Active Chat Room container */
       #chatView.vy-chat-room{position:relative;display:flex;flex-direction:column;height:min(78vh,700px);padding:0;overflow:hidden;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+      @media (min-width:761px) and (min-height:860px){#chatView.vy-chat-room{height:min(84vh,820px)}}
       @media(max-width:760px){
         body.vy-chat-open .mobile-nav{display:none!important}
         body.vy-chat-open .topbar{display:none!important}
@@ -354,7 +358,7 @@
       .vy-ch-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
       .vy-ch-status{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
       .vy-ch-status.online{color:#16a34a;font-weight:600}
-      .vy-ch-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+      .vy-ch-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;max-width:52%;min-width:0}
       .vy-ch-btn{width:36px;height:36px;border-radius:12px;background:rgba(var(--accent-rgb),.1);color:var(--accent);display:grid;place-items:center;transition:transform .14s,background .14s}
       .vy-ch-btn:hover{background:var(--accent);color:#fff;transform:translateY(-1px)}
       .vy-ch-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -397,6 +401,9 @@
       #chatMessages.vy-shape-pill .vy-bubble{border-radius:24px}
       #chatMessages.vy-shape-classic .vy-bubble{border-radius:12px}
       .vy-bubble.jumbo{background:transparent!important;border:0!important;box-shadow:none!important;font-size:38px;line-height:1.15;padding:2px 4px}
+      .vy-sticker-msg{width:min(158px,48vw);max-width:158px;line-height:0}
+      .vy-sticker-msg svg{width:100%;height:auto;display:block}
+      .vy-sticker-missing{font-size:12px;color:var(--muted);padding:8px;line-height:1.4}
       .vy-bubble a{text-decoration:underline;color:inherit;font-weight:600}
 
       .vy-reply-box{font-size:12px;padding:6px 10px;margin-bottom:4px;border-radius:12px;background:rgba(var(--accent-rgb),.1);border-inline-start:3px solid var(--accent);color:var(--text);cursor:pointer;max-width:100%;opacity:.92}
@@ -456,7 +463,7 @@
       .vy-react-picker button:hover{transform:scale(1.25);background:var(--surface2)}
 
       /* Screenshot / export menu (header camera button) */
-      .vy-shot-menu{position:fixed;z-index:2147483500;min-width:236px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.32);padding:6px;display:grid;gap:2px;animation:vyMsgIn .13s ease}
+      .vy-shot-menu{position:fixed;z-index:2147483500;min-width:236px;max-height:75vh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.32);padding:6px;display:grid;gap:2px;animation:vyMsgIn .13s ease}
       .vy-shot-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:13px;text-align:start;cursor:pointer}
       .vy-shot-menu button:hover{background:rgba(var(--accent-rgb),.12);color:var(--accent)}
       .vy-shot-menu .vy-cm-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;flex:0 0 auto}
@@ -664,16 +671,37 @@
     if (t === 'file') return (m.file_name || T('fileLabel'));
     if (t === 'stroke') return T('strokeLabel');
     if (t === 'contact') return T('contactLabel');
+    if (t === 'sticker' || (m.metadata && m.metadata.sticker)) return T('stickerLabel');
     return String(m.content || m.body || '').slice(0, 60);
   }
   function nicknameFor(uid) {
     if (!uid) return '';
+    // 1) My private nickname for this member (per-viewer, RLS-protected).
+    const priv = state.privateNicks && state.privateNicks.get(uid);
+    if (priv) return priv;
+    // 2) The member's OWN nickname (visible to everyone), then legacy fallbacks.
     const m = state.members.find(x => x.user_id === uid);
     if (m && m.nickname) return m.nickname;
     const sNick = state.conv?.settings?.nicknames?.[uid];
     if (sNick) return sNick;
     const local = getConvPrefs(state.convId).nicknames?.[uid];
     return local || '';
+  }
+  // True when a member has locked their nickname (others cannot change it).
+  function nicknameLockedFor(uid) {
+    const m = state.members.find(x => x.user_id === uid);
+    return !!(m && (m.nickname_locked === true || m.nickname_locked === 'true'));
+  }
+  // Load the per-viewer nicknames I have assigned in this conversation.
+  // RLS guarantees only my own rows are returned. Best-effort (table optional).
+  async function loadPrivateNicknames(cid) {
+    state.privateNicks.clear();
+    const uid = me()?.id;
+    if (!cid || !uid) return;
+    try {
+      const rows = await freshApi(`/rest/v1/vy_conversation_nicknames?conversation_id=eq.${encodeURIComponent(cid)}&setter_user_id=eq.${encodeURIComponent(uid)}&select=target_user_id,nickname`);
+      (rows || []).forEach(r => { if (r && r.target_user_id && r.nickname) state.privateNicks.set(r.target_user_id, r.nickname); });
+    } catch { /* migration not applied yet — fall back to legacy storage */ }
   }
   function displayNameFor(uid) {
     const nick = nicknameFor(uid);
@@ -791,6 +819,7 @@
             <button type="button" class="vy-ch-btn" id="vyCallVideo" title="${esc(T('videoCall'))}">${IC.video}</button>
             <button type="button" class="vy-ch-btn" id="vyChatShotBtn" title="${esc(T('screenshot'))}" aria-label="${esc(T('screenshot'))}">${IC.shot}</button>
             <button type="button" class="vy-ch-btn" id="vyChatInfoBtn" title="${esc(T('chatInfo'))}">${IC.info}</button>
+            <button type="button" class="vy-ch-btn" id="vyChatSettingsBtn" title="${esc(T('messagingSettings'))}">${svg('settings', 18)}</button>
           </div>
         </div>
         <div class="vy-msg-wrap">
@@ -814,6 +843,7 @@
           <div class="vy-compose-main" id="vyComposeMain">
             <div class="vy-input-box">
               <textarea id="chatInput" rows="1" placeholder="${esc(T('writeMsg'))}" dir="auto"></textarea>
+              <button type="button" class="vy-in-icon" id="vyStickerBtn" title="${esc(T('stickers'))}" aria-label="${esc(T('stickers'))}">${SVGI('sticker', 19)}</button>
               <button type="button" class="vy-in-icon" id="vyEmojiBtn" title="${esc(T('emoji'))}">${IC.emoji}</button>
             </div>
             <button type="button" class="vy-quick-emoji-btn" id="vyQuickEmojiBtn" title="${esc(T('emoji'))}" aria-label="${esc(T('emoji'))}">${SVGI('smile', 21)}</button>
@@ -876,6 +906,16 @@
     $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video', state.convId);
     $('vyChatShotBtn').onclick = e => openShotMenu(e.currentTarget);
     $('vyChatInfoBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.open(getDetailsContext());
+    const settingsBtn = $('vyChatSettingsBtn');
+    if (settingsBtn) {
+      settingsBtn.onclick = () => {
+        if (window.VYBORA_MESSAGING_SETTINGS && window.VYBORA_MESSAGING_SETTINGS.open) {
+          window.VYBORA_MESSAGING_SETTINGS.open();
+        } else {
+          BR.toast('Messaging settings not available');
+        }
+      };
+    }
 
     $('vyImgBtn').onclick = () => $('vyImgFile').click();
     $('vyImgFile').onchange = () => {
@@ -900,6 +940,17 @@
     };
     $('vyHandBtn').onclick = () => window.VYBORA_CHAT?.openHandwriting?.();
     $('vyEmojiBtn').onclick = toggleEmojiDrawer;
+    const stickerBtn = $('vyStickerBtn');
+    if (stickerBtn) stickerBtn.onclick = () => {
+      const S = window.VYBORA_STICKERS;
+      if (!S) { BR.toast(T('stickers')); return; }
+      S.open({
+        onPick: ({ id }) => {
+          try { sendPayload({ message_type: 'sticker', body: id, metadata: { sticker: id } }); }
+          catch (e) { BR.toast(e.message || T('sendFailed')); }
+        }
+      });
+    };
     $('vyQuickEmojiBtn').onclick = () => {
       const emoji = getDisplayEmoji(state.convId);
       sendPayload({ message_type: 'text', body: emoji });
@@ -1119,6 +1170,7 @@
     state.replyTo = null;
     state.messages = [];
     state.reactions = new Map();
+    state.privateNicks.clear();
     state.oldestCursor = null;
     state.hasMore = false;
     state.unreadAnchorId = null;
@@ -1153,6 +1205,7 @@
       state.conv = (convRows && convRows[0]) || { id, title: titleHint };
       state.members = memRows || [];
       await fetchProfiles(state.members.map(m => m.user_id), true);
+      await loadPrivateNicknames(id);
 
       // Sync cloud conversation settings into local prefs if present
       if (state.conv.settings && typeof state.conv.settings === 'object') {
@@ -1626,6 +1679,12 @@
         </div>
       </div>`;
     }
+    if (type === 'sticker' || (meta.sticker && !m.media_url)) {
+      const sid = meta.sticker || text;
+      const svg = window.VYBORA_STICKERS?.svgFor?.(sid, curLang()) || '';
+      if (svg) return `<div class="vy-sticker-msg" dir="auto">${svg}</div>`;
+      return `<div class="vy-sticker-msg vy-sticker-missing">${esc(T('stickerLabel'))}</div>`;
+    }
     return linkify(text);
   }
 
@@ -1720,7 +1779,8 @@
         const prof = state.profiles.get(m.sender_id);
         const sName = displayNameFor(m.sender_id);
         const text = m.content || m.body || '';
-        const jumbo = (m.message_type === 'text' || !m.message_type) && isJumboEmoji(text);
+        const isStickerMsg = m.message_type === 'sticker' || !!(m.metadata && m.metadata.sticker);
+        const jumbo = isStickerMsg || ((m.message_type === 'text' || !m.message_type) && isJumboEmoji(text));
 
         // Read / delivered / sent state on outgoing messages. Only real DB-backed
         // timestamps are used; we never simulate delivery or read receipts.
@@ -2702,6 +2762,8 @@
       isGroup: isGroupConv(state.conv, state.members),
       displayNameFor,
       nicknameFor,
+      nicknameLockedFor,
+      privateNicks: state.privateNicks,
       statusLabel,
       isOnline,
       avatarNode,
@@ -2806,6 +2868,8 @@
       msgPreviewText,
       displayNameFor,
       nicknameFor,
+      nicknameLockedFor,
+      privateNicks: state.privateNicks,
       toggleReaction,
       openScreenshot,
       typingDotsHTML,

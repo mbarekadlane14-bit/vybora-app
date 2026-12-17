@@ -69,6 +69,17 @@
     'play':        '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
     'pause':       '<rect x="7" y="5" width="3.4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.6" y="5" width="3.4" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
     'expand':      '<path d="M4 9V4h5"/><path d="M20 15v5h-5"/><path d="M15 4h5v5"/><path d="M9 20H4v-5"/>',
+    'sticker':     '<path d="M22 12A10 10 0 1 1 12 2a10 10 0 0 1 10 10z"/><path d="M22 12H13.5A1.5 1.5 0 0 0 12 13.5V22"/><path d="M14.5 9.5h.01"/><path d="M9.5 9.5h.01"/><path d="M8.5 14a4.4 4.4 0 0 0 5.5.4"/>',
+    'bookmark':    '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/>',
+    'note':        '<path d="M4 5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v5h5"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+    'folder':      '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    'globe':       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 2.6 15.4 0 18"/><path d="M12 3c-2.6 2.6-2.6 15.4 0 18"/>',
+    'calendar':    '<rect x="3" y="4.5" width="18" height="16" rx="2.2"/><path d="M3 9.5h18"/><path d="M8 2.5v4"/><path d="M16 2.5v4"/>',
+    'palette':     '<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.6-1.4-1.8-1.4-3.2 0-1 .8-1.8 1.9-1.8H18a3 3 0 0 0 3-3c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="10.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.3" cy="10.5" r="1.2" fill="currentColor" stroke="none"/>',
+    'timer':       '<path d="M9 2h6"/><path d="M12 2v3"/><circle cx="12" cy="13.5" r="8"/><path d="M12 10v4l2.5 1.8"/>',
+    'translate':   '<path d="M4 5h9"/><path d="M8.5 3.5V5c0 4-1.6 7.4-4.5 9.5"/><path d="M6.5 9.5C8 12 10.4 13.6 13 14.5"/><path d="M13 21l3.8-9 3.8 9"/><path d="M14.4 17.5h4.8"/>',
+    'sparkles':    '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M19 14l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/>',
+    'shield':      '<path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4.5"/>',
     'settings':    '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.9 7.9 0 0 0 0-3l1.9-1.4-2-3.4-2.2.9a7.9 7.9 0 0 0-2.6-1.5L14.2 2h-4l-.3 2.2A7.9 7.9 0 0 0 7.3 5.6l-2.2-.9-2 3.4L5 9.5a7.9 7.9 0 0 0 0 3l-1.9 1.4 2 3.4 2.2-.9a7.9 7.9 0 0 0 2.6 1.5l.3 2.1h4l.3-2.1a7.9 7.9 0 0 0 2.6-1.5l2.2.9 2-3.4z"/>',
     'attachment':  '<path d="M21 12.2l-8.2 8.2a5 5 0 0 1-7.1-7.1l7.6-7.6a3.4 3.4 0 0 1 4.8 4.8l-7.8 7.8a1.7 1.7 0 0 1-2.4-2.4l7-7"/>'
   };

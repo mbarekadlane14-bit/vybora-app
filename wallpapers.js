@@ -8,6 +8,8 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Professional monochrome SVG icons (never emoji) for newly added controls.
+  const ICON = (n, sz) => { const I = window.VYBORA_ICONS; return (I && I.ico) ? I.ico(n, sz || 16) : ''; };
   const lang = () => {
     const r = String(document.documentElement.lang || 'en').toLowerCase().split(/[-_]/)[0];
     return ['ar', 'en', 'fr', 'tr'].includes(r) ? r : 'en';
@@ -34,7 +36,16 @@
       bgBtn: 'Background', frameBtn: 'Frame', decorApply: 'Apply', decorNone: 'None', decorDim: 'Dim',
       decorClose: 'Close', profileApplied: 'Profile background applied ✓', frameApplied: 'Avatar frame applied ✓',
       decorTitle: 'Profile decor', decorBtn: 'Decor',
-      bgRemoved: 'Profile background removed', frameRemoved: 'Avatar frame removed'
+      bgRemoved: 'Profile background removed', frameRemoved: 'Avatar frame removed',
+      searchPh: 'Search wallpapers…', ctxChat: 'This chat', ctxApp: 'Whole app',
+      scopePersonal: 'Only me', scopeShared: 'Everyone', sharedNote: 'Shared wallpapers use built-in designs only.',
+      personalize: 'Adjust', brightness: 'Brightness', blur: 'Blur', overlay: 'Overlay',
+      zoom: 'Zoom', posX: 'Horizontal', posY: 'Vertical', animate: 'Animation', resetAdj: 'Reset',
+      animateOff: 'Reduced motion is on — animations paused.',
+      applyChat: 'Apply to this chat', chatApplied: 'Chat wallpaper applied ✓', chatRemoved: 'Chat wallpaper removed',
+      uploading: 'Uploading…', uploadFail: 'Upload failed — kept on this device only.',
+      wallpaperBtn: 'Wallpaper', wallpaperDesc: 'Chat background & effects',
+      noMatch: 'No wallpapers match your search.'
     },
     ar: {
       wpTitle: 'الخلفيات', wpTileDesc: 'خلفيات متحركة ومخصّصة',
@@ -52,7 +63,16 @@
       bgBtn: 'خلفية', frameBtn: 'إطار', decorApply: 'تطبيق', decorNone: 'بدون', decorDim: 'تعتيم',
       decorClose: 'إغلاق', profileApplied: 'تم تطبيق خلفية الملف ✓', frameApplied: 'تم تطبيق إطار الصورة ✓',
       decorTitle: 'تزيين الملف الشخصي', decorBtn: 'تزيين',
-      bgRemoved: 'تمت إزالة خلفية الملف', frameRemoved: 'تمت إزالة الإطار'
+      bgRemoved: 'تمت إزالة خلفية الملف', frameRemoved: 'تمت إزالة الإطار',
+      searchPh: 'ابحث في الخلفيات…', ctxChat: 'هذه المحادثة', ctxApp: 'التطبيق كامل',
+      scopePersonal: 'لي فقط', scopeShared: 'الجميع', sharedNote: 'الخلفيات المشتركة تستخدم التصاميم الجاهزة فقط.',
+      personalize: 'تعديل', brightness: 'السطوع', blur: 'الضبابية', overlay: 'طبقة',
+      zoom: 'تكبير', posX: 'أفقي', posY: 'رأسي', animate: 'الحركة', resetAdj: 'إعادة',
+      animateOff: 'تقليل الحركة مُفعّل — تم إيقاف الرسوم المتحركة.',
+      applyChat: 'تطبيق على هذه المحادثة', chatApplied: 'تم تطبيق خلفية المحادثة ✓', chatRemoved: 'تمت إزالة خلفية المحادثة',
+      uploading: 'جارٍ الرفع…', uploadFail: 'فشل الرفع — تم الحفظ على هذا الجهاز فقط.',
+      wallpaperBtn: 'الخلفية', wallpaperDesc: 'خلفية المحادثة والمؤثرات',
+      noMatch: 'لا توجد خلفيات مطابقة.'
     },
     fr: {
       wpTitle: 'Fonds d’écran', wpTileDesc: 'Fonds animés et personnalisés',
@@ -70,7 +90,16 @@
       bgBtn: 'Fond', frameBtn: 'Cadre', decorApply: 'Appliquer', decorNone: 'Aucun', decorDim: 'Assombrir',
       decorClose: 'Fermer', profileApplied: 'Fond de profil appliqué ✓', frameApplied: 'Cadre d’avatar appliqué ✓',
       decorTitle: 'Décor du profil', decorBtn: 'Décor',
-      bgRemoved: 'Fond de profil retiré', frameRemoved: 'Cadre d’avatar retiré'
+      bgRemoved: 'Fond de profil retiré', frameRemoved: 'Cadre d’avatar retiré',
+      searchPh: 'Rechercher des fonds…', ctxChat: 'Cette discussion', ctxApp: 'Toute l’app',
+      scopePersonal: 'Moi seul', scopeShared: 'Tout le monde', sharedNote: 'Les fonds partagés utilisent uniquement les designs intégrés.',
+      personalize: 'Ajuster', brightness: 'Luminosité', blur: 'Flou', overlay: 'Calque',
+      zoom: 'Zoom', posX: 'Horizontal', posY: 'Vertical', animate: 'Animation', resetAdj: 'Réinitialiser',
+      animateOff: 'Mouvement réduit activé — animations en pause.',
+      applyChat: 'Appliquer à cette discussion', chatApplied: 'Fond de discussion appliqué ✓', chatRemoved: 'Fond de discussion retiré',
+      uploading: 'Import en cours…', uploadFail: 'Échec de l’import — conservé sur cet appareil.',
+      wallpaperBtn: 'Fond', wallpaperDesc: 'Fond et effets de la discussion',
+      noMatch: 'Aucun fond ne correspond.'
     },
     tr: {
       wpTitle: 'Duvar kağıtları', wpTileDesc: 'Hareketli ve özel arka planlar',
@@ -88,7 +117,16 @@
       bgBtn: 'Arka plan', frameBtn: 'Çerçeve', decorApply: 'Uygula', decorNone: 'Yok', decorDim: 'Karartma',
       decorClose: 'Kapat', profileApplied: 'Profil arka planı uygulandı ✓', frameApplied: 'Avatar çerçevesi uygulandı ✓',
       decorTitle: 'Profil süsü', decorBtn: 'Süsle',
-      bgRemoved: 'Profil arka planı kaldırıldı', frameRemoved: 'Avatar çerçevesi kaldırıldı'
+      bgRemoved: 'Profil arka planı kaldırıldı', frameRemoved: 'Avatar çerçevesi kaldırıldı',
+      searchPh: 'Duvar kağıdı ara…', ctxChat: 'Bu sohbet', ctxApp: 'Tüm uygulama',
+      scopePersonal: 'Yalnızca ben', scopeShared: 'Herkes', sharedNote: 'Paylaşılan duvar kağıtları yalnızca hazır tasarımları kullanır.',
+      personalize: 'Ayarla', brightness: 'Parlaklık', blur: 'Bulanıklık', overlay: 'Katman',
+      zoom: 'Yakınlaştır', posX: 'Yatay', posY: 'Dikey', animate: 'Animasyon', resetAdj: 'Sıfırla',
+      animateOff: 'Hareket azaltma açık — animasyonlar duraklatıldı.',
+      applyChat: 'Bu sohbete uygula', chatApplied: 'Sohbet duvar kağıdı uygulandı ✓', chatRemoved: 'Sohbet duvar kağıdı kaldırıldı',
+      uploading: 'Yükleniyor…', uploadFail: 'Yükleme başarısız — yalnızca bu cihazda tutuldu.',
+      wallpaperBtn: 'Duvar kağıdı', wallpaperDesc: 'Sohbet arka planı ve efektleri',
+      noMatch: 'Aramanızla eşleşen duvar kağıdı yok.'
     }
   };
   const T = k => (TR[lang()] && TR[lang()][k]) || TR.en[k] || k;
@@ -172,6 +210,176 @@
   const writeFavs = () => lsSet(FAVS_KEY, JSON.stringify([...favs]));
 
   /* ------------------------------------------------------------------ */
+  /* Per-conversation wallpapers + adjustment presets                   */
+  /* ------------------------------------------------------------------ */
+  const CONV_KEY = cid => 'vybora_conv_wallpaper_' + cid;
+  const WP_BUCKET = 'vy-wallpapers';
+  const SIGN_KEY = 'vybora_wp_sign_cache';
+  const SIGN_TTL = 604800; // 7 days
+  const DEF_ADJ = { brightness: 100, blur: 0, overlay: 0, overlayColor: '#000000', scale: 100, x: 50, y: 50, animate: true };
+  const ADJ_KEY = 'vybora_wallpaper_adj';
+
+  let ctxCid = null;         // active conversation context (null = whole app)
+  let scope = 'personal';    // 'personal' | 'shared'
+  let reducedMotion = false;
+
+  const adjOf = a => Object.assign({}, DEF_ADJ, a || {});
+  let gAdj = adjOf({});      // adjustment presets for the app-wide wallpaper
+  const meId = () => (BR && BR.state && BR.state.user && BR.state.user.id) || null;
+  const authToken = () => (BR && BR.state && BR.state.session && BR.state.session.access_token) || (BR && BR.supabaseKey) || '';
+
+  const readConvWp = cid => { try { const r = lsGet(CONV_KEY(cid)); return r ? JSON.parse(r) : null; } catch { return null; } };
+  const writeConvWp = (cid, data) => { try { if (!data) lsDel(CONV_KEY(cid)); else lsSet(CONV_KEY(cid), JSON.stringify(data)); } catch { /* ignore */ } };
+
+  const convWrapEl = () => document.querySelector('#chatView .vy-msg-wrap') || document.querySelector('.vy-msg-wrap');
+  const convMsgsEl = () => $('chatMessages');
+
+  // Paint the adjustment presets onto a wallpaper surface.
+  function applyEffects(bgEl, adj) {
+    if (!bgEl) return;
+    adj = adjOf(adj);
+    const filters = [];
+    if (adj.brightness !== 100) filters.push('brightness(' + adj.brightness + '%)');
+    if (adj.blur > 0) filters.push('blur(' + adj.blur + 'px)');
+    bgEl.style.filter = filters.join(' ');
+    bgEl.style.transform = adj.scale !== 100 ? 'scale(' + (adj.scale / 100) + ')' : '';
+    bgEl.style.backgroundPosition = adj.x + '% ' + adj.y + '%';
+    bgEl.classList.toggle('vy-no-anim', reducedMotion || adj.animate === false);
+  }
+
+  function ensureConvLayer() {
+    const wrap = convWrapEl();
+    if (!wrap) return null;
+    let layer = wrap.querySelector(':scope > .vy-convw');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'vy-convw';
+      layer.innerHTML = '<span class="vy-wp-bg vy-wp-anim"></span><span class="vy-cvw-tint"></span><span class="vy-cvw-dim"></span>';
+      wrap.prepend(layer);
+    }
+    const msgs = convMsgsEl();
+    if (msgs) msgs.classList.add('vy-has-convw');
+    return layer;
+  }
+
+  // Shared wallpapers live on conversations.settings.wallpaper (built-in ids only).
+  function readSharedWp(cid) {
+    const ext = window.VYBORA_CHAT_UI && window.VYBORA_CHAT_UI._ext;
+    const conv = ext && ext.state && ext.state.conv;
+    if (!conv || String(conv.id) !== String(cid)) return null;
+    const w = conv.settings && conv.settings.wallpaper;
+    if (!w || w.kind !== 'builtin' || !byId(w.id)) return null;
+    return { def: { type: 'builtin', id: w.id, cat: (byId(w.id) || {}).cat }, adj: w.adj || {}, shared: true };
+  }
+
+  // Resolve an (owner-only) private storage object into a fresh signed URL.
+  async function resolveSrc(path, prevSrc, prevExp) {
+    if (!path) return { src: prevSrc || '', exp: prevExp || 0 };
+    const now = Math.floor(Date.now() / 1000);
+    if (prevSrc && prevExp && prevExp - 3600 > now) return { src: prevSrc, exp: prevExp };
+    let cache = {};
+    try { cache = JSON.parse(lsGet(SIGN_KEY) || '{}') || {}; } catch { cache = {}; }
+    const c = cache[path];
+    if (c && c.src && c.exp - 3600 > now) return { src: c.src, exp: c.exp };
+    try {
+      const res = await fetch(BR.supabaseUrl + '/storage/v1/object/sign/' + WP_BUCKET + '/' + path, {
+        method: 'POST',
+        headers: { apikey: BR.supabaseKey, Authorization: 'Bearer ' + authToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: SIGN_TTL })
+      });
+      if (!res.ok) throw new Error('sign');
+      const j = await res.json();
+      const rel = j.signedURL || (j.data && j.data.signedURL);
+      if (!rel) throw new Error('sign');
+      const src = rel.startsWith('http') ? rel : (BR.supabaseUrl + '/storage/v1' + rel);
+      const exp = now + SIGN_TTL;
+      cache[path] = { src, exp };
+      lsSet(SIGN_KEY, JSON.stringify(cache));
+      return { src, exp };
+    } catch { return { src: prevSrc || '', exp: prevExp || 0 }; }
+  }
+
+  // Upload an image to the private, owner-only `vy-wallpapers` bucket.
+  async function uploadPrivate(file) {
+    const uid = meId();
+    if (!uid) throw new Error('auth');
+    const rawType = String(file.type || 'image/jpeg');
+    const ext = ((rawType.split('/')[1] || (file.name || '').split('.').pop() || 'jpg') + '').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg';
+    const path = uid + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const res = await fetch(BR.supabaseUrl + '/storage/v1/object/' + WP_BUCKET + '/' + path, {
+      method: 'POST',
+      headers: {
+        apikey: BR.supabaseKey, Authorization: 'Bearer ' + authToken(),
+        'Content-Type': rawType, 'cache-control': '3600', 'x-upsert': 'true'
+      },
+      body: file
+    });
+    if (!res.ok) throw new Error('upload');
+    return path;
+  }
+
+  function applyConvWallpaper(cid) {
+    if (cid) ctxCid = cid;
+    const wrap = convWrapEl();
+    if (!wrap) return;
+    const targetCid = cid || ctxCid;
+    const personal = targetCid ? readConvWp(targetCid) : null;
+    const use = personal || (targetCid ? readSharedWp(targetCid) : null);
+    let layer = wrap.querySelector(':scope > .vy-convw');
+    const msgs = convMsgsEl();
+    if (!use || !use.def) {
+      if (layer) layer.remove();
+      if (msgs) msgs.classList.remove('vy-has-convw');
+      return;
+    }
+    layer = ensureConvLayer();
+    if (!layer) return;
+    const adj = adjOf(use.adj);
+    const bg = layer.querySelector('.vy-wp-bg');
+    fillBg(bg, normalizeDef(use.def));
+    applyEffects(bg, adj);
+    const tint = layer.querySelector('.vy-cvw-tint');
+    if (tint) { tint.style.background = adj.overlayColor || '#000'; tint.style.opacity = String(adj.overlay / 100); }
+    const dim = layer.querySelector('.vy-cvw-dim');
+    if (dim) dim.style.opacity = String(dimValue / 100);
+    // Refresh an expired signed URL for private uploads, then repaint.
+    const def = use.def;
+    if (def && def.path) {
+      resolveSrc(def.path, def.src, def.exp).then(r => {
+        if (!r || !r.src || r.src === def.src) return;
+        def.src = r.src; def.exp = r.exp;
+        const l2 = convWrapEl() && convWrapEl().querySelector(':scope > .vy-convw');
+        const b2 = l2 && l2.querySelector('.vy-wp-bg');
+        if (b2) { fillBg(b2, normalizeDef(def)); applyEffects(b2, adj); }
+        if (personal) { personal.def = def; writeConvWp(targetCid, personal); }
+      }).catch(() => { });
+    }
+  }
+
+  // Persist a per-conversation choice (personal via RPC + local, shared via RPC).
+  async function persistConv(cid, def, adj, scopeVal) {
+    if (scopeVal === 'shared') {
+      if (!def || def.type !== 'builtin') { toast(T('sharedNote')); return false; }
+      try {
+        await BR.api('/rest/v1/rpc/vybora_set_shared_wallpaper', {
+          method: 'POST',
+          body: JSON.stringify({ p_conversation_id: cid, p_config: { kind: 'builtin', id: def.id, adj: adjOf(adj) } })
+        });
+      } catch (e) { toast(e.message || T('uploadFail')); return false; }
+      writeConvWp(cid, null);
+      return true;
+    }
+    const data = { def: normalizeDef(def), adj: adjOf(adj), scope: 'personal', at: Date.now() };
+    writeConvWp(cid, data);
+    try {
+      await BR.api('/rest/v1/rpc/vybora_set_wallpaper', {
+        method: 'POST', body: JSON.stringify({ p_conversation_id: cid, p_config: data })
+      });
+    } catch { /* local copy remains the source of truth */ }
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Background layer                                                   */
   /* ------------------------------------------------------------------ */
   function ensureLayer() {
@@ -217,11 +425,13 @@
   function updateDim() {
     const layer = $('vyWallpaperLayer');
     if (layer) { const d = layer.querySelector('.vy-wp-dim'); if (d) d.style.opacity = String(dimValue / 100); }
+    const cl = convWrapEl() && convWrapEl().querySelector(':scope > .vy-convw .vy-cvw-dim');
+    if (cl) cl.style.opacity = String(dimValue / 100);
   }
 
   function updateSaver() {
     document.documentElement.classList.toggle('vy-wp-saver', saverOn);
-    document.querySelectorAll('#vyWallpaperLayer video, #vyWpGallery video').forEach(v => {
+    document.querySelectorAll('#vyWallpaperLayer video, #vyWpGallery video, #chatView .vy-convw video').forEach(v => {
       try { if (saverOn) v.pause(); else if (v.autoplay) v.play().catch(() => { }); } catch { /* ignore */ }
     });
   }
@@ -229,16 +439,18 @@
   function applyWallpaper(def) {
     current = def;
     const layer = ensureLayer();
-    fillBg(layer.querySelector('.vy-wp-bg'), def);
+    const bg = layer.querySelector('.vy-wp-bg');
+    fillBg(bg, def);
+    applyEffects(bg, gAdj);
     document.documentElement.classList[def ? 'add' : 'remove']('vy-wallpaper-on');
     updateDim();
     updateSaver();
   }
 
   function persist(def) {
-    if (!def) { lsDel(KEY); return; }
+    if (!def) { lsDel(KEY); lsDel(ADJ_KEY); return; }
     if (def.session) return; // session-only uploads are never persisted
-    const ok = lsSet(KEY, JSON.stringify({ id: def.id, cat: def.cat || '', type: def.type, src: def.src || '' }));
+    const ok = lsSet(KEY, JSON.stringify({ id: def.id, cat: def.cat || '', type: def.type, src: def.src || '', path: def.path || '', exp: def.exp || 0 }));
     if (!ok) toast(T('storageFull'));
   }
 
@@ -249,12 +461,23 @@
     saverOn = lsGet(SAVER_KEY) === '1';
     readFavs().forEach(x => favs.add(x));
     document.documentElement.classList.toggle('vy-wp-saver', saverOn);
+    try { const ra = lsGet(ADJ_KEY); if (ra) gAdj = adjOf(JSON.parse(ra)); } catch { /* ignore */ }
 
     let def = null;
     try { const raw = lsGet(KEY); if (raw) def = JSON.parse(raw); } catch { def = null; }
     if (!def || typeof def !== 'object') return;
     if (def.type === 'builtin' && byId(def.id)) applyWallpaper({ id: def.id, cat: def.cat || '', type: 'builtin' });
-    else if ((def.type === 'image' || def.type === 'video') && def.src) applyWallpaper({ id: def.id, cat: def.cat || 'upload', type: def.type, src: def.src });
+    else if ((def.type === 'image' || def.type === 'video') && (def.src || def.path)) {
+      applyWallpaper({ id: def.id, cat: def.cat || 'upload', type: def.type, src: def.src, path: def.path, exp: def.exp });
+      // Refresh an expired signed URL for a private upload, then repaint.
+      if (def.path) resolveSrc(def.path, def.src, def.exp).then(r => {
+        if (r && r.src && r.src !== def.src) {
+          def.src = r.src; def.exp = r.exp;
+          if (!def.session) persist(def);
+          applyWallpaper({ id: def.id, cat: def.cat || 'upload', type: def.type, src: r.src, path: def.path, exp: r.exp });
+        }
+      }).catch(() => { });
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -310,6 +533,7 @@
     .vy-wp-preview{position:relative;height:150px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;flex:0 0 auto}
     .vy-wp-preview .vy-wp-bg,.vy-wp-preview .vy-wp-dim{position:absolute;inset:0}
     .vy-wp-preview .vy-wp-bg{inset:-20%}
+    .vy-wp-preview .vy-wp-tint{position:absolute;inset:0;pointer-events:none;opacity:0}
     .vy-wp-pvdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
     .vy-wp-pvlabel{position:absolute;inset-inline-start:10px;bottom:8px;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.5);padding:3px 9px;border-radius:999px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .vy-wp-actions{display:flex;gap:8px}
@@ -330,6 +554,31 @@
     .vy-wp-fav{border:0;background:transparent;font-size:15px;line-height:1;cursor:pointer;color:var(--accent);padding:0}
     .vy-wp-badge{position:absolute;inset-inline-start:6px;top:6px;font-size:9px;font-weight:800;background:rgba(0,0,0,.55);color:#fff;padding:2px 6px;border-radius:999px}
     .vy-wp-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:22px;font-weight:700}
+    /* ---- per-conversation wallpaper layer ---- */
+    .vy-convw{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+    .vy-convw .vy-wp-bg{position:absolute;inset:-12%}
+    .vy-convw .vy-cvw-tint,.vy-convw .vy-cvw-dim{position:absolute;inset:0;pointer-events:none}
+    .vy-convw .vy-cvw-tint{opacity:0}
+    .vy-convw .vy-cvw-dim{background:#000;opacity:0}
+    #chatMessages.vy-has-convw{background:transparent!important;position:relative;z-index:1}
+    .vy-no-anim,.vy-no-anim::before{animation:none!important}
+    /* ---- gallery additions (search / scope / adjust) ---- */
+    .vy-wp-search{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+    .vy-wp-search svg{width:16px;height:16px;color:var(--muted);flex:0 0 auto}
+    .vy-wp-search input{flex:1;border:0;background:transparent;color:var(--text);font-size:13.5px;outline:none}
+    .vy-wp-scope{display:flex;gap:6px;flex-wrap:wrap}
+    .vy-wp-seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px}
+    .vy-wp-seg button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;cursor:pointer}
+    .vy-wp-seg button.active{background:var(--accent);color:#fff}
+    .vy-wp-note{font-size:11px;color:var(--muted);font-weight:700}
+    .vy-wp-adj{display:grid;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px}
+    .vy-wp-adj.hidden{display:none}
+    .vy-wp-adj-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+    .vy-wp-adj-row input[type=range]{accent-color:var(--accent);width:100%}
+    .vy-wp-adj-row .vy-wp-adjval{font-variant-numeric:tabular-nums;min-width:38px;text-align:end;color:var(--text)}
+    .vy-wp-adj-head{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--text)}
+    .vy-wp-adj-head button{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;font-size:11px;font-weight:800;padding:4px 9px;cursor:pointer}
+    .vy-wp-color{width:34px;height:24px;border:1px solid var(--line);border-radius:7px;background:none;padding:0}
     /* ---- profile decor (own profile only) ---- */
     #profileCover>.vy-pf-bg{inset:0;z-index:1}
     #profileCover>.vy-pf-dim{position:absolute;inset:0;z-index:2;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}
@@ -378,33 +627,58 @@
     return def;
   }
 
-  function open() {
+  function open(opts) {
+    opts = opts || {};
     if ($('vyWpGallery')) return;
+
+    ctxCid = opts.conversationId || null;
+    scope = 'personal';
+    const inChat = !!ctxCid;
+    const saved = inChat ? (readConvWp(ctxCid) || readSharedWp(ctxCid)) : null;
+    let adjState = adjOf(saved && saved.adj);
+    let query = '';
 
     const overlay = document.createElement('div');
     overlay.id = 'vyWpGallery';
     overlay.innerHTML = `
       <div class="vy-wp-panel" role="dialog" aria-modal="true">
         <div class="vy-wp-head">
-          <h3>🖼️ ${esc(T('wpTitle'))}</h3>
+          <h3>${ICON('palette', 18)} ${esc(inChat ? T('wallpaperBtn') : T('wpTitle'))}</h3>
           <button type="button" class="vy-wp-x" id="vyWpClose" aria-label="${esc(T('close'))}">×</button>
         </div>
         <div class="vy-wp-body">
           <div class="vy-wp-preview" id="vyWpPreview">
             <span class="vy-wp-bg vy-wp-anim"></span>
+            <span class="vy-wp-tint"></span>
             <span class="vy-wp-pvdim"></span>
             <span class="vy-wp-pvlabel">${esc(T('select'))}</span>
           </div>
+          ${inChat ? `<div class="vy-wp-scope"><div class="vy-wp-seg" id="vyWpScope">
+            <button type="button" data-scope="personal" class="active">${esc(T('scopePersonal'))}</button>
+            <button type="button" data-scope="shared">${esc(T('scopeShared'))}</button>
+          </div><span class="vy-wp-note" id="vyWpScopeNote"></span></div>` : ''}
           <div class="vy-wp-actions">
-            <button type="button" class="btn" id="vyWpApply" disabled>${esc(T('apply'))}</button>
+            <button type="button" class="btn" id="vyWpApply" disabled>${esc(inChat ? T('applyChat') : T('apply'))}</button>
             <button type="button" class="btn ghost" id="vyWpNone">${esc(T('none'))}</button>
           </div>
           <div class="vy-wp-ctrl">
             <label>${esc(T('dim'))}<input type="range" id="vyWpDim" min="0" max="80" value="${dimValue}"></label>
             <label><input type="checkbox" id="vyWpSaver"${saverOn ? ' checked' : ''}> ${esc(T('saver'))}</label>
-            <button type="button" class="btn secondary" id="vyWpUpload">⬆ ${esc(T('upload'))}</button>
-            <input type="file" id="vyWpFile" accept="image/*,image/gif,video/*" hidden>
+            <button type="button" class="btn secondary" id="vyWpUpload">${ICON('plus', 15)} ${esc(T('upload'))}</button>
+            <input type="file" id="vyWpFile" accept="image/*,image/gif" hidden>
           </div>
+          <div class="vy-wp-adj hidden" id="vyWpAdj">
+            <div class="vy-wp-adj-head"><span>${esc(T('personalize'))}</span><button type="button" id="vyWpAdjReset">${esc(T('resetAdj'))}</button></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('brightness'))}</span><input type="range" id="vyWpBright" min="40" max="160" value="${adjState.brightness}"><span class="vy-wp-adjval" id="vyWpBrightV">${adjState.brightness}%</span></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('blur'))}</span><input type="range" id="vyWpBlur" min="0" max="20" value="${adjState.blur}"><span class="vy-wp-adjval" id="vyWpBlurV">${adjState.blur}</span></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('overlay'))}</span><input type="range" id="vyWpOver" min="0" max="90" value="${adjState.overlay}"><span class="vy-wp-adjval" id="vyWpOverV">${adjState.overlay}%</span></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('zoom'))}</span><input type="range" id="vyWpScale" min="100" max="200" value="${adjState.scale}"><span class="vy-wp-adjval" id="vyWpScaleV">${adjState.scale}%</span></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('posX'))}</span><input type="range" id="vyWpX" min="0" max="100" value="${adjState.x}"><span class="vy-wp-adjval" id="vyWpXV">${adjState.x}</span></div>
+            <div class="vy-wp-adj-row"><span>${esc(T('posY'))}</span><input type="range" id="vyWpY" min="0" max="100" value="${adjState.y}"><span class="vy-wp-adjval" id="vyWpYV">${adjState.y}</span></div>
+            <div class="vy-wp-adj-row"><span>${ICON('palette', 14)} ${esc(T('overlay'))}</span><input type="color" class="vy-wp-color" id="vyWpOverColor" value="${adjState.overlayColor}"><span class="vy-wp-adjval"></span></div>
+            <label class="vy-wp-adj-row"><span>${esc(T('animate'))}</span><input type="checkbox" id="vyWpAnimate"${adjState.animate !== false ? ' checked' : ''} style="justify-self:start"><span class="vy-wp-adjval"></span></label>
+          </div>
+          <div class="vy-wp-search">${ICON('search', 16)}<input id="vyWpSearch" type="search" placeholder="${esc(T('searchPh'))}"></div>
           <div class="vy-wp-tabs" id="vyWpTabs"></div>
           <div class="vy-wp-grid" id="vyWpGrid"></div>
         </div>
@@ -413,14 +687,26 @@
 
     const applyBtn = overlay.querySelector('#vyWpApply');
     const previewBg = overlay.querySelector('#vyWpPreview .vy-wp-bg');
+    const previewTint = overlay.querySelector('#vyWpPreview .vy-wp-tint');
     const previewDim = overlay.querySelector('#vyWpPreview .vy-wp-pvdim');
     const previewLabel = overlay.querySelector('.vy-wp-pvlabel');
     const grid = overlay.querySelector('#vyWpGrid');
+    const adjPanel = overlay.querySelector('#vyWpAdj');
 
     const onKey = e => { if (e.key === 'Escape') close(); };
     function close() {
       document.removeEventListener('keydown', onKey);
       overlay.remove();
+    }
+
+    function paintPreview() {
+      fillBg(previewBg, normalizeDef(sel), { autoplay: true });
+      applyEffects(previewBg, adjState);
+      if (previewTint) { previewTint.style.background = adjState.overlayColor || '#000'; previewTint.style.opacity = String(adjState.overlay / 100); }
+      previewDim.style.opacity = String(dimValue / 100);
+      previewLabel.textContent = sel ? wpName(sel) : T('select');
+      applyBtn.disabled = !sel;
+      adjPanel.classList.toggle('hidden', !sel);
     }
 
     function highlight() {
@@ -430,10 +716,7 @@
 
     function select(def) {
       sel = def;
-      fillBg(previewBg, sel, { autoplay: true });
-      previewDim.style.opacity = String(dimValue / 100);
-      previewLabel.textContent = sel ? wpName(sel) : T('select');
-      applyBtn.disabled = !sel;
+      paintPreview();
       highlight();
       updateSaver();
     }
@@ -470,19 +753,27 @@
       return card;
     }
 
+    function nameText(w) {
+      if (!w) return '';
+      if (typeof w.name === 'string') return w.name;
+      if (w.name) return Object.values(w.name).join(' ');
+      return T('uploadName');
+    }
+    function matches(w) { return !query || nameText(w).toLowerCase().includes(query) || String(w.cat || '').toLowerCase().includes(query); }
+
     function renderGrid() {
       grid.innerHTML = '';
       let list;
       if (activeCat === 'all') list = WALLPAPERS;
       else if (activeCat === 'favs') list = WALLPAPERS.filter(w => favs.has(w.id));
       else list = WALLPAPERS.filter(w => w.cat === activeCat);
-
-      if (activeCat === 'all') uploads.forEach(u => grid.append(uploadCard(u)));
+      list = list.filter(matches);
+      if (activeCat === 'all') uploads.filter(matches).forEach(u => grid.append(uploadCard(u)));
       list.forEach(w => grid.append(builtinCard(w)));
-      if (activeCat === 'favs' && !list.length) {
+      if (!grid.children.length) {
         const e = document.createElement('div');
         e.className = 'vy-wp-empty';
-        e.textContent = T('favEmpty');
+        e.textContent = query ? T('noMatch') : T('favEmpty');
         grid.append(e);
       }
       highlight();
@@ -506,7 +797,7 @@
       });
     }
 
-    function handleFile(file) {
+    async function handleFile(file) {
       if (!file) return;
       const t = String(file.type || '');
       if (t.startsWith('video/')) {
@@ -517,26 +808,45 @@
         toast(T('videoSession'));
         return;
       }
-      if (t.startsWith('image/') || /\.(gif|png|jpe?g|webp|avif)$/i.test(file.name || '')) {
-        if (file.size <= MAX_INLINE) {
-          const fr = new FileReader();
-          fr.onload = () => {
-            const def = { id: 'img' + Date.now(), cat: 'upload', type: 'image', src: String(fr.result), name: T('uploadName') };
-            uploads.unshift(def);
-            select(def); renderGrid();
-          };
-          fr.onerror = () => toast(T('uploadHint'));
-          fr.readAsDataURL(file);
-        } else {
-          let url; try { url = URL.createObjectURL(file); } catch { return toast(T('uploadHint')); }
-          const def = { id: 'img' + Date.now(), cat: 'upload', type: 'image', src: url, session: true, name: T('uploadName') };
+      const isImg = t.startsWith('image/') || /\.(gif|png|jpe?g|webp|avif)$/i.test(file.name || '');
+      if (!isImg) { toast(T('uploadHint')); return; }
+
+      // Persist images in the private, owner-only Storage bucket when signed in.
+      if (meId() && !/gif/i.test(t)) {
+        const upBtn = overlay.querySelector('#vyWpUpload');
+        const prev = upBtn ? upBtn.innerHTML : '';
+        try {
+          if (upBtn) { upBtn.disabled = true; upBtn.innerHTML = esc(T('uploading')); }
+          const path = await uploadPrivate(file);
+          const r = await resolveSrc(path, '', 0);
+          if (!r.src) throw new Error('sign');
+          uploads.unshift({ id: 'img' + Date.now(), cat: 'upload', type: 'image', src: r.src, path, exp: r.exp, name: T('uploadName') });
+          select(uploads[0]); renderGrid();
+          if (upBtn) { upBtn.disabled = false; upBtn.innerHTML = prev; }
+          return;
+        } catch {
+          toast(T('uploadFail'));
+          if (upBtn) { upBtn.disabled = false; upBtn.innerHTML = prev; }
+        }
+      }
+
+      // Local fallback: inline data URL (small) or session-only object URL.
+      if (file.size <= MAX_INLINE) {
+        const fr = new FileReader();
+        fr.onload = () => {
+          const def = { id: 'img' + Date.now(), cat: 'upload', type: 'image', src: String(fr.result), name: T('uploadName') };
           uploads.unshift(def);
           select(def); renderGrid();
-          toast(T('savedSession'));
-        }
-        return;
+        };
+        fr.onerror = () => toast(T('uploadHint'));
+        fr.readAsDataURL(file);
+      } else {
+        let url; try { url = URL.createObjectURL(file); } catch { return toast(T('uploadHint')); }
+        const def = { id: 'img' + Date.now(), cat: 'upload', type: 'image', src: url, session: true, name: T('uploadName') };
+        uploads.unshift(def);
+        select(def); renderGrid();
+        toast(T('savedSession'));
       }
-      toast(T('uploadHint'));
     }
 
     // wire events
@@ -566,14 +876,78 @@
       handleFile(f);
     };
 
-    applyBtn.onclick = () => {
+    // personal / shared scope
+    if (inChat) {
+      const noteEl = overlay.querySelector('#vyWpScopeNote');
+      const syncNote = () => { if (noteEl) noteEl.textContent = scope === 'shared' ? T('sharedNote') : ''; };
+      overlay.querySelectorAll('#vyWpScope button').forEach(b => {
+        b.onclick = () => {
+          scope = b.dataset.scope;
+          overlay.querySelectorAll('#vyWpScope button').forEach(x => x.classList.toggle('active', x === b));
+          syncNote();
+        };
+      });
+      syncNote();
+    }
+
+    // adjustment presets
+    [['#vyWpBright', 'brightness', '#vyWpBrightV', v => v + '%'],
+     ['#vyWpBlur', 'blur', '#vyWpBlurV', v => String(v)],
+     ['#vyWpOver', 'overlay', '#vyWpOverV', v => v + '%'],
+     ['#vyWpScale', 'scale', '#vyWpScaleV', v => v + '%'],
+     ['#vyWpX', 'x', '#vyWpXV', v => String(v)],
+     ['#vyWpY', 'y', '#vyWpYV', v => String(v)]].forEach(([s, key, lab, fmt]) => {
+      const el = overlay.querySelector(s); if (!el) return;
+      el.oninput = () => { adjState[key] = Number(el.value) || 0; const l = overlay.querySelector(lab); if (l) l.textContent = fmt(adjState[key]); paintPreview(); };
+    });
+    const overColor = overlay.querySelector('#vyWpOverColor');
+    if (overColor) overColor.oninput = () => { adjState.overlayColor = overColor.value; paintPreview(); };
+    const animateCb = overlay.querySelector('#vyWpAnimate');
+    if (animateCb) animateCb.onchange = () => { adjState.animate = !!animateCb.checked; paintPreview(); };
+    overlay.querySelector('#vyWpAdjReset').onclick = () => {
+      adjState = adjOf({});
+      overlay.querySelector('#vyWpBright').value = adjState.brightness; overlay.querySelector('#vyWpBrightV').textContent = adjState.brightness + '%';
+      overlay.querySelector('#vyWpBlur').value = adjState.blur; overlay.querySelector('#vyWpBlurV').textContent = String(adjState.blur);
+      overlay.querySelector('#vyWpOver').value = adjState.overlay; overlay.querySelector('#vyWpOverV').textContent = adjState.overlay + '%';
+      overlay.querySelector('#vyWpScale').value = adjState.scale; overlay.querySelector('#vyWpScaleV').textContent = adjState.scale + '%';
+      overlay.querySelector('#vyWpX').value = adjState.x; overlay.querySelector('#vyWpXV').textContent = String(adjState.x);
+      overlay.querySelector('#vyWpY').value = adjState.y; overlay.querySelector('#vyWpYV').textContent = String(adjState.y);
+      overlay.querySelector('#vyWpOverColor').value = adjState.overlayColor;
+      overlay.querySelector('#vyWpAnimate').checked = adjState.animate !== false;
+      paintPreview();
+    };
+
+    // search
+    const searchInput = overlay.querySelector('#vyWpSearch');
+    if (searchInput) searchInput.oninput = () => { query = String(searchInput.value || '').trim().toLowerCase(); renderGrid(); };
+
+    applyBtn.onclick = async () => {
       if (!sel) return;
+      if (inChat) {
+        const ok = await persistConv(ctxCid, sel, adjState, scope);
+        if (!ok) return;
+        applyConvWallpaper(ctxCid);
+        toast(T('chatApplied'));
+        return;
+      }
+      gAdj = adjOf(adjState);
+      lsSet(ADJ_KEY, JSON.stringify(gAdj));
       applyWallpaper(sel);
       persist(sel);
       toast(T('applied'));
     };
 
-    overlay.querySelector('#vyWpNone').onclick = () => {
+    overlay.querySelector('#vyWpNone').onclick = async () => {
+      if (inChat) {
+        writeConvWp(ctxCid, null);
+        try {
+          await BR.api('/rest/v1/rpc/vybora_set_wallpaper', { method: 'POST', body: JSON.stringify({ p_conversation_id: ctxCid, p_config: {} }) });
+        } catch { /* ignore */ }
+        applyConvWallpaper(ctxCid);
+        sel = null; select(null);
+        toast(T('chatRemoved'));
+        return;
+      }
       applyWallpaper(null);
       persist(null);
       sel = null;
@@ -583,7 +957,7 @@
 
     renderTabs();
     renderGrid();
-    select(normalizeDef(current));
+    select(inChat ? (saved ? normalizeDef(saved.def) : null) : normalizeDef(current));
   }
 
   /* ------------------------------------------------------------------ */
@@ -856,7 +1230,14 @@
     else setTimeout(initProfileDecor, 140);
   }
 
-  window.VYBORA_WALLPAPERS = { install, open, openProfileDecor };
+  /* ------------------------------------------------------------------ */
+  /* Public API for conversation-specific wallpaper picker                  */
+  /* ------------------------------------------------------------------ */
+  function openForConversation(conversationId) {
+    open({ conversationId });
+  }
+
+  window.VYBORA_WALLPAPERS = { install, open, openForConversation, openProfileDecor, applyConvWallpaper };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

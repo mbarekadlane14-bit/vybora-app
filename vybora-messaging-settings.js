@@ -77,6 +77,9 @@
       autoDownloadVoice: 'Auto-download voice notes', autoDownloadVoiceD: 'Load voice messages automatically',
       mediaMaxMB: 'Max upload size', mediaMaxMBUnit: 'MB',
       blockedEmpty: 'You have not blocked anyone.', unblock: 'Unblock',
+      searchPh: 'Search settings…', secAdvanced: 'Advanced messaging',
+      advSaved: 'Saved messages', advFolders: 'Conversation folders', advSecret: 'Secret conversations', advScheduled: 'Scheduled messages',
+      noResults: 'No settings match your search.',
       ok: 'Done', saved: 'Saved'
     },
     ar: {
@@ -105,6 +108,9 @@
       autoDownloadVoice: 'تنزيل الرسائل الصوتية', autoDownloadVoiceD: 'تحميل الرسائل الصوتية تلقائياً',
       mediaMaxMB: 'أقصى حجم للرفع', mediaMaxMBUnit: 'م.ب',
       blockedEmpty: 'لم تقم بحظر أي شخص.', unblock: 'إلغاء الحظر',
+      searchPh: 'ابحث في الإعدادات…', secAdvanced: 'ميزات متقدمة',
+      advSaved: 'الرسائل المحفوظة', advFolders: 'مجلدات المحادثات', advSecret: 'المحادثات السرية', advScheduled: 'الرسائل المجدولة',
+      noResults: 'لا توجد إعدادات مطابقة لبحثك.',
       ok: 'تم', saved: 'تم الحفظ'
     },
     fr: {
@@ -133,6 +139,9 @@
       autoDownloadVoice: 'Télécharger les vocaux', autoDownloadVoiceD: 'Charger les messages vocaux automatiquement',
       mediaMaxMB: 'Taille max d’envoi', mediaMaxMBUnit: 'Mo',
       blockedEmpty: 'Vous n’avez bloqué personne.', unblock: 'Débloquer',
+      searchPh: 'Rechercher un réglage…', secAdvanced: 'Fonctions avancées',
+      advSaved: 'Messages enregistrés', advFolders: 'Dossiers de discussions', advSecret: 'Discussions secrètes', advScheduled: 'Messages programmés',
+      noResults: 'Aucun réglage ne correspond à votre recherche.',
       ok: 'Terminé', saved: 'Enregistré'
     },
     tr: {
@@ -161,6 +170,9 @@
       autoDownloadVoice: 'Sesli notları indir', autoDownloadVoiceD: 'Sesli mesajları otomatik yükle',
       mediaMaxMB: 'Maks. yükleme boyutu', mediaMaxMBUnit: 'MB',
       blockedEmpty: 'Kimseyi engellemediniz.', unblock: 'Engeli kaldır',
+      searchPh: 'Ayarlarda ara…', secAdvanced: 'Gelişmiş özellikler',
+      advSaved: 'Kayıtlı mesajlar', advFolders: 'Sohbet klasörleri', advSecret: 'Gizli sohbetler', advScheduled: 'Planlanan mesajlar',
+      noResults: 'Aramanızla eşleşen ayar yok.',
       ok: 'Tamam', saved: 'Kaydedildi'
     }
   };
@@ -233,6 +245,13 @@
       .vy-ms-blocked button:hover{border-color:#e5484d;color:#e5484d}
       .vy-ms-empty{padding:14px;color:var(--muted);font-size:12.5px;text-align:center}
       .vy-ms-foot{position:sticky;bottom:0;background:var(--surface);padding-top:8px}
+      .vy-ms-search{position:relative;margin:10px 0 2px}
+      .vy-ms-search input{width:100%;padding:10px 12px 10px 36px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:13px;outline:0}
+      .vy-ms-search svg{position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
+      .vy-ms-adv{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px}
+      .vy-ms-adv button{flex:1 1 44%;min-width:132px;display:inline-flex;align-items:center;gap:8px;justify-content:center;padding:11px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:700}
+      .vy-ms-adv button:hover{border-color:var(--accent);color:var(--accent)}
+      .vy-ms-none{padding:18px;text-align:center;color:var(--muted);font-size:12.5px}
     `;
     document.head.appendChild(st);
   }
@@ -320,6 +339,8 @@
           <button type="button" class="iconbtn" onclick="closeModal()" aria-label="close">${ICO('close', 18)}</button>
         </div>
 
+        <div class="vy-ms-search">${ICO('search', 16)}<input type="search" id="vyMsSearch" placeholder="${esc(T('searchPh'))}" aria-label="${esc(T('searchPh'))}"></div>
+
         <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('bell', 15)}${esc(T('secNotif'))}</div>
           <div class="vy-ms-group">
             ${toggleRow('msgNotif', 'msgNotif', 'msgNotifD')}
@@ -378,6 +399,19 @@
           <div class="vy-ms-group" id="vyMsBlocked"></div>
         </div>
 
+        <div class="vy-ms-sec" id="vyMsAdvanced"><div class="vy-ms-sec-title">${ICO('sparkles', 15)}${esc(T('secAdvanced'))}</div>
+          <div class="vy-ms-group">
+            <div class="vy-ms-adv">
+              <button type="button" data-ms-open="saved">${ICO('bookmark', 15)}<span>${esc(T('advSaved'))}</span></button>
+              <button type="button" data-ms-open="folders">${ICO('folder', 15)}<span>${esc(T('advFolders'))}</span></button>
+              <button type="button" data-ms-open="scheduled">${ICO('calendar', 15)}<span>${esc(T('advScheduled'))}</span></button>
+              <button type="button" data-ms-open="secret">${ICO('shield', 15)}<span>${esc(T('advSecret'))}</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="vy-ms-none" id="vyMsNoResults" style="display:none">${esc(T('noResults'))}</div>
+
         <div class="vy-ms-foot modal-actions"><button type="button" class="btn" onclick="closeModal()">${esc(T('ok'))}</button></div>
       </div>`;
     BR.modal(html);
@@ -404,6 +438,42 @@
       };
     });
     renderBlocked();
+
+    /* Searchable settings: filter the section cards by their text. */
+    const searchEl = root.querySelector('#vyMsSearch');
+    if (searchEl) {
+      const noRes = root.querySelector('#vyMsNoResults');
+      searchEl.oninput = () => {
+        const q = searchEl.value.trim().toLowerCase();
+        let visible = 0;
+        root.querySelectorAll('.vy-ms-sec').forEach(sec => {
+          if (sec.id === 'vyMsAdvanced' && !q) { sec.style.display = ''; visible++; return; }
+          const match = !q || sec.textContent.toLowerCase().includes(q);
+          sec.style.display = match ? '' : 'none';
+          if (match) visible++;
+        });
+        if (noRes) noRes.style.display = visible ? 'none' : '';
+      };
+    }
+
+    /* Advanced messaging entry points (delegated to the extras module). */
+    root.querySelectorAll('[data-ms-open]').forEach(el => {
+      el.onclick = () => {
+        const tool = el.dataset.msOpen;
+        const X = window.VYBORA_MSG_EXTRAS;
+        if (!X) { BR.toast?.(T('saved')); return; }
+        BR.closeModal();
+        setTimeout(() => {
+          try {
+            if (tool === 'saved') X.openSaved();
+            else if (tool === 'folders') X.openFoldersManager();
+            else if (tool === 'scheduled') X.openScheduledList();
+            else if (tool === 'secret') X.openSecretManager();
+          } catch { }
+        }, 60);
+      };
+    });
+
     try { window.VYBORA_SOUNDS?.unlock?.(); } catch { }
   }
 

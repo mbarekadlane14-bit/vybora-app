@@ -30,7 +30,7 @@
       sharedLinks: 'View Shared Links', sharedLinksDesc: 'Review web links shared in messages',
       sharedAudio: 'View Shared Voice Messages', sharedAudioDesc: 'Listen to voice notes and audio sent in this chat',
       secPersonal: 'Personalization',
-      chatTheme: 'Change Chat Theme', chatThemeDesc: 'Pick a preset atmosphere and backdrop',
+      chatTheme: 'Chat Wallpaper Studio', chatThemeDesc: 'Premium wallpapers with categories, adjustments, and personal/shared options',
       chatColor: 'Change Chat Color', chatColorDesc: 'Customize outgoing message bubble color',
       defaultEmoji: 'Change Default Emoji', defaultEmojiDesc: 'Choose the quick-send reaction emoji',
       nicknames: 'Set Custom Nicknames', nicknamesDesc: 'Assign custom display names in this chat',
@@ -56,6 +56,10 @@
       pickColor: 'Choose Bubble Color', customColor: 'Custom color', save: 'Save', reset: 'Reset', cancel: 'Cancel',
       saved: 'Saved ✓',
       nickPlaceholder: 'Enter nickname…',
+      lockMyNick: 'Lock My Nickname',
+      lockMyNickDesc: 'Prevent others from changing your name in this chat',
+      nickLockedByUser: 'This user has locked their nickname',
+      nickOwnLabel: 'Their nickname',
       shapeLabel: 'Bubble shape', shapeRounded: 'Rounded', shapePill: 'Pill', shapeClassic: 'Classic',
       densityLabel: 'Spacing', densityComfort: 'Comfortable', densityCompact: 'Compact',
       sizeLabel: 'Text size', sizeSmall: 'Small', sizeMedium: 'Medium', sizeLarge: 'Large',
@@ -99,7 +103,7 @@
       sharedLinks: 'عرض الروابط المشتركة', sharedLinksDesc: 'مراجعة روابط الويب المتبادلة في الرسائل',
       sharedAudio: 'عرض الرسائل الصوتية المشتركة', sharedAudioDesc: 'الاستماع إلى الرسائل الصوتية والمقاطع المرسلة هنا',
       secPersonal: 'التخصيص',
-      chatTheme: 'تغيير سمة الدردشة', chatThemeDesc: 'اختر أجواء وخلفية مخصصة للمحادثة',
+      chatTheme: 'استوديو خلفيات المحادثة', chatThemeDesc: 'خلفيات مميزة مع فئات وتعديلات وخيارات شخصية ومشتركة',
       chatColor: 'تغيير لون الدردشة', chatColorDesc: 'تخصيص لون فقاعات رسائلك الصادرة',
       defaultEmoji: 'تغيير الرمز التعبيري الافتراضي', defaultEmojiDesc: 'اختر رمز التفاعل السريع لهذه المحادثة',
       nicknames: 'تعيين ألقاب مخصصة', nicknamesDesc: 'تحديد أسماء مستعارة للمشاركين في المحادثة',
@@ -125,6 +129,10 @@
       pickColor: 'اختر لون الفقاعات', customColor: 'لون مخصص', save: 'حفظ', reset: 'إعادة تعيين', cancel: 'إلغاء',
       saved: 'تم الحفظ ✓',
       nickPlaceholder: 'أدخل لقباً…',
+      lockMyNick: 'قفل كنيتي',
+      lockMyNickDesc: 'منع الآخرين من تغيير اسمك في هذه المحادثة',
+      nickLockedByUser: 'قام هذا المستخدم بقفل كنيته',
+      nickOwnLabel: 'كنيته',
       shapeLabel: 'شكل الفقاعة', shapeRounded: 'دائري', shapePill: 'بيضاوي', shapeClassic: 'كلاسيكي',
       densityLabel: 'التباعد', densityComfort: 'مريح', densityCompact: 'مضغوط',
       sizeLabel: 'حجم النص', sizeSmall: 'صغير', sizeMedium: 'متوسط', sizeLarge: 'كبير',
@@ -190,6 +198,10 @@
       noMedia: 'Aucun média partagé.', noFiles: 'Aucun fichier partagé.', noLinks: 'Aucun lien partagé.', noAudio: 'Aucun message vocal partagé.',
       pickColor: 'Couleur des bulles', customColor: 'Couleur personnalisée', save: 'Enregistrer', reset: 'Réinitialiser', cancel: 'Annuler',
       saved: 'Enregistré ✓', nickPlaceholder: 'Surnom…',
+      lockMyNick: 'Verrouiller mon surnom',
+      lockMyNickDesc: 'Empêcher les autres de changer votre nom dans cette discussion',
+      nickLockedByUser: 'Cet utilisateur a verrouillé son surnom',
+      nickOwnLabel: 'Son surnom',
       shapeLabel: 'Forme', shapeRounded: 'Arrondi', shapePill: 'Pilule', shapeClassic: 'Classique',
       densityLabel: 'Densité', densityComfort: 'Confortable', densityCompact: 'Compact',
       sizeLabel: 'Taille du texte', sizeSmall: 'Petit', sizeMedium: 'Moyen', sizeLarge: 'Grand',
@@ -249,6 +261,10 @@
       noMedia: 'Henüz paylaşılan medya yok.', noFiles: 'Henüz paylaşılan dosya yok.', noLinks: 'Henüz paylaşılan bağlantı yok.', noAudio: 'Henüz paylaşılan sesli mesaj yok.',
       pickColor: 'Balon Rengi Seç', customColor: 'Özel renk', save: 'Kaydet', reset: 'Sıfırla', cancel: 'İptal',
       saved: 'Kaydedildi ✓', nickPlaceholder: 'Takma ad…',
+      lockMyNick: 'Takma Adımı Kilitle',
+      lockMyNickDesc: 'Bu sohbette başkalarının adınızı değiştirmesini önleyin',
+      nickLockedByUser: 'Bu kullanıcı takma adını kilitledi',
+      nickOwnLabel: 'Takma adı',
       shapeLabel: 'Balon şekli', shapeRounded: 'Yuvarlak', shapePill: 'Hap', shapeClassic: 'Klasik',
       densityLabel: 'Aralık', densityComfort: 'Rahat', densityCompact: 'Sıkı',
       sizeLabel: 'Metin boyutu', sizeSmall: 'Küçük', sizeMedium: 'Orta', sizeLarge: 'Büyük',
@@ -352,6 +368,14 @@
       .vy-emoji-pick-grid button.active{outline:2px solid var(--accent);background:rgba(var(--accent-rgb),.14)}
       .vy-friend-chk{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--surface2);cursor:pointer}
       .vy-friend-chk input{width:18px;height:18px;accent-color:var(--accent)}
+
+      /* Nicknames */
+      .vy-nick-in{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:13px;outline:none}
+      .vy-nick-in:focus{border-color:var(--accent)}
+      .vy-nick-in:disabled{opacity:.6;cursor:not-allowed}
+      .vy-nick-locked{display:flex;align-items:center;gap:5px;width:100%;font-size:11.5px;font-weight:600;color:var(--warn,#e2a23b);padding:2px 2px 0}
+      .vy-nick-locked svg{width:13px;height:13px;flex:0 0 auto}
+      .vy-nick-own{width:100%;font-size:11px;color:var(--muted);padding:2px 2px 0}
     `;
     document.head.append(st);
   }
@@ -458,7 +482,7 @@
 
         <div class="vy-det-sec">
           <div class="vy-det-sec-title">${esc(T('secPersonal'))}</div>
-          ${row('vyDetTheme', svg('image'), T('chatTheme'), T('chatThemeDesc'))}
+          ${row('vyDetWallpaper', svg('image'), T('chatTheme'), T('chatThemeDesc'))}
           ${row('vyDetColor', svg('edit'), T('chatColor'), T('chatColorDesc'))}
           ${row('vyDetEmoji', defEmoji, T('defaultEmoji'), T('defaultEmojiDesc'), defEmoji)}
           ${row('vyDetNicknames', svg('user'), T('nicknames'), T('nicknamesDesc'))}
@@ -511,7 +535,8 @@
     $('vyDetSharedAudio').onclick = () => openSharedAudio(ctx);
     $('vyDetShot').onclick = () => { close(); window.VYBORA_CHAT_UI?.openScreenshot?.('full'); };
 
-    $('vyDetTheme').onclick = () => openThemeModal(ctx);
+    $('vyDetWallpaper').onclick = () => openWallpaperModal(ctx);
+    $('vyDetColor').onclick = () => openColorModal(ctx);
     $('vyDetColor').onclick = () => openColorModal(ctx);
     $('vyDetEmoji').onclick = () => openDefaultEmojiModal(ctx, pane);
     $('vyDetNicknames').onclick = () => openNicknamesModal(ctx, pane);
@@ -632,8 +657,16 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Personalization (Theme, Color, Default Emoji, Nicknames, Appearance)*/
+  /* Personalization (Wallpaper, Color, Default Emoji, Nicknames, Appearance)*/
   /* ------------------------------------------------------------------ */
+  function openWallpaperModal(ctx) {
+    if (window.VYBORA_WALLPAPERS && window.VYBORA_WALLPAPERS.openForConversation) {
+      window.VYBORA_WALLPAPERS.openForConversation(ctx.convId);
+    } else {
+      BR.toast('Wallpaper module not loaded');
+    }
+  }
+
   function openThemeModal(ctx) {
     if (window.VYBORA_CHAT?.openThemePicker) {
       window.VYBORA_CHAT.openThemePicker();
@@ -706,34 +739,82 @@
     });
   }
 
+  async function rpc(name, body) {
+    return api('/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(body || {})
+    });
+  }
+
   function openNicknamesModal(ctx, pane) {
     const list = ctx.members;
+    const myId = me()?.id;
+    const myMem = list.find(m => m.user_id === myId);
+    const iLocked = !!(myMem && (myMem.nickname_locked === true || myMem.nickname_locked === 'true'));
+
+    const rowFor = m => {
+      const p = ctx.profiles.get(m.user_id);
+      const isMe = m.user_id === myId;
+      const priv = (ctx.privateNicks && ctx.privateNicks.get(m.user_id)) || '';
+      const own = isMe ? (priv || m.nickname || '') : priv;
+      const targetLocked = !!(m.nickname_locked === true || m.nickname_locked === 'true');
+      const locked = !isMe && targetLocked;
+      const lockedNote = locked ? `<div class="vy-nick-locked">${svg('lock', 13)}<span>${esc(T('nickLockedByUser'))}</span></div>` : '';
+      const ownHint = (!isMe && !locked && m.nickname) ? `<div class="vy-nick-own">${esc(T('nickOwnLabel'))}: ${esc(m.nickname)}</div>` : '';
+      return `<div class="vy-item-card" style="flex-wrap:wrap">
+        ${ctx.avatarNode(p?.avatar_url, p?.full_name || 'User', false)}
+        <div class="vy-item-card-meta"><b>${esc(p?.full_name || 'VYBORA User')}${isMe ? ' • ' + esc(T('you')) : ''}</b></div>
+        <input class="vy-nick-in" data-uid="${esc(m.user_id)}" value="${esc(own)}" placeholder="${esc(T('nickPlaceholder'))}" ${locked ? 'disabled' : ''} style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);${locked ? 'opacity:.6' : ''}">
+        ${ownHint}
+        ${lockedNote}
+      </div>`;
+    };
+
+    const lockRow = `<div class="vy-item-card" style="background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.28)">
+      <div class="vy-det-ic">${svg('lock')}</div>
+      <div class="vy-item-card-meta"><b>${esc(T('lockMyNick'))}</b><small>${esc(T('lockMyNickDesc'))}</small></div>
+      <label class="vy-switch"><input type="checkbox" id="vyNickLockToggle" ${iLocked ? 'checked' : ''}><span class="vy-switch-track"><span class="vy-switch-thumb"></span></span></label>
+    </div>`;
+
     BR.modal(`<div class="modal-head"><h3>${svg('user')} ${esc(T('nicknames'))}</h3><button class="iconbtn" aria-label="close" onclick="closeModal()">${svg('close')}</button></div>
-      <div class="vy-list-scroll" id="vyNickList">${list.map(m => {
-        const p = ctx.profiles.get(m.user_id);
-        const curNick = ctx.nicknameFor(m.user_id);
-        return `<div class="vy-item-card" style="flex-wrap:wrap">
-          ${ctx.avatarNode(p?.avatar_url, p?.full_name || 'User', false)}
-          <div class="vy-item-card-meta"><b>${esc(p?.full_name || 'VYBORA User')}</b></div>
-          <input class="vy-nick-in" data-uid="${esc(m.user_id)}" value="${esc(curNick)}" placeholder="${esc(T('nickPlaceholder'))}" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)">
-        </div>`;
-      }).join('')}</div>
+      <div class="vy-list-scroll" id="vyNickList">${lockRow}${list.map(rowFor).join('')}</div>
       <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">${esc(T('cancel'))}</button><button class="btn" id="vyNickSave">${esc(T('save'))}</button></div>`);
+
+    const lockToggle = $('vyNickLockToggle');
+    if (lockToggle) lockToggle.onchange = async () => {
+      const want = lockToggle.checked;
+      if (myMem) myMem.nickname_locked = want;
+      try {
+        await rpc('vybora_set_nickname_lock', { p_conversation_id: ctx.convId, p_locked: want });
+      } catch {
+        try { await ctx.resilientWrite('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(myId)}`, { nickname_locked: want }, 'return=minimal'); } catch { }
+      }
+      BR.toast(T('saved'));
+      openNicknamesModal(ctx, pane);
+    };
 
     $('vyNickSave').onclick = async () => {
       const nickMap = {};
-      const updates = [];
+      const jobs = [];
       $('vyNickList').querySelectorAll('.vy-nick-in').forEach(inp => {
         const uid = inp.dataset.uid;
         const val = inp.value.trim();
-        if (val) nickMap[uid] = val;
         const mem = ctx.members.find(x => x.user_id === uid);
-        if (mem) mem.nickname = val || null;
-        updates.push(
-          ctx.resilientWrite('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(uid)}`, { nickname: val || null }, 'return=minimal').catch(() => { })
-        );
+        if (uid === myId) {
+          if (mem) mem.nickname = val || null;
+          jobs.push(rpc('vybora_set_nickname', { p_conversation_id: ctx.convId, p_target_user_id: uid, p_nickname: val || null })
+            .catch(() => ctx.resilientWrite('conversation_members', 'PATCH', `?conversation_id=eq.${encodeURIComponent(ctx.convId)}&user_id=eq.${encodeURIComponent(uid)}`, { nickname: val || null }, 'return=minimal').catch(() => { })));
+          return;
+        }
+        if (val) nickMap[uid] = val;
+        const targetLocked = !!(mem && (mem.nickname_locked === true || mem.nickname_locked === 'true'));
+        if (targetLocked) return;
+        jobs.push(rpc('vybora_set_nickname', { p_conversation_id: ctx.convId, p_target_user_id: uid, p_nickname: val || null })
+          .then(() => { if (val) ctx.privateNicks?.set(uid, val); else ctx.privateNicks?.delete(uid); })
+          .catch(() => { }));
       });
-      await Promise.all(updates);
+      await Promise.all(jobs);
       await persistConvSettings(ctx, { nicknames: nickMap });
       ctx.renderChatHeader();
       BR.closeModal();
