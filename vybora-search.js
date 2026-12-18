@@ -43,6 +43,8 @@
 
     const $ = id => document.getElementById(id);
     const { state, safe, tr, modal, vyAvatar, vyProfileLink, vyLoadProfileMap, vyBadgeIf } = bridge;
+    const STAGE_L = { ar:{stages:'المنصات',no:'لا توجد منصات مطابقة',open:'فتح'}, en:{stages:'Stages',no:'No matching stages found',open:'Open'}, fr:{stages:'Stages',no:'Aucune stage trouvée',open:'Ouvrir'}, tr:{stages:'Sahneler',no:'Eşleşen sahne yok',open:'Aç'} }[String(state.lang||document.documentElement.lang||'en').slice(0,2)] || {stages:'Stages',no:'No matching stages found',open:'Open'};
+    const stageInitial = (n)=> (String(n||'S').trim()[0]||'S').toUpperCase();
 
     // Social action labels for search-result rows (Follow / Add friend / Message).
     const SOC = {
@@ -66,14 +68,15 @@
     function renderView(q, data) {
       const box = $('searchResults');
       if (!box || !data) return;
-      const { people, posts, photos, keywords } = data;
+      const { people, posts, photos, keywords, stages = [] } = data;
       const tab = activeTab;
       const tabs = [
-        ['all', `${tr('searchAll')} (${people.length + posts.length + photos.length + keywords.length})`],
-        ['users', `👥 ${tr('searchUsers')} (${people.length})`],
+        ['all', `${tr('searchAll')} (${people.length + posts.length + photos.length + keywords.length + stages.length})`],
+        ['users', `👤 ${tr('searchUsers')} (${people.length})`],
+        ['stages', `◈ ${STAGE_L.stages} (${stages.length})`],
         ['posts', `📝 ${tr('searchPosts')} (${posts.length})`],
         ['photos', `🖼️ ${tr('searchPhotos')} (${photos.length})`],
-        ['keywords', `🏷️ ${tr('searchKeywords')} (${keywords.length})`]
+        ['keywords', `🔎 ${tr('searchKeywords')} (${keywords.length})`]
       ];
 
       const usersHtml = `<section><h3>👥 ${safe(tr('searchUsers'))} (${people.length})</h3>${
@@ -108,10 +111,16 @@
           : `<p class="muted">${safe(tr('noKeywordsFound'))}</p>`
       }</section>`;
 
+      const stagesList = Array.isArray(stages) ? stages : [];
+      const stagesHtml = `<section><h3>◈ ${safe(STAGE_L.stages)} (${stagesList.length})</h3>${
+        stagesList.map(s => `<div class="person"><div class="avatar">${s.avatar_url?`<img src="${safe(s.avatar_url)}" alt="" loading="lazy" onerror="this.style.display='none'">`:safe(stageInitial(s.name))}</div><div class="meta"><b>${safe(s.name||'Stage')}</b>${s.is_verified?'<span class="vx-verified" role="img" aria-label="Verified" title="Verified"></span>':''}<small class="muted">@${safe(s.handle||'')}${s.category?' · '+safe(s.category):''}${s.description?' · '+safe(String(s.description).slice(0,60)):''}</small></div><button class="btn secondary" data-open-stage="${safe(s.id)}">${safe(STAGE_L.open)}</button></div>`).join('') || `<p class="muted">${safe(STAGE_L.no)}</p>`
+      }</section>`;
+
       box.classList.remove('empty');
       box.innerHTML = `<div class="vy-search-tabs">${tabs.map(([id, lbl]) => `<button type="button" class="vy-search-tab ${tab === id ? 'active' : ''}" data-stab="${id}">${safe(lbl)}</button>`).join('')}</div><div class="vy-search-groups">${
-        tab === 'all' ? usersHtml + postsHtml + photosHtml + keywordsHtml
+        tab === 'all' ? usersHtml + stagesHtml + postsHtml + photosHtml + keywordsHtml
           : tab === 'users' ? usersHtml
+          : tab === 'stages' ? stagesHtml
           : tab === 'posts' ? postsHtml
           : tab === 'photos' ? photosHtml
           : keywordsHtml
@@ -136,6 +145,16 @@
           const src = item.image_url || item.media_url || item.video_url;
           const isVid = item.media_type === 'video' || !!item.video_url;
           modal(`<div class="modal-head"><h3>${safe(item.profiles?.full_name || 'VYBORA')}</h3><button class="iconbtn" type="button" onclick="closeModal()">×</button></div>${isVid ? `<video src="${safe(src)}" controls style="width:100%;max-height:70vh;border-radius:12px;margin-top:10px"></video>` : `<img src="${safe(src)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;margin-top:10px">`}${item.content ? `<p dir="auto">${safe(item.content)}</p>` : ''}`);
+        };
+      });
+      box.querySelectorAll('[data-open-stage]').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.openStage;
+          if (window.VYBORA_STAGE && typeof window.VYBORA_STAGE.openStage === 'function') {
+            window.VYBORA_STAGE.openStage(id);
+          } else {
+            window.location.hash = '#stages';
+          }
         };
       });
     }
@@ -185,13 +204,16 @@
           : querySupabase(`/rest/v1/stories?text_content=ilike.*${enc}*&media_url=not.is.null&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id,user_id,text_content,media_url,media_type,created_at&order=created_at.desc&limit=15`)
         ).catch(() => []);
 
-        const [peopleRaw, postsRaw, mediaRaw, storiesRaw] = await Promise.all([peopleReq, postsReq, mediaReq, storiesReq]);
+        const stagesReq = querySupabase(`/rest/v1/vy_stages?or=(name.ilike.*${enc}*,handle.ilike.*${enc}*,category.ilike.*${enc}*,description.ilike.*${enc}*)&status=eq.active&visibility=eq.public&select=id,name,handle,stage_type,category,description,avatar_url,is_verified,follower_count,visibility,status,created_at&order=is_verified.desc,follower_count.desc,created_at.desc&limit=20`).catch(() => []);
+
+        const [peopleRaw, postsRaw, mediaRaw, storiesRaw, stagesRaw] = await Promise.all([peopleReq, postsReq, mediaReq, storiesReq, stagesReq]);
         if (mySeq !== seq) return;
 
         const people = Array.isArray(peopleRaw) ? peopleRaw : [];
         const posts = await vyLoadProfileMap(Array.isArray(postsRaw) ? postsRaw : []);
         const mediaMapped = await vyLoadProfileMap(Array.isArray(mediaRaw) ? mediaRaw : []);
         const storiesMapped = await vyLoadProfileMap(Array.isArray(storiesRaw) ? storiesRaw : []);
+        const stages = Array.isArray(stagesRaw) ? stagesRaw : [];
         if (mySeq !== seq) return;
 
         const photoMap = new Map();
@@ -207,7 +229,7 @@
 
         const photos = [...photoMap.values()];
         const keywords = extractKeywords(clean, people, posts);
-        cache = { people, posts, photos, keywords };
+        cache = { people, posts, photos, keywords, stages };
         renderView(q, cache);
       } catch (err) {
         if (mySeq !== seq) return;

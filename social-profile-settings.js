@@ -655,7 +655,7 @@
     const pct = Math.min(100, Math.round(count / 100 * 100));
     $('vyRefBar').style.width = pct + '%';
     $('vyRefText').innerHTML = pct >= 100
-      ? `<span class="vy-verified-flag">${esc(S('unlocked'))}</span>`
+      ? `${BR.vyBadgeHTML ? BR.vyBadgeHTML() : ''}<span class="vy-verified-flag">${esc(S('unlocked'))}</span>`
       : `<b>${count} / 100</b> ${esc(S('invited'))} · ${esc(S('progress'))} ${pct}%${count < 100 ? ` · <b>${100 - count}</b> ${esc(S('needMore'))}` : ''}`;
     if (count >= 100) unlockVerificationIfReady();
   }
@@ -681,7 +681,7 @@
       <h4>✓ ${esc(S('verifyRequests'))} (${v.length})</h4>
       ${v.map(x => `<div class="vy-admin-row"><b>${esc(x.user_id)}</b><p class="small muted">${esc(x.reason || '')}</p><div class="vy-social-actions"><button type="button" class="btn" data-vx-vreq="${esc(x.id)}" data-approve="1">${esc(S('approve'))}</button><button type="button" class="btn ghost" data-vx-vreq="${esc(x.id)}" data-approve="0">${esc(S('reject'))}</button></div></div>`).join('') || `<div class="small muted">${esc(S('empty'))}</div>`}
       <h4>👤 ${esc(S('newSignups'))} (${s.length})</h4>
-      ${s.map(u => `<div class="vy-admin-row"><b>${esc(u.full_name || u.id)}</b> ${u.is_verified ? '<span class="vy-verified-flag">✓</span>' : ''}<div class="small muted">${u.created_at ? new Date(u.created_at).toLocaleDateString() : ''}</div></div>`).join('') || `<div class="small muted">${esc(S('empty'))}</div>`}`;
+      ${s.map(u => `<div class="vy-admin-row"><b>${esc(u.full_name || u.id)}</b> ${u.is_verified ? (BR.vyBadgeHTML ? BR.vyBadgeHTML() : '') : ''}<div class="small muted">${u.created_at ? new Date(u.created_at).toLocaleDateString() : ''}</div></div>`).join('') || `<div class="small muted">${esc(S('empty'))}</div>`}`;
     body.querySelectorAll('[data-vx-report-done]').forEach(b => b.onclick = async () => {
       try { await BR.api(`/rest/v1/reports?id=eq.${encodeURIComponent(b.dataset.vxReportDone)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'reviewed', reviewed_by: ME(), reviewed_at: new Date().toISOString() }) }); b.closest('.vy-admin-row').remove(); }
       catch (e) { toast(e.message); }

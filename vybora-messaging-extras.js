@@ -357,14 +357,8 @@
 
   async function dispatchScheduled() {
     const uid = me()?.id; if (!uid) return;
-    /* Prefer the server RPC when the migration is present. */
-    let handledByRpc = false;
-    try {
-      await api('/rest/v1/rpc/vybora_dispatch_due_scheduled_messages', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({}) });
-      handledByRpc = true;
-    } catch { }
-    if (handledByRpc) return;
-    /* Fallback: send due messages directly. */
+    /* vybora_dispatch_due_scheduled_messages is service_role-only by design,
+       so it cannot be called from the browser. Dispatch our own due messages. */
     try {
       const rows = await api(`/rest/v1/vy_scheduled_messages?user_id=eq.${encodeURIComponent(uid)}&status=eq.pending&send_at=lte.${encodeURIComponent(new Date().toISOString())}&select=*`);
       for (const r of (rows || [])) {

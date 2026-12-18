@@ -518,8 +518,8 @@
   /* ------------------------------------------------------------------ */
   function install(bridge) {
     BR = bridge || window.VYBORA_BRIDGE;
-    // Dispatch due scheduled messages best-effort when the app loads.
-    try { if (BR && BR.api) BR.api('/rest/v1/rpc/vybora_dispatch_due_scheduled_messages', { method: 'POST', body: '{}' }).catch(() => { }); } catch { }
+    // Scheduled-message dispatch is handled by vybora-messaging-extras.js.
+    // The dispatch RPC is service_role-only, so it must never be called here.
   }
   let BR = null;
 

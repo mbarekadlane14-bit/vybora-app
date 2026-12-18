@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="VYBORA verified">
+  <defs>
+    <linearGradient id="vyOuter" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#c79bff"/>
+      <stop offset=".28" stop-color="#9a55ff"/>
+      <stop offset=".62" stop-color="#7323e6"/>
+      <stop offset="1" stop-color="#3f0b92"/>
+    </linearGradient>
+    <linearGradient id="vyRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4e6ff" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#c79aff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#6a22cf" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="vyInner" x1=".15" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#3f0f7f"/>
+      <stop offset=".38" stop-color="#300963"/>
+      <stop offset=".72" stop-color="#240548"/>
+      <stop offset="1" stop-color="#1a0438"/>
+    </linearGradient>
+    <linearGradient id="vyInnerRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a4ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#5c1ab5" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="vyGloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6beff" stop-opacity=".42"/>
+      <stop offset=".55" stop-color="#d6beff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#d6beff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="vyV" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#e9d8ff"/>
+      <stop offset=".7" stop-color="#c8a4fa"/>
+      <stop offset="1" stop-color="#aa76f6"/>
+    </linearGradient>
+    <linearGradient id="vyCheck" x1=".2" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#ecdfff"/>
+      <stop offset="1" stop-color="#c094ff"/>
+    </linearGradient>
+    <linearGradient id="vyEdge" x1="0" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+      <stop offset=".5" stop-color="#d7b9ff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#7b34d8" stop-opacity=".15"/>
+    </linearGradient>
+    <clipPath id="vyClipOuter"><path d="M 32 4.8 C 35.02 4.8 37.86 8.78 41.07 10.1 C 44.28 11.43 49.1 10.63 51.23 12.77 C 53.37 14.9 52.57 19.72 53.9 22.93 C 55.22 26.14 59.2 28.98 59.2 32 C 59.2 35.02 55.22 37.86 53.9 41.07 C 52.57 44.28 53.37 49.1 51.23 51.23 C 49.1 53.37 44.28 52.57 41.07 53.9 C 37.86 55.22 35.02 59.2 32 59.2 C 28.98 59.2 26.14 55.22 22.93 53.9 C 19.72 52.57 14.9 53.37 12.77 51.23 C 10.63 49.1 11.43 44.28 10.1 41.07 C 8.78 37.86 4.8 35.02 4.8 32 C 4.8 28.98 8.78 26.14 10.1 22.93 C 11.43 19.72 10.63 14.9 12.77 12.77 C 14.9 10.63 19.72 11.43 22.93 10.1 C 26.14 8.78 28.98 4.8 32 4.8 Z"/></clipPath>
+    <clipPath id="vyClipInner"><path d="M 32 9.64 C 34.58 9.64 37.01 13.04 39.75 14.18 C 42.5 15.31 46.62 14.63 48.44 16.46 C 50.27 18.28 49.59 22.4 50.72 25.15 C 51.86 27.89 55.26 30.32 55.26 32.9 C 55.26 35.48 51.86 37.91 50.72 40.65 C 49.59 43.4 50.27 47.52 48.44 49.34 C 46.62 51.17 42.5 50.49 39.75 51.62 C 37.01 52.76 34.58 56.16 32 56.16 C 29.42 56.16 26.99 52.76 24.25 51.62 C 21.5 50.49 17.38 51.17 15.56 49.34 C 13.73 47.52 14.41 43.4 13.28 40.65 C 12.14 37.91 8.74 35.48 8.74 32.9 C 8.74 30.32 12.14 27.89 13.28 25.15 C 14.41 22.4 13.73 18.28 15.56 16.46 C 17.38 14.63 21.5 15.31 24.25 14.18 C 26.99 13.04 29.42 9.64 32 9.64 Z"/></clipPath>
+    <filter id="vyGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="0" dy=".55" stdDeviation=".7" flood-color="#3c0a86" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <g filter="url(#vyGlow)">
+    <path d="M 32 4.8 C 35.02 4.8 37.86 8.78 41.07 10.1 C 44.28 11.43 49.1 10.63 51.23 12.77 C 53.37 14.9 52.57 19.72 53.9 22.93 C 55.22 26.14 59.2 28.98 59.2 32 C 59.2 35.02 55.22 37.86 53.9 41.07 C 52.57 44.28 53.37 49.1 51.23 51.23 C 49.1 53.37 44.28 52.57 41.07 53.9 C 37.86 55.22 35.02 59.2 32 59.2 C 28.98 59.2 26.14 55.22 22.93 53.9 C 19.72 52.57 14.9 53.37 12.77 51.23 C 10.63 49.1 11.43 44.28 10.1 41.07 C 8.78 37.86 4.8 35.02 4.8 32 C 4.8 28.98 8.78 26.14 10.1 22.93 C 11.43 19.72 10.63 14.9 12.77 12.77 C 14.9 10.63 19.72 11.43 22.93 10.1 C 26.14 8.78 28.98 4.8 32 4.8 Z" fill="url(#vyOuter)" stroke="url(#vyRim)" stroke-width="1.15"/>
+    <path d="M 32 7.25 C 34.81 7.25 37.45 10.95 40.43 12.19 C 43.42 13.42 47.9 12.67 49.89 14.66 C 51.88 16.65 51.13 21.13 52.36 24.12 C 53.6 27.1 57.3 29.74 57.3 32.55 C 57.3 35.36 53.6 38 52.36 40.98 C 51.13 43.97 51.88 48.45 49.89 50.44 C 47.9 52.43 43.42 51.68 40.43 52.91 C 37.45 54.15 34.81 57.85 32 57.85 C 29.19 57.85 26.55 54.15 23.57 52.91 C 20.58 51.68 16.1 52.43 14.11 50.44 C 12.12 48.45 12.87 43.97 11.64 40.98 C 10.4 38 6.7 35.36 6.7 32.55 C 6.7 29.74 10.4 27.1 11.64 24.12 C 12.87 21.13 12.12 16.65 14.11 14.66 C 16.1 12.67 20.58 13.42 23.57 12.19 C 26.55 10.95 29.19 7.25 32 7.25 Z" fill="none" stroke="url(#vyEdge)" stroke-width=".55" stroke-opacity=".8"/>
+    <path d="M 32 9.64 C 34.58 9.64 37.01 13.04 39.75 14.18 C 42.5 15.31 46.62 14.63 48.44 16.46 C 50.27 18.28 49.59 22.4 50.72 25.15 C 51.86 27.89 55.26 30.32 55.26 32.9 C 55.26 35.48 51.86 37.91 50.72 40.65 C 49.59 43.4 50.27 47.52 48.44 49.34 C 46.62 51.17 42.5 50.49 39.75 51.62 C 37.01 52.76 34.58 56.16 32 56.16 C 29.42 56.16 26.99 52.76 24.25 51.62 C 21.5 50.49 17.38 51.17 15.56 49.34 C 13.73 47.52 14.41 43.4 13.28 40.65 C 12.14 37.91 8.74 35.48 8.74 32.9 C 8.74 30.32 12.14 27.89 13.28 25.15 C 14.41 22.4 13.73 18.28 15.56 16.46 C 17.38 14.63 21.5 15.31 24.25 14.18 C 26.99 13.04 29.42 9.64 32 9.64 Z" fill="url(#vyInner)" stroke="url(#vyInnerRim)" stroke-width=".7"/>
+    <g clip-path="url(#vyClipInner)">
+      <rect x="8" y="7" width="48" height="25" fill="url(#vyGloss)" opacity=".55"/>
+      <ellipse cx="38" cy="47" rx="20" ry="10" fill="#0d0120" opacity=".38" transform="rotate(-12 38 47)"/>
+    </g>
+    <g clip-path="url(#vyClipOuter)">
+      <ellipse cx="24" cy="14.5" rx="15" ry="5.2" fill="#ffffff" opacity=".28" transform="rotate(-8 24 14.5)"/>
+    </g>
+    <path d="M18.0 17.8 L31.8 45.0 L45.8 17.8" fill="none" stroke="url(#vyV)" stroke-width="8.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19.6 19.2 L31.6 42.4" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M24.2 36.0 L31.4 43.2 L47.0 22.6" fill="none" stroke="url(#vyCheck)" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25.3 36.6 L31.1 42.4 L45.2 24.0" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="1.0" stroke-linecap="round"/>
+    <path d="M50.2 14.2 l.7 1.9 1.9 .7 -1.9 .7 -.7 1.9 -.7 -1.9 -1.9 -.7 1.9 -.7 z" fill="#ffffff" opacity=".8"/>
+  </g>
+</svg>
