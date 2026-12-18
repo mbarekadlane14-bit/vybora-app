@@ -41,13 +41,14 @@
       typing: 'typing…', seenBy: 'Seen', screenshot: 'Screenshot', shotFull: 'Full conversation screenshot',
       shotSelected: 'Selected messages screenshot', saveImage: 'Save image', sendAsImage: 'Send as image',
       shotReady: 'Screenshot ready', noSelectionForShot: 'Select at least one message first', shotFailed: 'Screenshot failed',
+      requestSent: 'Message request sent',
       edited: 'edited', msgDeleted: 'This message was deleted', draft: 'Draft',
       shotVisible: 'Capture visible screen', shotEntireLbl: 'Capture entire conversation', loadingAll: 'Loading full history…'
     },
     ar: {
       messenger: 'المحادثات', searchChats: 'ابحث في المحادثات…', newChat: 'محادثة جديدة', newGroup: 'مجموعة جديدة',
       activeNow: 'متصل الآن', activeAgo: 'نشط منذ {t}', offline: 'غير متصل', membersCount: '{n} أعضاء',
-      activeMembers: '{n} متصلون', back: 'رجوع', chatInfo: 'تفاصيل المحادثة', messagingSettings: 'إعدادات المحادثات',
+      activeMembers: '{n} متصلون', back: 'رجوع', chatInfo: 'تفاصيل المحادثة', messagingSettings: 'إعدادات المراسلة',
       voiceCall: 'مكالمة صوتية', videoCall: 'مكالمة فيديو', loadOlder: 'تحميل الرسائل الأقدم',
       loadingOlder: 'جارٍ تحميل الرسائل الأقدم…', unreadDivider: 'رسائل غير مقروءة',
       today: 'اليوم', yesterday: 'أمس', writeMsg: 'اكتب رسالة…',
@@ -71,6 +72,7 @@
       typing: 'يكتب…', seenBy: 'تمت القراءة', screenshot: 'لقطة شاشة', shotFull: 'لقطة للمحادثة كاملة',
       shotSelected: 'لقطة لجزء محدد', saveImage: 'حفظ الصورة', sendAsImage: 'إرسال كصورة',
       shotReady: 'اللقطة جاهزة', noSelectionForShot: 'اختر رسالة واحدة على الأقل أولاً', shotFailed: 'تعذّر التقاط اللقطة',
+      requestSent: 'تم إرسال طلب المراسلة',
       edited: 'معدّلة', msgDeleted: 'تم حذف هذه الرسالة', draft: 'مسودة',
       shotVisible: 'لقطة للشاشة الحالية', shotEntireLbl: 'لقطة للمحادثة كاملة', loadingAll: 'جارٍ تحميل السجل كاملاً…'
     },
@@ -303,6 +305,10 @@
       .vy-msg-pill-btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
       .vy-msg-pill-btn.secondary{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--line)}
       .vy-msg-pill-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+      .vy-msg-pill-btn .vy-msg-pill-lbl{white-space:nowrap}
+      @media (max-width: 680px){ .vy-msg-top{flex-wrap:wrap;gap:8px} .vy-msg-top-actions{flex-wrap:wrap;justify-content:flex-start;width:100%} }
+      @media (max-width: 520px){ .vy-msg-pill-btn{padding:8px 10px;font-size:12px} .vy-msg-pill-btn .vy-msg-pill-lbl{display:none} .vy-msg-pill-btn svg{width:18px;height:18px} #vyGlobalMsgSettingsBtn .vy-msg-pill-lbl{display:inline} }
+      @media (max-width: 420px){ #vyGlobalMsgSettingsBtn .vy-msg-pill-lbl{display:none} #vyGlobalMsgSettingsBtn{padding:9px 10px} }
 
       .vy-chat-search{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:0 12px;height:40px;margin-bottom:10px}
       .vy-chat-search svg{width:17px;height:17px;stroke:var(--muted);fill:none;stroke-width:2;flex:0 0 auto}
@@ -779,12 +785,19 @@
         acts.innerHTML = `
           <button type="button" class="vy-msg-pill-btn secondary" id="vyNewChatBtn">${IC.plus}<span>${esc(T('newChat'))}</span></button>
           <button type="button" class="vy-msg-pill-btn" id="vyNewGroupBtn">${IC.group}<span>${esc(T('newGroup'))}</span></button>
+          <button type="button" class="vy-msg-pill-btn secondary" id="vyGlobalMsgSettingsBtn" title="${esc(T('messagingSettings'))}" aria-label="${esc(T('messagingSettings'))}">${svg('settings', 16)}<span class="vy-msg-pill-lbl">${esc(T('messagingSettings'))}</span></button>
         `;
         const ref = $('refreshChats');
         if (ref) acts.append(ref);
         head.append(acts);
         $('vyNewChatBtn').onclick = openNewChatModal;
         $('vyNewGroupBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.openCreateGroup?.();
+        const msBtn = $('vyGlobalMsgSettingsBtn');
+        if (msBtn) msBtn.onclick = () => {
+          const api = window.VYBORA_MESSAGING_SETTINGS || window.VYBORA_MSG_SETTINGS;
+          if (api && typeof api.open === 'function') { try { api.open(); return; } catch (e) { console.warn('[vy-msg-settings]', e); } }
+          try { BR.toast(T('messagingSettings')); } catch {}
+        };
       }
     }
 
@@ -819,7 +832,6 @@
             <button type="button" class="vy-ch-btn" id="vyCallVideo" title="${esc(T('videoCall'))}">${IC.video}</button>
             <button type="button" class="vy-ch-btn" id="vyChatShotBtn" title="${esc(T('screenshot'))}" aria-label="${esc(T('screenshot'))}">${IC.shot}</button>
             <button type="button" class="vy-ch-btn" id="vyChatInfoBtn" title="${esc(T('chatInfo'))}">${IC.info}</button>
-            <button type="button" class="vy-ch-btn" id="vyChatSettingsBtn" title="${esc(T('messagingSettings'))}">${svg('settings', 18)}</button>
           </div>
         </div>
         <div class="vy-msg-wrap">
@@ -906,16 +918,6 @@
     $('vyCallVideo').onclick = () => window.VYBORA_CHAT?.startCall?.('video', state.convId);
     $('vyChatShotBtn').onclick = e => openShotMenu(e.currentTarget);
     $('vyChatInfoBtn').onclick = () => window.VYBORA_CHAT_DETAILS?.open(getDetailsContext());
-    const settingsBtn = $('vyChatSettingsBtn');
-    if (settingsBtn) {
-      settingsBtn.onclick = () => {
-        if (window.VYBORA_MESSAGING_SETTINGS && window.VYBORA_MESSAGING_SETTINGS.open) {
-          window.VYBORA_MESSAGING_SETTINGS.open();
-        } else {
-          BR.toast('Messaging settings not available');
-        }
-      };
-    }
 
     $('vyImgBtn').onclick = () => $('vyImgFile').click();
     $('vyImgFile').onchange = () => {
@@ -2582,6 +2584,27 @@
           }
         }
       }
+
+      /* Non-friends go through a message request when the requests table is
+         available. If the migration is not installed, fall back to the legacy
+         direct-chat behaviour so existing functionality is preserved. */
+      let isFriend = true;
+      try {
+        const friends = BR.vyFriendIds ? await BR.vyFriendIds() : null;
+        if (friends && typeof friends.has === 'function') isFriend = friends.has(uid);
+      } catch { }
+      if (!isFriend) {
+        try {
+          await api('/rest/v1/vy_message_requests', {
+            method: 'POST',
+            headers: { Prefer: 'return=minimal', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sender_id: me().id, recipient_id: uid, preview: nameHint || T('newChat'), status: 'pending' })
+          });
+          BR.toast?.(T('requestSent'));
+          return;
+        } catch { /* table/policy unavailable: keep legacy direct-chat flow */ }
+      }
+
       const created = await resilientWrite('conversations', 'POST', '', { title: nameHint || 'Chat', created_by: me().id, is_group: false });
       const conv = Array.isArray(created) ? created[0] : created;
       if (!conv?.id) throw new Error(T('openChatErr'));

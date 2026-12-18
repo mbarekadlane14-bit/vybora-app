@@ -51,7 +51,7 @@
   /* Text (en / ar / fr / tr)                                           */
   /* ------------------------------------------------------------------ */
   const TEXT = {
-    en: {
+    en: {secActivity:"Activity Status",showOnline:"Show online status",showOnlineD:"Let others see when you're active.",showLastSeen:"Show last seen",showLastSeenD:"Show when you were last active.",typingIndicator:"Typing indicator",typingIndicatorD:"Show when you are typing.",secRequests:"Message Requests",requestsDesc:"Review messages from people not in your normal inbox.",requestsEmpty:"No message requests.",whoCanMessage:"Who can message me",whoEveryone:"Everyone",whoFriends:"Friends only",accept:"Accept",deleteReq:"Delete",block:"Block",report:"Report",reportSent:"Report sent",secPrivacySafety:"Privacy & Safety",readReceipts:"Read receipts",readReceiptsD:"Show when you have seen messages.",disappear:"Disappearing messages (default)",disappearD:"Default timer for new conversations.",disOff:"Off",dis24h:"24 hours",dis7d:"7 days",dis90d:"90 days",secHidden:"Hidden Contacts / Chats",hiddenDesc:"Restore conversations you hid from the list.",hiddenEmpty:"No hidden conversations.",restore:"Restore",secBlocked:"Blocked Users",blockedEmpty:"No blocked users.",unblock:"Unblock",secCalls:"Calls & Voice Messages",callPerm:"Who can call me",callEveryone:"Everyone",callFriends:"Friends only",callNobody:"No one",voicePerm:"Voice messages",voicePermD:"Allow sending/receiving voice messages.",secGroups:"Group Settings",groupInvite:"Who can add me to groups",groupEveryone:"Everyone",groupFriends:"Friends only",secStorage:"Storage & Data",autoDownloadMedia:"Auto-download media",autoDownloadMediaD:"Download photos/videos automatically.",autoDownloadVoice:"Auto-download voice notes",autoDownloadVoiceD:"Download voice messages automatically.",secSmart:"Smart Tools & Management",advRequests:"Message requests",advHidden:"Hidden chats",advBlocked:"Blocked users",advArchive:"Archived chats",advPrivacy:"Privacy center",open:"Open",saved:"Saved",error:"Something went wrong",noResults:"No settings match your search.",ok:"Done",
       title: 'Messaging Settings', subtitle: 'Notifications, appearance, privacy & media',
       secNotif: 'Notifications', secSound: 'Sounds & Ringtone', secBehavior: 'Chat behaviour',
       secPrivacy: 'Privacy', secAppearance: 'Appearance', secMedia: 'Media & attachments',
@@ -82,8 +82,8 @@
       noResults: 'No settings match your search.',
       ok: 'Done', saved: 'Saved'
     },
-    ar: {
-      title: 'إعدادات المحادثات', subtitle: 'الإشعارات، المظهر، الخصوصية والوسائط',
+    ar: {secActivity:"حالة النشاط",showOnline:"إظهار حالة الاتصال",showOnlineD:"السماح للآخرين برؤية نشاطك.",showLastSeen:"إظهار آخر ظهور",showLastSeenD:"إظهار وقت آخر نشاط لك.",typingIndicator:"مؤشر الكتابة",typingIndicatorD:"إظهار عندما تكتب رسالة.",secRequests:"طلبات المراسلة",requestsDesc:"راجع رسائل الأشخاص غير الموجودين في صندوقك العادي.",requestsEmpty:"لا توجد طلبات مراسلة.",whoCanMessage:"من يمكنه مراسلتي",whoEveryone:"الجميع",whoFriends:"الأصدقاء فقط",accept:"قبول",deleteReq:"حذف",block:"حظر",report:"إبلاغ",reportSent:"تم إرسال البلاغ",secPrivacySafety:"الخصوصية والسلامة",readReceipts:"مؤشرات القراءة",readReceiptsD:"إظهار أنك شاهدت الرسائل.",disappear:"الرسائل المؤقتة (افتراضي)",disappearD:"المؤقت الافتراضي للمحادثات الجديدة.",disOff:"إيقاف",dis24h:"24 ساعة",dis7d:"7 أيام",dis90d:"90 يوم",secHidden:"جهات الاتصال/المحادثات المخفية",hiddenDesc:"استعد المحادثات التي أخفيتها من القائمة.",hiddenEmpty:"لا توجد محادثات مخفية.",restore:"استعادة",secBlocked:"المستخدمون المحظورون",blockedEmpty:"لا يوجد مستخدمون محظورون.",unblock:"إلغاء الحظر",secCalls:"المكالمات والرسائل الصوتية",callPerm:"من يمكنه الاتصال بي",callEveryone:"الجميع",callFriends:"الأصدقاء فقط",callNobody:"لا أحد",voicePerm:"الرسائل الصوتية",voicePermD:"السماح بإرسال/استقبال الرسائل الصوتية.",secGroups:"إعدادات المجموعات",groupInvite:"من يمكنه إضافتي للمجموعات",groupEveryone:"الجميع",groupFriends:"الأصدقاء فقط",secStorage:"التخزين والبيانات",autoDownloadMedia:"تنزيل الوسائط تلقائياً",autoDownloadMediaD:"تنزيل الصور/الفيديو تلقائياً.",autoDownloadVoice:"تنزيل الصوت تلقائياً",autoDownloadVoiceD:"تنزيل الرسائل الصوتية تلقائياً.",secSmart:"أدوات ذكية وإدارة المحادثات",advRequests:"طلبات المراسلة",advHidden:"المحادثات المخفية",advBlocked:"المحظورون",advArchive:"المحادثات المؤرشفة",advPrivacy:"مركز الخصوصية",open:"فتح",saved:"تم الحفظ",error:"حدث خطأ",noResults:"لا توجد إعدادات مطابقة للبحث.",ok:"تم",
+      title: 'إعدادات المراسلة', subtitle: 'الإشعارات، المظهر، الخصوصية والوسائط',
       secNotif: 'الإشعارات', secSound: 'الأصوات ونغمة الرنين', secBehavior: 'سلوك المحادثة',
       secPrivacy: 'الخصوصية', secAppearance: 'المظهر', secMedia: 'الوسائط والمرفقات',
       secBlocked: 'المستخدمون المحظورون',
@@ -329,7 +329,137 @@
     }
   }
 
+
+  async function renderHidden() {
+    const box = document.getElementById('vyMsHidden');
+    if (!box) return;
+    const uid = me()?.id;
+    if (!uid) { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('hiddenEmpty'))+'</div>'; return; }
+    box.innerHTML = '<div class="vy-ms-empty">...</div>';
+    try {
+      let rows = [];
+      try { rows = await BR.api('/rest/v1/conversation_members?user_id=eq.'+encodeURIComponent(uid)+'&is_hidden=eq.true&select=conversation_id'); } catch { rows = []; }
+      const ids = (rows||[]).map(r=>r.conversation_id).filter(Boolean);
+      if (!ids.length) { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('hiddenEmpty'))+'</div>'; return; }
+      let convs=[]; try { convs = await BR.api('/rest/v1/conversations?id=in.('+ids.map(encodeURIComponent).join(',')+')&select=id,title'); } catch {}
+      const cmap = new Map((convs||[]).map(c=>[String(c.id), c]));
+      box.innerHTML = ids.map(id => {
+        const c = cmap.get(String(id)) || {};
+        return '<div class="vy-ms-blocked"><span class="vy-ms-bname">'+esc(c.title || T('secHidden'))+'</span><button type="button" data-ms-restore="'+esc(id)+'">'+esc(T('restore'))+'</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-ms-restore]').forEach(b=> b.onclick = async () => {
+        const cid = b.dataset.msRestore;
+        try { await BR.api('/rest/v1/conversation_members?conversation_id=eq.'+encodeURIComponent(cid)+'&user_id=eq.'+encodeURIComponent(uid), { method:'PATCH', headers:{Prefer:'return=minimal','Content-Type':'application/json'}, body: JSON.stringify({is_hidden:false}) }); } catch {}
+        BR.toast?.(T('saved')); renderHidden(); try { window.VYBORA_CHAT_UI?.loadChats?.(); } catch {}
+      });
+    } catch { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('hiddenEmpty'))+'</div>'; }
+  }
+
+  /* Find an existing 1:1 conversation with another user, or create one once.
+     Used when accepting a request so duplicate conversations are not opened. */
+  async function findOrCreateDirectConversation(otherId) {
+    const uid = me()?.id;
+    if (!uid || !otherId) return null;
+    try {
+      const mine = await BR.api('/rest/v1/conversation_members?user_id=eq.' + encodeURIComponent(uid) + '&select=conversation_id&limit=500');
+      const ids = [...new Set((mine || []).map(r => r.conversation_id).filter(Boolean))];
+      if (ids.length) {
+        const [convs, mems] = await Promise.all([
+          BR.api('/rest/v1/conversations?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id,is_group&limit=500'),
+          BR.api('/rest/v1/conversation_members?conversation_id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=conversation_id,user_id&limit=1000')
+        ]);
+        const groupIds = new Set((convs || []).filter(c => c.is_group).map(c => c.id));
+        const byConv = new Map();
+        (mems || []).forEach(m => {
+          if (!byConv.has(m.conversation_id)) byConv.set(m.conversation_id, []);
+          byConv.get(m.conversation_id).push(m.user_id);
+        });
+        for (const [cid, uids] of byConv.entries()) {
+          if (!groupIds.has(cid) && uids.length <= 2 && uids.includes(uid) && uids.includes(otherId)) return cid;
+        }
+      }
+      const created = await BR.api('/rest/v1/conversations', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Chat', created_by: uid, is_group: false })
+      });
+      const conv = Array.isArray(created) ? created[0] : created;
+      if (!conv?.id) return null;
+      await BR.api('/rest/v1/conversation_members', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal', 'Content-Type': 'application/json' },
+        body: JSON.stringify([
+          { conversation_id: conv.id, user_id: uid },
+          { conversation_id: conv.id, user_id: otherId }
+        ])
+      });
+      return conv.id;
+    } catch { return null; }
+  }
+
+  async function renderRequests() {
+    const box = document.getElementById('vyMsRequests');
+    if (!box) return;
+    const uid = me()?.id;
+    if (!uid) { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('requestsEmpty'))+'</div>'; return; }
+    box.innerHTML = '<div class="vy-ms-empty">...</div>';
+    try {
+      let reqs = [];
+      try { reqs = await BR.api('/rest/v1/vy_message_requests?recipient_id=eq.'+encodeURIComponent(uid)+'&status=eq.pending&select=id,sender_id,preview,conversation_id,created_at&order=created_at.desc&limit=50'); } catch { reqs = []; }
+      if (!reqs.length) { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('requestsEmpty'))+'</div>'; return; }
+      const sids = [...new Set(reqs.map(r=>r.sender_id).filter(Boolean))];
+      let profs=[]; try { profs = await BR.api('/rest/v1/profiles?id=in.('+sids.map(encodeURIComponent).join(',')+')&select=id,full_name,username,avatar_url'); } catch {}
+      const pmap=new Map((profs||[]).map(p=>[String(p.id),p]));
+      box.innerHTML = reqs.map(r=>{
+        const p=pmap.get(String(r.sender_id))||{}; const nm=p.full_name||p.username||'VYBORA User';
+        const av = p.avatar_url ? '<img src="'+esc(p.avatar_url)+'" alt="">' : esc(nm.slice(0,1).toUpperCase());
+        return '<div class="vy-ms-blocked" style="align-items:flex-start">'
+          + '<div class="avatar">'+av+'</div>'
+          + '<div style="flex:1;min-width:0"><div class="vy-ms-bname">'+esc(nm)+'</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.preview||'')+'</div></div>'
+          + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
+          + '<button type="button" data-req-accept="'+esc(r.id)+'" data-req-sender="'+esc(r.sender_id||'')+'" data-req-conv="'+esc(r.conversation_id||'')+'">'+esc(T('accept'))+'</button>'
+          + '<button type="button" data-req-del="'+esc(r.id)+'">'+esc(T('deleteReq'))+'</button>'
+          + '<button type="button" data-req-block="'+esc(r.sender_id||'')+'" data-req-id="'+esc(r.id)+'">'+esc(T('block'))+'</button>'
+          + '<button type="button" data-req-report="'+esc(r.sender_id||'')+'" data-req-id="'+esc(r.id)+'">'+esc(T('report'))+'</button>'
+          + '</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-req-accept]').forEach(b=> b.onclick = async ()=>{
+        const id=b.dataset.reqAccept, sender=b.dataset.reqSender, given=b.dataset.reqConv;
+        let cid = given || null;
+        if (cid) {
+          try {
+            const mem = await BR.api('/rest/v1/conversation_members?conversation_id=eq.'+encodeURIComponent(cid)+'&user_id=eq.'+encodeURIComponent(uid)+'&select=conversation_id&limit=1');
+            if (!mem || !mem.length) cid = null;
+          } catch { cid = null; }
+        }
+        if (!cid) cid = await findOrCreateDirectConversation(sender);
+        const patch = { status:'accepted' };
+        if (cid) patch.conversation_id = cid;
+        try { await BR.api('/rest/v1/vy_message_requests?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:{Prefer:'return=minimal','Content-Type':'application/json'}, body: JSON.stringify(patch)}); } catch {}
+        BR.toast?.(T('saved')); renderRequests();
+        if (cid) { try { window.VYBORA_CHAT_UI?.openChat?.(cid); } catch {} try { window.VYBORA_CHAT?.open?.(cid); } catch {} }
+      });
+      box.querySelectorAll('[data-req-del]').forEach(b=> b.onclick = async ()=>{
+        const id=b.dataset.reqDel;
+        try { await BR.api('/rest/v1/vy_message_requests?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:{Prefer:'return=minimal','Content-Type':'application/json'}, body: JSON.stringify({status:'deleted'})}); } catch {}
+        BR.toast?.(T('saved')); renderRequests();
+      });
+      box.querySelectorAll('[data-req-block]').forEach(b=> b.onclick = async ()=>{
+        const bid=b.dataset.reqBlock; const id=b.dataset.reqId; if(!bid) return;
+        try { await BR.api('/rest/v1/blocked_users', {method:'POST', headers:{Prefer:'resolution=ignore-duplicates,return=minimal','Content-Type':'application/json'}, body: JSON.stringify({blocker_id: uid, blocked_id: bid})}); } catch {}
+        try { await BR.api('/rest/v1/vy_message_requests?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:{Prefer:'return=minimal','Content-Type':'application/json'}, body: JSON.stringify({status:'blocked'})}); } catch {}
+        BR.toast?.(T('saved')); renderRequests(); renderBlocked();
+      });
+      box.querySelectorAll('[data-req-report]').forEach(b=> b.onclick = async ()=>{
+        const target=b.dataset.reqReport, id=b.dataset.reqId; if(!target || !uid) return;
+        try { await BR.api('/rest/v1/reports', {method:'POST', headers:{Prefer:'return=minimal','Content-Type':'application/json'}, body: JSON.stringify({reporter_id:uid, target_type:'user', target_id:target, reason:'message_request:'+id})}); } catch {}
+        BR.toast?.(T('reportSent'));
+      });
+    } catch { box.innerHTML = '<div class="vy-ms-empty">'+esc(T('requestsEmpty'))+'</div>'; }
+  }
   function open() {
+    if (!BR && window.VYBORA_BRIDGE) { try { install(window.VYBORA_BRIDGE); } catch {} BR = window.VYBORA_BRIDGE; }
+    if (!BR) { console.warn('[vy-msg-settings] bridge not ready'); return; }
     injectStyles();
     const html = `
       <div class="vy-ms-sheet">
@@ -341,6 +471,14 @@
 
         <div class="vy-ms-search">${ICO('search', 16)}<input type="search" id="vyMsSearch" placeholder="${esc(T('searchPh'))}" aria-label="${esc(T('searchPh'))}"></div>
 
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('user', 15)}${esc(T('secActivity'))}</div>
+          <div class="vy-ms-group">
+            ${toggleRow('showOnline', 'showOnline', 'showOnlineD')}
+            ${toggleRow('showLastSeen', 'showLastSeen', 'showLastSeenD')}
+            ${toggleRow('typingIndicator', 'typingIndicator', 'typingIndicatorD')}
+          </div>
+        </div>
+
         <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('bell', 15)}${esc(T('secNotif'))}</div>
           <div class="vy-ms-group">
             ${toggleRow('msgNotif', 'msgNotif', 'msgNotifD')}
@@ -348,28 +486,60 @@
             ${toggleRow('notifSound', 'notifSound', 'notifSoundD')}
             ${toggleRow('vibrate', 'vibrate', 'vibrateD')}
             ${toggleRow('dnd', 'dnd', 'dndD')}
-          </div>
-        </div>
-
-        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('speaker', 15)}${esc(T('secSound'))}</div>
-          <div class="vy-ms-group">
             ${soundRow('msgSound', 'msgSound', SOUNDS_MSG)}
             ${soundRow('callRingtone', 'callRingtone', SOUNDS_RING)}
           </div>
         </div>
 
-        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('send', 15)}${esc(T('secBehavior'))}</div>
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('mail', 15)}${esc(T('secRequests'))}</div>
           <div class="vy-ms-group">
-            ${toggleRow('enterToSend', 'enterToSend', 'enterToSendD')}
+            <div class="vy-ms-row" style="align-items:flex-start"><span class="vy-ms-lbl"><b>${esc(T('whoCanMessage'))}</b><span>${esc(T('requestsDesc'))}</span></span>
+              <select data-ms-select="whoCanMessage" aria-label="${esc(T('whoCanMessage'))}">
+                <option value="everyone" ${String(prefs.whoCanMessage||'everyone')==='everyone'?'selected':''}>${esc(T('whoEveryone'))}</option>
+                <option value="friends" ${String(prefs.whoCanMessage||'everyone')==='friends'?'selected':''}>${esc(T('whoFriends'))}</option>
+              </select>
+            </div>
+            <div id="vyMsRequests"><div class="vy-ms-empty">${esc(T('requestsEmpty'))}</div></div>
           </div>
         </div>
 
-        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('lock', 15)}${esc(T('secPrivacy'))}</div>
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('lock', 15)}${esc(T('secPrivacySafety'))}</div>
           <div class="vy-ms-group">
             ${toggleRow('readReceipts', 'readReceipts', 'readReceiptsD')}
-            ${toggleRow('typingIndicator', 'typingIndicator', 'typingIndicatorD')}
-            ${toggleRow('showOnline', 'showOnline', 'showOnlineD')}
-            ${toggleRow('showLastSeen', 'showLastSeen', 'showLastSeenD')}
+            ${selectRow('disappearDefault', 'disappear', [['off','disOff'],['86400','dis24h'],['604800','dis7d'],['7776000','dis90d']])}
+            <div class="vy-ms-row"><span class="vy-ms-lbl"><b>${esc(T('advSecret'))}</b><span>${esc(T('advSecret'))}</span></span><button type="button" class="vy-ms-preview" data-ms-open="secret">${ICO('shield',14)}<span>${esc(T('open'))}</span></button></div>
+          </div>
+        </div>
+
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('eye', 15)}${esc(T('secHidden'))}</div>
+          <div class="vy-ms-group" id="vyMsHidden"><div class="vy-ms-empty">${esc(T('hiddenEmpty'))}</div></div>
+        </div>
+
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('block', 15)}${esc(T('secBlocked'))}</div>
+          <div class="vy-ms-group" id="vyMsBlocked"></div>
+        </div>
+
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('phone', 15)}${esc(T('secCalls'))}</div>
+          <div class="vy-ms-group">
+            <div class="vy-ms-row"><span class="vy-ms-lbl"><b>${esc(T('callPerm'))}</b></span>
+              <select data-ms-select="callPerm" aria-label="${esc(T('callPerm'))}">
+                <option value="everyone" ${String(prefs.callPerm||'everyone')==='everyone'?'selected':''}>${esc(T('callEveryone'))}</option>
+                <option value="friends" ${String(prefs.callPerm||'everyone')==='friends'?'selected':''}>${esc(T('callFriends'))}</option>
+                <option value="nobody" ${String(prefs.callPerm||'everyone')==='nobody'?'selected':''}>${esc(T('callNobody'))}</option>
+              </select>
+            </div>
+            ${toggleRow('voiceMessages', 'voicePerm', 'voicePermD')}
+          </div>
+        </div>
+
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('group', 15)}${esc(T('secGroups'))}</div>
+          <div class="vy-ms-group">
+            <div class="vy-ms-row"><span class="vy-ms-lbl"><b>${esc(T('groupInvite'))}</b></span>
+              <select data-ms-select="groupInvite" aria-label="${esc(T('groupInvite'))}">
+                <option value="everyone" ${String(prefs.groupInvite||'everyone')==='everyone'?'selected':''}>${esc(T('groupEveryone'))}</option>
+                <option value="friends" ${String(prefs.groupInvite||'everyone')==='friends'?'selected':''}>${esc(T('groupFriends'))}</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -382,36 +552,33 @@
           </div>
         </div>
 
-        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('attach', 15)}${esc(T('secMedia'))}</div>
+        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('attach', 15)}${esc(T('secStorage'))}</div>
           <div class="vy-ms-group">
             ${toggleRow('autoDownloadMedia', 'autoDownloadMedia', 'autoDownloadMediaD')}
             ${toggleRow('autoDownloadVoice', 'autoDownloadVoice', 'autoDownloadVoiceD')}
-            <div class="vy-ms-row">
-              <span class="vy-ms-lbl"><b>${esc(T('mediaMaxMB'))}</b></span>
-              <select data-ms-select="mediaMaxMB" aria-label="${esc(T('mediaMaxMB'))}">
-                ${[5, 10, 25, 50, 100].map(v => `<option value="${v}" ${Number(prefs.mediaMaxMB) === v ? 'selected' : ''}>${v} ${esc(T('mediaMaxMBUnit'))}</option>`).join('')}
-              </select>
+            ${toggleRow('enterToSend', 'enterToSend', 'enterToSendD')}
+            <div class="vy-ms-row"><span class="vy-ms-lbl"><b>${esc(T('mediaMaxMB'))}</b></span>
+              <select data-ms-select="mediaMaxMB" aria-label="${esc(T('mediaMaxMB'))}">${[5,10,25,50,100].map(v => '<option value="'+v+'" '+(Number(prefs.mediaMaxMB)===v?'selected':'')+'>'+v+' '+esc(T('mediaMaxMBUnit'))+'</option>').join('')}</select>
             </div>
           </div>
         </div>
 
-        <div class="vy-ms-sec"><div class="vy-ms-sec-title">${ICO('block', 15)}${esc(T('secBlocked'))}</div>
-          <div class="vy-ms-group" id="vyMsBlocked"></div>
-        </div>
-
-        <div class="vy-ms-sec" id="vyMsAdvanced"><div class="vy-ms-sec-title">${ICO('sparkles', 15)}${esc(T('secAdvanced'))}</div>
+        <div class="vy-ms-sec" id="vyMsAdvanced"><div class="vy-ms-sec-title">${ICO('sparkles', 15)}${esc(T('secSmart'))}</div>
           <div class="vy-ms-group">
             <div class="vy-ms-adv">
+              <button type="button" data-ms-open="requests">${ICO('mail', 15)}<span>${esc(T('advRequests'))}</span></button>
+              <button type="button" data-ms-open="hidden">${ICO('eye', 15)}<span>${esc(T('advHidden'))}</span></button>
+              <button type="button" data-ms-open="blocked">${ICO('block', 15)}<span>${esc(T('advBlocked'))}</span></button>
               <button type="button" data-ms-open="saved">${ICO('bookmark', 15)}<span>${esc(T('advSaved'))}</span></button>
               <button type="button" data-ms-open="folders">${ICO('folder', 15)}<span>${esc(T('advFolders'))}</span></button>
               <button type="button" data-ms-open="scheduled">${ICO('calendar', 15)}<span>${esc(T('advScheduled'))}</span></button>
+              <button type="button" data-ms-open="archive">${ICO('folder', 15)}<span>${esc(T('advArchive'))}</span></button>
               <button type="button" data-ms-open="secret">${ICO('shield', 15)}<span>${esc(T('advSecret'))}</span></button>
             </div>
           </div>
         </div>
 
         <div class="vy-ms-none" id="vyMsNoResults" style="display:none">${esc(T('noResults'))}</div>
-
         <div class="vy-ms-foot modal-actions"><button type="button" class="btn" onclick="closeModal()">${esc(T('ok'))}</button></div>
       </div>`;
     BR.modal(html);
@@ -438,6 +605,8 @@
       };
     });
     renderBlocked();
+    renderHidden();
+    renderRequests();
 
     /* Searchable settings: filter the section cards by their text. */
     const searchEl = root.querySelector('#vyMsSearch');
@@ -469,6 +638,10 @@
             else if (tool === 'folders') X.openFoldersManager();
             else if (tool === 'scheduled') X.openScheduledList();
             else if (tool === 'secret') X.openSecretManager();
+            else if (tool === 'requests') { open(); setTimeout(()=>document.getElementById('vyMsRequests')?.scrollIntoView({behavior:'smooth',block:'center'}),120); }
+            else if (tool === 'hidden') { open(); setTimeout(()=>document.getElementById('vyMsHidden')?.scrollIntoView({behavior:'smooth',block:'center'}),120); }
+            else if (tool === 'blocked') { open(); setTimeout(()=>document.getElementById('vyMsBlocked')?.scrollIntoView({behavior:'smooth',block:'center'}),120); }
+            else if (tool === 'archive') { try { window.VYBORA_CHAT_UI?.openArchiveView?.(); } catch { BR.toast?.(T('saved')); } }
           } catch { }
         }, 60);
       };
@@ -487,20 +660,7 @@
   /* ------------------------------------------------------------------ */
   /* Entry point: gear button in the Messenger page header              */
   /* ------------------------------------------------------------------ */
-  function ensureGear() {
-    const head = document.querySelector('#messagesPage .page-head');
-    if (!head || head.querySelector('#vyMsgSettingsBtn')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'vyMsgSettingsBtn';
-    btn.className = 'vy-msg-pill-btn secondary';
-    btn.setAttribute('aria-label', T('title'));
-    btn.title = T('title');
-    btn.innerHTML = `${ICO('settings', 16)}<span>${esc(T('title'))}</span>`;
-    btn.onclick = open;
-    const refresh = head.querySelector('#refreshChats');
-    if (refresh) head.insertBefore(btn, refresh); else head.appendChild(btn);
-  }
+  function ensureGear() { /* Messaging Settings button is rendered globally by vybora-chat-ui.js in the main Messages header. */ }
 
   function install(bridge) {
     if (!bridge || bridge._msgSettingsInstalled) return;
@@ -516,7 +676,9 @@
     setTimeout(() => { try { applyAll(); } catch { } }, 800);
   }
 
-  window.VYBORA_MSG_SETTINGS = { install, open, get, set: setPref, all, applyAll, DEFAULTS };
+  const apiObj = { install, open, get, set: setPref, all, applyAll, DEFAULTS };
+  window.VYBORA_MSG_SETTINGS = apiObj;
+  window.VYBORA_MESSAGING_SETTINGS = apiObj;
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

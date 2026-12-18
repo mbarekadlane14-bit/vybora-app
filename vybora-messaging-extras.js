@@ -300,7 +300,11 @@
       try {
         await write('vy_message_reminders', 'POST', '', { user_id: uid, conversation_id: cid, message_id: mid, remind_at: new Date(at).toISOString(), snippet }, 'return=minimal');
         toast(T('save'));
-      } catch { toast(T('error')); }
+      } catch (e) {
+        const msg = String(e?.message||e||'');
+        if (/403|permission|PGRST301/i.test(msg)) toast((curLang()==='ar'?'?? ???? ??????? ????? ????????. ???? ??? SQL ????? ????????.':'Folders table needs migration/permissions (run V3 SQL).'));
+        else toast(T('error'));
+      }
       closeModal();
     };
   }
@@ -473,22 +477,24 @@
   let folderMap = new Map(); // convId -> folderId
   let activeFolder = 'all';
 
+  let foldersUnavailable = false;
   async function loadFolders() {
     const uid = me()?.id; if (!uid) return;
+    if (foldersUnavailable) { folders = []; folderMap = new Map(); return; }
     try {
       const rows = await api(`/rest/v1/vy_conversation_folders?user_id=eq.${encodeURIComponent(uid)}&select=id,name&order=created_at.asc`);
       folders = rows || [];
-    } catch { folders = []; }
+    } catch (e) { folders = []; if (String(e?.message||e).match(/403|404|permission|relation|does not exist|PGRST/i)) foldersUnavailable = true; }
     try {
       const map = await api(`/rest/v1/vy_conversation_folder_map?user_id=eq.${encodeURIComponent(uid)}&select=conversation_id,folder_id`);
       folderMap = new Map((map || []).map(r => [String(r.conversation_id), String(r.folder_id)]));
-    } catch { folderMap = new Map(); }
+    } catch (e) { folderMap = new Map(); if (String(e?.message||e).match(/403|404|permission|relation|does not exist|PGRST/i)) foldersUnavailable = true; }
   }
 
   function ensureFolderBar() {
-    const listCard = document.getElementById('vyChatListCard') || document.getElementById('chatList')?.parentElement;
     const list = document.getElementById('chatList');
     if (!list || !list.parentNode) return;
+    if (foldersUnavailable && !folders.length) { document.getElementById('vyFoldersBar')?.remove(); return; }
     if (document.getElementById('vyFoldersBar')) { renderFolderBar(); return; }
     const bar = document.createElement('div');
     bar.id = 'vyFoldersBar';

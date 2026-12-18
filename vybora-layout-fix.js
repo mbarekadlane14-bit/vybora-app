@@ -163,6 +163,16 @@
       @media (max-width: 900px) {
         .main { padding-bottom: calc(94px + env(safe-area-inset-bottom)) !important; }
       }
+      /* Desktop: hide mobile bottom nav (actual nav is .mobile-nav#mobileNav) */
+      @media (min-width: 900px) {
+        #mobileNav.mobile-nav,
+        .mobile-nav {
+          display: none !important;
+          visibility: hidden !important;
+          pointer-events: none !important;
+        }
+        .main { padding-bottom: 28px !important; }
+      }
       /* Hide pull-to-refresh spinner completely at rest */
       .vy-pull-ind {
         display: none !important;

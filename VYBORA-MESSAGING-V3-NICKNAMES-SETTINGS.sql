@@ -413,7 +413,9 @@ begin
   return n;
 end;
 $$;
-grant execute on function public.vybora_dispatch_due_scheduled_messages() to authenticated;
+-- Dispatch inserts messages on behalf of every sender: server/scheduler only.
+revoke all on function public.vybora_dispatch_due_scheduled_messages() from public, anon, authenticated;
+grant execute on function public.vybora_dispatch_due_scheduled_messages() to service_role;
 
 -- 4.4 Drafts (owner only)
 create table if not exists public.vy_message_drafts (
@@ -530,7 +532,9 @@ begin
   return n;
 end;
 $$;
-grant execute on function public.vybora_purge_expired_messages() to authenticated;
+-- Purge rewrites message bodies globally: server/scheduler only.
+revoke all on function public.vybora_purge_expired_messages() from public, anon, authenticated;
+grant execute on function public.vybora_purge_expired_messages() to service_role;
 
 -- ----------------------------------------------------------------------------
 -- 6. Realtime publication (guarded, non-destructive)
@@ -550,6 +554,134 @@ begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;
   end loop;
+end $$;
+
+
+-- ----------------------------------------------------------------------------
+-- V35 hardening: explicit authenticated privileges + RLS verification (additive)
+-- ----------------------------------------------------------------------------
+-- Ensures PostgREST authenticated role can access V3 messaging tables under RLS.
+-- No policies are weakened; no existing data is changed.
+
+grant usage on schema public to authenticated;
+
+do $$
+declare
+  t text;
+  tables text[] := array[
+    'vy_conversation_nicknames',
+    'vy_messaging_preferences',
+    'vy_wallpaper_settings',
+    'vy_message_reminders',
+    'vy_scheduled_messages',
+    'vy_conversation_notes',
+    'vy_message_drafts',
+    'vy_saved_messages',
+    'vy_conversation_folders',
+    'vy_conversation_folder_map',
+    'vy_secret_conversations',
+    'vy_message_requests'
+  ];
+begin
+  foreach t in array tables loop
+    if exists (
+      select 1 from information_schema.tables
+      where table_schema='public' and table_name=t
+    ) then
+      execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
+    end if;
+  end loop;
+end $$;
+
+-- Message requests table (additive; used by Messaging Settings inbox)
+create table if not exists public.vy_message_requests (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  conversation_id uuid references public.conversations(id) on delete set null,
+  preview text,
+  status text not null default 'pending' check (status in ('pending','accepted','deleted','blocked')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_vy_msgreq_recipient on public.vy_message_requests (recipient_id, status, created_at desc);
+create index if not exists idx_vy_msgreq_sender on public.vy_message_requests (sender_id, created_at desc);
+alter table public.vy_message_requests enable row level security;
+
+drop policy if exists "vy_msgreq_select_own" on public.vy_message_requests;
+create policy "vy_msgreq_select_own" on public.vy_message_requests
+  for select to authenticated
+  using (sender_id = auth.uid() or recipient_id = auth.uid());
+
+drop policy if exists "vy_msgreq_insert_sender" on public.vy_message_requests;
+create policy "vy_msgreq_insert_sender" on public.vy_message_requests
+  for insert to authenticated
+  with check (sender_id = auth.uid());
+
+drop policy if exists "vy_msgreq_update_parties" on public.vy_message_requests;
+create policy "vy_msgreq_update_parties" on public.vy_message_requests
+  for update to authenticated
+  using (sender_id = auth.uid() or recipient_id = auth.uid())
+  with check (sender_id = auth.uid() or recipient_id = auth.uid());
+
+drop policy if exists "vy_msgreq_delete_parties" on public.vy_message_requests;
+create policy "vy_msgreq_delete_parties" on public.vy_message_requests
+  for delete to authenticated
+  using (sender_id = auth.uid() or recipient_id = auth.uid());
+
+grant select, insert, update, delete on table public.vy_message_requests to authenticated;
+
+-- Re-assert RLS enabled (idempotent) for V3 tables
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'vy_conversation_nicknames','vy_messaging_preferences','vy_wallpaper_settings',
+    'vy_message_reminders','vy_scheduled_messages','vy_conversation_notes',
+    'vy_message_drafts','vy_saved_messages','vy_conversation_folders',
+    'vy_conversation_folder_map','vy_secret_conversations','vy_message_requests'
+  ] loop
+    if exists (select 1 from information_schema.tables where table_schema='public' and table_name=t) then
+      execute format('alter table public.%I enable row level security', t);
+    end if;
+  end loop;
+end $$;
+
+-- Ensure RPC execute grants (idempotent)
+do $$
+begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_set_nickname') then
+    execute 'grant execute on function public.vybora_set_nickname(uuid, uuid, text) to authenticated';
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_set_nickname_lock') then
+    execute 'grant execute on function public.vybora_set_nickname_lock(uuid, boolean) to authenticated';
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_get_message_prefs') then
+    execute 'grant execute on function public.vybora_get_message_prefs() to authenticated';
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_save_message_prefs') then
+    execute 'grant execute on function public.vybora_save_message_prefs(jsonb) to authenticated';
+  end if;
+  -- Dispatch/purge must stay scheduler-only; explicitly keep them away from clients.
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_dispatch_due_scheduled_messages') then
+    execute 'revoke all on function public.vybora_dispatch_due_scheduled_messages() from public, anon, authenticated';
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='vybora_purge_expired_messages') then
+    execute 'revoke all on function public.vybora_purge_expired_messages() from public, anon, authenticated';
+  end if;
+end $$;
+
+-- Add vy_message_requests to realtime publication if present (additive)
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and exists (select 1 from information_schema.tables where table_schema='public' and table_name='vy_message_requests')
+     and not exists (
+       select 1 from pg_publication_tables
+        where pubname='supabase_realtime' and schemaname='public' and tablename='vy_message_requests'
+     ) then
+    execute 'alter publication supabase_realtime add table public.vy_message_requests';
+  end if;
 end $$;
 
 commit;

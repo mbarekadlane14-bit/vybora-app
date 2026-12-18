@@ -312,14 +312,14 @@
     const st = document.createElement('style');
     st.id = 'vyChatDetailsStyles';
     st.textContent = `
-      .vy-details-pane{position:absolute;inset:0;z-index:18;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;animation:vyDetIn .2s ease-out}
+      .vy-details-pane{position:absolute;inset:0;z-index:18;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;min-height:0;animation:vyDetIn .2s ease-out}
       @keyframes vyDetIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
       [dir="rtl"] .vy-details-pane{animation-name:vyDetInRtl}
       @keyframes vyDetInRtl{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
       .vy-det-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex:0 0 auto}
       .vy-det-head h3{margin:0;font-size:16px;font-weight:800;flex:1}
-      .vy-det-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px clamp(12px,3vw,18px) 28px;display:grid;gap:14px;align-content:start}
+      .vy-det-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px clamp(12px,3vw,18px) 28px;display:grid;gap:14px;align-content:start;grid-auto-rows:max-content}
 
       .vy-det-hero{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 14px 16px;display:grid;justify-items:center;text-align:center;gap:8px;box-shadow:var(--shadow)}
       .vy-det-hero .avatar{width:76px;height:76px;font-size:28px;border:3px solid rgba(var(--accent-rgb),.28)}
@@ -536,7 +536,6 @@
     $('vyDetShot').onclick = () => { close(); window.VYBORA_CHAT_UI?.openScreenshot?.('full'); };
 
     $('vyDetWallpaper').onclick = () => openWallpaperModal(ctx);
-    $('vyDetColor').onclick = () => openColorModal(ctx);
     $('vyDetColor').onclick = () => openColorModal(ctx);
     $('vyDetEmoji').onclick = () => openDefaultEmojiModal(ctx, pane);
     $('vyDetNicknames').onclick = () => openNicknamesModal(ctx, pane);
