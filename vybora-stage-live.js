@@ -14,8 +14,17 @@
 
   const BUILTIN_BAD_WORDS = [
     'كلب', 'حمار', 'غبي', 'تافه', 'احمق', 'حقير', 'لعنة', 'قذر', 'وسخ',
-    'idiot', 'stupid', 'trash', 'loser', 'fuck', 'shit', 'bitch', 'asshole'
+    'idiot', 'stupid', 'trash', 'loser', 'fuck', 'shit', 'bitch', 'asshole',
+    'merde', 'putain', 'connard', 'salope', 'imbecile'
   ];
+
+  let _proColsSupported = null;
+  function detectProCols(row) {
+    if (row && typeof row === 'object') {
+      _proColsSupported = ('peak_viewers' in row || 'privacy' in row || 'broadcast_mode' in row);
+    }
+    return _proColsSupported === true;
+  }
 
   let BR = null;
   let _T = (ar, en) => en;
@@ -58,10 +67,11 @@
   function normalizeFilterText(s) {
     return String(s || '')
       .toLowerCase()
-      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F\uFEFF]/g, '')
       .replace(/[أإآ]/g, 'ا')
       .replace(/ى/g, 'ي')
       .replace(/ة/g, 'ه')
+      .replace(/[.,!?;:'"()\[\]{}*_~`]+/g, ' ')
       .replace(/(.)\1{2,}/g, '$1$1')
       .replace(/\s+/g, ' ')
       .trim();
@@ -172,14 +182,19 @@
     };
 
     let previewStream = null;
+    let previewAudioCtx = null;
     let eqRaf = null;
     let followersCache = null;
 
     const cleanupStream = () => {
       if (eqRaf) cancelAnimationFrame(eqRaf);
       eqRaf = null;
+      if (previewAudioCtx) {
+        try { previewAudioCtx.close(); } catch {}
+        previewAudioCtx = null;
+      }
       if (previewStream) {
-        previewStream.getTracks().forEach(t => t.stop());
+        previewStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
         previewStream = null;
       }
     };
@@ -211,9 +226,9 @@
         }
         if (eqEl && draft.broadcast_mode === 'audio') {
           try {
-            const ac = new (window.AudioContext || window.webkitAudioContext)();
-            const src = ac.createMediaStreamSource(previewStream);
-            const an = ac.createAnalyser();
+            previewAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const src = previewAudioCtx.createMediaStreamSource(previewStream);
+            const an = previewAudioCtx.createAnalyser();
             an.fftSize = 32;
             src.connect(an);
             const data = new Uint8Array(an.frequencyBinCount);
@@ -530,25 +545,31 @@
 
     const createAndLaunchSession = async (isLive) => {
       const payload = buildSessionPayload(isLive);
+      const basePayload = {
+        stage_id: payload.stage_id,
+        created_by: payload.created_by,
+        title: payload.title,
+        description: payload.description,
+        status: payload.status,
+        provider: 'webrtc',
+        scheduled_at: payload.scheduled_at,
+        started_at: payload.started_at,
+        viewer_count: 0,
+        settings: { ...payload.settings, broadcast_mode: draft.broadcast_mode, topic: draft.topic, pinned_goal: draft.pinned_goal, save_replay: draft.save_replay, moderation_settings: payload.moderation_settings },
+        updated_at: payload.updated_at
+      };
       let saved = null;
-      try {
-        const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(payload) });
-        saved = Array.isArray(rows) ? rows[0] : rows;
-      } catch {
-        // Fallback if Pro SQL columns are not yet migrated
-        const basePayload = {
-          stage_id: payload.stage_id,
-          created_by: payload.created_by,
-          title: payload.title,
-          description: payload.description,
-          status: payload.status,
-          provider: 'webrtc',
-          scheduled_at: payload.scheduled_at,
-          started_at: payload.started_at,
-          viewer_count: 0,
-          settings: { ...payload.settings, broadcast_mode: draft.broadcast_mode, topic: draft.topic, pinned_goal: draft.pinned_goal, save_replay: draft.save_replay, moderation_settings: payload.moderation_settings },
-          updated_at: payload.updated_at
-        };
+      if (_proColsSupported !== false) {
+        try {
+          const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(payload) });
+          saved = Array.isArray(rows) ? rows[0] : rows;
+          detectProCols(saved);
+        } catch {
+          _proColsSupported = false;
+          const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
+          saved = Array.isArray(rows) ? rows[0] : rows;
+        }
+      } else {
         const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
         saved = Array.isArray(rows) ? rows[0] : rows;
       }
@@ -563,6 +584,7 @@
         const reusedStream = previewStream;
         previewStream = null;
         if (eqRaf) cancelAnimationFrame(eqRaf);
+        if (previewAudioCtx) { try { previewAudioCtx.close(); } catch {} previewAudioCtx = null; }
         shell.remove();
         openLiveStudio(stage, { ...saved, _draft: draft, _initialStream: reusedStream }, onSaved);
       } else {
@@ -609,12 +631,73 @@
     renderStep();
   }
 
+  /* ---------------- Audio-Only Canvas+Audio Replay Stream Helper ---------------- */
+  function createAudioCanvasStream(audioStream, coverUrl, titleText) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 720;
+    const c2d = canvas.getContext('2d');
+    let bgImg = null;
+    if (coverUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => { bgImg = img; };
+      img.src = coverUrl;
+    }
+    let phase = 0;
+    const iv = setInterval(() => {
+      if (!c2d) return;
+      phase += 0.18;
+      if (bgImg) {
+        c2d.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+        c2d.fillStyle = 'rgba(10, 8, 22, 0.55)';
+        c2d.fillRect(0, 0, canvas.width, canvas.height);
+      } else {
+        const g = c2d.createLinearGradient(0, 0, canvas.width, canvas.height);
+        g.addColorStop(0, '#140f28');
+        g.addColorStop(1, '#2a1854');
+        c2d.fillStyle = g;
+        c2d.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      // Animated equalizer bars
+      const bars = 11;
+      const barW = 14;
+      const gap = 10;
+      const totalW = bars * barW + (bars - 1) * gap;
+      const startX = (canvas.width - totalW) / 2;
+      const baseY = canvas.height / 2 + 20;
+      c2d.fillStyle = '#35d0d8';
+      for (let i = 0; i < bars; i++) {
+        const h = 24 + Math.round(Math.abs(Math.sin(phase + i * 0.55)) * 74);
+        c2d.fillRect(startX + i * (barW + gap), baseY - h, barW, h);
+      }
+      c2d.fillStyle = '#ffffff';
+      c2d.font = 'bold 28px system-ui, sans-serif';
+      c2d.textAlign = 'center';
+      c2d.fillText(String(titleText || 'VYBORA Audio Live').slice(0, 42), canvas.width / 2, baseY + 65);
+    }, 66);
+    const vidStream = canvas.captureStream ? canvas.captureStream(15) : new MediaStream();
+    const combined = new MediaStream([
+      ...vidStream.getVideoTracks(),
+      ...(audioStream ? audioStream.getAudioTracks() : [])
+    ]);
+    return {
+      stream: combined,
+      stop() {
+        clearInterval(iv);
+        vidStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+      }
+    };
+  }
+
   /* ---------------- Step 5: TikTok-Style Broadcaster Live Studio ---------------- */
   async function openLiveStudio(stage, session, onEnded = null) {
     const { api, toast, uid, myName } = ctx();
     const draft = session._draft || {};
+    const hasProCols = _proColsSupported === true || (session && ('peak_viewers' in session || 'privacy' in session || 'broadcast_mode' in session));
     const modSettings = session.moderation_settings || session.settings?.moderation_settings || draft || {};
     const mode = session.broadcast_mode || session.settings?.broadcast_mode || draft.broadcast_mode || 'video';
+    const audioCoverUrl = session.settings?.cover_url || draft.cover_url || stage.cover_url || '';
     let facingMode = draft.facingMode || 'user';
     let mirrored = draft.mirrored ?? true;
     let micEnabled = true;
@@ -631,6 +714,9 @@
     let peakViewers = 0;
     let filteredCount = 0;
     let mediaRecorder = null;
+    let audioCanvasRec = null;
+    let studioAudioCtx = null;
+    let studioEqRaf = null;
     const recordedChunks = [];
 
     const host = document.createElement('div');
@@ -639,8 +725,8 @@
       <div class="vys-live-video-wrap">
         ${mode === 'video'
           ? `<video id="vyStudioVideo" class="${mirrored && facingMode === 'user' ? 'mirrored' : ''} vys-filter-${_esc(draft.filter || 'none')}" autoplay muted playsinline></video>`
-          : `${session.settings?.cover_url ? `<img src="${_esc(session.settings.cover_url)}" alt="" style="width:100%;height:100%;object-fit:cover;opacity:0.45">` : ''}
-             <div style="position:relative;z-index:2;text-align:center"><div class="vys-eq-waves">${'<i></i>'.repeat(11)}</div><div style="margin-top:8px;font-weight:800">${_esc(stage.name)} · Audio Live</div></div>`}
+          : `${audioCoverUrl ? `<img src="${_esc(audioCoverUrl)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.45">` : ''}
+             <div style="position:relative;z-index:2;text-align:center;padding:18px;background:rgba(10,8,20,.55);border-radius:18px;backdrop-filter:blur(8px)"><div class="vys-eq-waves" id="vyStudioEq">${'<i></i>'.repeat(11)}</div><div style="margin-top:8px;font-weight:800">${_esc(stage.name)} · Audio Live</div></div>`}
         <div class="vys-live-hud-top">
           <div class="vys-live-hud-left">
             <span class="vys-live-badge">LIVE</span>
@@ -713,7 +799,7 @@
       document.getElementById('vmMute').onclick = () => {
         mutedUsers.add(commenter.userId);
         channel?.send('user_muted', { userId: commenter.userId });
-        api('/rest/v1/vy_stage_live_moderators', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: false, is_muted: true }) }).catch(() => {});
+        api('/rest/v1/vy_stage_live_moderators?on_conflict=session_id,user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: false, is_muted: true }) }).catch(() => {});
         logAudit('mute_user', commenter.userId);
         toast(_T('تم منع المستخدم من التعليق', 'User muted'));
         BR.closeModal();
@@ -721,7 +807,7 @@
       document.getElementById('vmMod').onclick = () => {
         modUsers.add(commenter.userId);
         channel?.send('user_mod', { userId: commenter.userId });
-        api('/rest/v1/vy_stage_live_moderators', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: true }) }).catch(() => {});
+        api('/rest/v1/vy_stage_live_moderators?on_conflict=session_id,user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: true }) }).catch(() => {});
         logAudit('assign_moderator', commenter.userId);
         toast(_T('تم تعيينه مشرفاً للبث', 'Assigned as moderator'));
         BR.closeModal();
@@ -729,7 +815,7 @@
       document.getElementById('vmKick').onclick = () => {
         kickedUsers.add(commenter.userId);
         channel?.send('viewer_kicked', { userId: commenter.userId });
-        api('/rest/v1/vy_stage_live_moderators', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: false, is_kicked: true }) }).catch(() => {});
+        api('/rest/v1/vy_stage_live_moderators?on_conflict=session_id,user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ session_id: session.id, user_id: commenter.userId, assigned_by: uid(), is_moderator: false, is_kicked: true }) }).catch(() => {});
         logAudit('kick_user', commenter.userId);
         toast(_T('تم طرد المستخدم وحظره من البث', 'User kicked from live'));
         BR.closeModal();
@@ -751,10 +837,11 @@
       if (count > peakViewers) peakViewers = count;
       if (viewersEl) viewersEl.textContent = String(count);
       channel?.send('viewer_count', { count });
+      const patchBody = hasProCols ? { viewer_count: count, peak_viewers: peakViewers } : { viewer_count: count };
       api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ viewer_count: count, peak_viewers: peakViewers })
+        body: JSON.stringify(patchBody)
       }).catch(() => {});
     };
 
@@ -768,10 +855,40 @@
       }
     }
     if (videoEl && mode === 'video') videoEl.srcObject = stream;
+    if (mode === 'audio') {
+      const studioEqEl = host.querySelector('#vyStudioEq');
+      if (studioEqEl) {
+        try {
+          studioAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = studioAudioCtx.createMediaStreamSource(stream);
+          const an = studioAudioCtx.createAnalyser();
+          an.fftSize = 32;
+          src.connect(an);
+          const data = new Uint8Array(an.frequencyBinCount);
+          const bars = studioEqEl.querySelectorAll('i');
+          const tick = () => {
+            if (!studioAudioCtx) return;
+            an.getByteFrequencyData(data);
+            bars.forEach((b, idx) => {
+              const v = data[idx % data.length] || 0;
+              b.style.height = Math.max(8, Math.round((v / 255) * 40)) + 'px';
+            });
+            studioEqRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch {}
+      }
+    }
 
-    if ((session.save_replay || draft.save_replay) && window.MediaRecorder) {
+    if ((session.save_replay || session.settings?.save_replay || draft.save_replay) && window.MediaRecorder) {
       try {
-        mediaRecorder = new MediaRecorder(stream);
+        let recStream = stream;
+        if (mode === 'audio') {
+          audioCanvasRec = createAudioCanvasStream(stream, audioCoverUrl, session.title || stage.name);
+          recStream = audioCanvasRec.stream;
+        }
+        const mime = ['video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported?.(m));
+        mediaRecorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
         mediaRecorder.ondataavailable = (e) => { if (e.data?.size) recordedChunks.push(e.data); };
         mediaRecorder.start(2000);
       } catch {}
@@ -851,21 +968,25 @@
     });
 
     host.querySelector('#vyStudioFlip')?.addEventListener('click', async () => {
+      const prevMode = facingMode;
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       try {
+        const oldTrack = stream?.getVideoTracks()[0];
+        if (oldTrack) { stream.removeTrack(oldTrack); try { oldTrack.stop(); } catch {} }
         const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false });
         const newTrack = nextStream.getVideoTracks()[0];
         if (!newTrack) return;
         newTrack.enabled = camEnabled;
-        const oldTrack = stream.getVideoTracks()[0];
-        if (oldTrack) { stream.removeTrack(oldTrack); oldTrack.stop(); }
-        stream.addTrack(newTrack);
+        stream?.addTrack(newTrack);
         if (videoEl) { videoEl.srcObject = stream; videoEl.classList.toggle('mirrored', mirrored && facingMode === 'user'); }
         peers.forEach(pc => {
           const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (sender) sender.replaceTrack(newTrack).catch(() => {});
         });
-      } catch { toast(_T('لا يمكن تبديل الكاميرا', 'Cannot switch camera')); }
+      } catch {
+        facingMode = prevMode;
+        toast(_T('لا يمكن تبديل الكاميرا', 'Cannot switch camera'));
+      }
     });
 
     host.querySelector('#vyStudioGuests').onclick = () => {
@@ -886,26 +1007,45 @@
       const ok = BR.vyConfirm ? await BR.vyConfirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?')) : confirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?'));
       if (!ok) return;
       const durationStr = timerEl?.textContent || '00:00:00';
+      clearInterval(timerIv);
+      if (studioEqRaf) cancelAnimationFrame(studioEqRaf);
+      if (studioAudioCtx) { try { studioAudioCtx.close(); } catch {} studioAudioCtx = null; }
       channel?.send('live_ended', {});
       channel?.close();
-      clearInterval(timerIv);
       peers.forEach(pc => { try { pc.close(); } catch {} });
       peers.clear();
-      try { if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); } catch {}
-      stream?.getTracks().forEach(t => t.stop());
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        await new Promise(resolve => {
+          const t = setTimeout(resolve, 800);
+          mediaRecorder.addEventListener('stop', () => { clearTimeout(t); resolve(); }, { once: true });
+          try { mediaRecorder.stop(); } catch { clearTimeout(t); resolve(); }
+        });
+      }
+      if (audioCanvasRec) { try { audioCanvasRec.stop(); } catch {} audioCanvasRec = null; }
+      stream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
+      if (videoEl) videoEl.srcObject = null;
       host.remove();
 
-      await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ status: 'ended', ended_at: new Date().toISOString(), viewer_count: 0, peak_viewers: peakViewers })
-      }).catch(() => {});
+      const endBody = {
+        status: 'ended',
+        ended_at: new Date().toISOString(),
+        viewer_count: 0,
+        ...(hasProCols ? { peak_viewers: peakViewers } : {})
+      };
+      try {
+        await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify(endBody)
+        });
+      } catch {}
 
-      showPostLiveSummary(stage, session, { durationStr, peakViewers, filteredCount, recordedChunks, onEnded });
+      showPostLiveSummary(stage, session, { durationStr, peakViewers, filteredCount, recordedChunks, hasProCols, onEnded });
     };
   }
 
-  function showPostLiveSummary(stage, session, { durationStr, peakViewers, filteredCount, recordedChunks, onEnded }) {
+  function showPostLiveSummary(stage, session, { durationStr, peakViewers, filteredCount, recordedChunks, hasProCols, onEnded }) {
     const { api, toast, uid } = ctx();
     const hasReplay = recordedChunks && recordedChunks.length > 0;
     BR.modal(`
@@ -916,12 +1056,24 @@
         <div class="vys-stat" style="background:var(--surface2);border-color:var(--line)"><b style="color:var(--text)">${filteredCount}</b><span>${_esc(_T('تعليقات محجوبة', 'Filtered Comments'))}</span></div>
       </div>
       <div class="modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
+        ${hasReplay ? `<button type="button" class="btn secondary" id="plDownloadReplay">${_esc(_T('تحميل الفيديو', 'Download Video'))}</button>` : ''}
         ${hasReplay ? `<button type="button" class="btn" id="plPublishReplay">${_esc(_T('نشر كفيديو في المسرح', 'Publish Replay to Stage'))}</button>` : ''}
-        <button type="button" class="btn secondary" id="plDoneBtn">${_esc(_T('تم', 'Done'))}</button>
+        <button type="button" class="btn secondary" id="plDoneBtn">${_esc(_T('إغلاق', 'Close'))}</button>
       </div>
     `);
     document.getElementById('plSumClose').onclick = () => { BR.closeModal(); onEnded?.(); };
     document.getElementById('plDoneBtn').onclick = () => { BR.closeModal(); onEnded?.(); };
+    document.getElementById('plDownloadReplay')?.addEventListener('click', () => {
+      try {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `vybora-live-${session.id || Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      } catch (err) { toast(String(err?.message || err)); }
+    });
     document.getElementById('plPublishReplay')?.addEventListener('click', async (e) => {
       const btn = e.target;
       btn.disabled = true;
@@ -939,13 +1091,21 @@
             content: `${session.title || 'Live Replay'}`,
             media_url: url,
             media_type: 'video/webm',
-            video_url: url,
             privacy: 'public',
             stage_visibility: 'public',
             content_kind: 'post',
-            post_status: 'published'
+            post_status: 'published',
+            published_at: new Date().toISOString(),
+            allow_comments: true
           })
         });
+        if (hasProCols) {
+          api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ replay_url: url })
+          }).catch(() => {});
+        }
         toast(_T('تم نشر الإعادة في فيديوهات المسرح', 'Replay published to Stage Videos'));
         BR.closeModal();
         onEnded?.();
@@ -955,18 +1115,26 @@
 
   /* ---------------- Pro Viewer Interface ---------------- */
   function openLiveViewer(stage, session) {
-    const { toast, uid, myName } = ctx();
+    const { api, toast, uid, myName } = ctx();
     const myId = uid();
     const viewerId = (myId || 'anon') + '-' + Math.random().toString(36).slice(2, 8);
     const modSettings = session.moderation_settings || session.settings?.moderation_settings || {};
     const allowComments = modSettings.allow_comments !== false;
+    const followersOnlyChat = !!modSettings.followers_only_chat;
     const allowReactions = modSettings.allow_reactions !== false;
     const slowSec = Number(modSettings.slow_mode_seconds || 0);
     let lastCommentAt = 0;
     let isMutedHere = false;
+    let canChatAsFollower = !followersOnlyChat || (myId && stage?.owner_id === myId);
     let pc = null;
     let channel = null;
     let muted = false;
+
+    if (followersOnlyChat && !canChatAsFollower && myId && stage?.id) {
+      api(`/rest/v1/vy_stage_followers?stage_id=eq.${encodeURIComponent(stage.id)}&user_id=eq.${encodeURIComponent(myId)}&status=eq.active&select=id&limit=1`)
+        .then(r => { if (Array.isArray(r) && r.length) canChatAsFollower = true; })
+        .catch(() => {});
+    }
 
     const host = document.createElement('div');
     host.className = 'vys-live-stage-overlay';
@@ -1083,6 +1251,7 @@
 
     const sendComment = () => {
       if (isMutedHere) { toast(_T('تم منعك من التعليق', 'You are muted')); return; }
+      if (!canChatAsFollower) { toast(_T('التعليقات للمتابعين فقط', 'Followers-only chat is enabled')); return; }
       const inp = host.querySelector('#vyViewerCommentInput');
       const text = (inp?.value || '').trim();
       if (!text) return;
@@ -1133,6 +1302,7 @@
     const { api } = ctx();
     const rows = await api('/rest/v1/vy_stage_live_sessions?status=eq.live&select=*&order=started_at.desc&limit=20').catch(() => []);
     if (!Array.isArray(rows) || !rows.length) return [];
+    detectProCols(rows[0]);
     const stageIds = [...new Set(rows.map(r => r.stage_id).filter(Boolean))];
     let stageMap = {};
     if (stageIds.length) {
@@ -1169,6 +1339,7 @@
   async function renderStageLiveTab(root, stage, manager) {
     const { api, toast } = ctx();
     const rows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=eq.${encodeURIComponent(stage.id)}&order=created_at.desc&limit=20`).catch(() => []);
+    if (Array.isArray(rows) && rows.length) detectProCols(rows[0]);
     const active = rows.filter(r => r.status === 'live');
     const scheduled = rows.filter(r => r.status === 'scheduled');
     const past = rows.filter(r => r.status === 'ended' || r.status === 'canceled');
