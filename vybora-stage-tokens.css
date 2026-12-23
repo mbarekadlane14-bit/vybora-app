@@ -1,0 +1,1199 @@
+/* VYBORA STAGE — Design System Tokens & Premium UI Styles
+ * Independent Stage visual identity with Dark, Light & System theme support,
+ * RTL/LTR logical properties, mobile-first layout, and desktop optimization.
+ */
+
+:root {
+  /* Brand & Accent Tokens */
+  --vys-purple: #7257e8;
+  --vys-purple-bright: #8d74ff;
+  --vys-purple-deep: #4e35c4;
+  --vys-cyan: #35d0d8;
+  --vys-live: #ff3b6b;
+  --vys-success: #2dd4a4;
+  --vys-warn: #f4b740;
+
+  /* Light Mode Surface & Text Tokens (default when body:not(.dark)) */
+  --vys-bg: #f4f3fa;
+  --vys-surface: rgba(255, 255, 255, 0.92);
+  --vys-surface-2: #eeecf9;
+  --vys-surface-glass: rgba(255, 255, 255, 0.78);
+  --vys-border: rgba(114, 87, 232, 0.16);
+  --vys-border-strong: rgba(114, 87, 232, 0.34);
+  --vys-text: #151226;
+  --vys-text-muted: #625c7d;
+  --vys-hero-bg: linear-gradient(155deg, #1b133a 0%, #2b1b5e 52%, #13253b 100%);
+  --vys-hero-text: #f7f5ff;
+  --vys-shadow-sm: 0 4px 14px rgba(24, 16, 60, 0.06);
+  --vys-shadow-md: 0 12px 32px rgba(24, 16, 60, 0.10);
+  --vys-shadow-lg: 0 22px 54px rgba(15, 10, 40, 0.22);
+
+  /* Spacing & Dimension Tokens */
+  --vys-radius-xs: 8px;
+  --vys-radius-sm: 12px;
+  --vys-radius-md: 16px;
+  --vys-radius-lg: 22px;
+  --vys-radius-pill: 999px;
+  --vys-nav-h: 60px;
+  --vys-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.dark {
+  --vys-bg: #08070f;
+  --vys-surface: rgba(19, 17, 32, 0.92);
+  --vys-surface-2: rgba(29, 25, 48, 0.88);
+  --vys-surface-glass: rgba(16, 14, 28, 0.80);
+  --vys-border: rgba(154, 132, 255, 0.18);
+  --vys-border-strong: rgba(154, 132, 255, 0.42);
+  --vys-text: #f5f3ff;
+  --vys-text-muted: #a69ec9;
+  --vys-hero-bg: radial-gradient(820px 280px at 10% -10%, rgba(141, 116, 255, 0.42), transparent 58%),
+                 radial-gradient(640px 260px at 92% 0%, rgba(53, 208, 216, 0.18), transparent 55%),
+                 linear-gradient(165deg, #090812 0%, #17112e 50%, #0a0b15 100%);
+  --vys-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.24);
+  --vys-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.34);
+  --vys-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+/* Monochrome SVG icon alignment */
+.vys-svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =========================================================
+   1. STAGE HERO HEADER (Compact, balanced, no overlaps)
+   ========================================================= */
+.vys-hero-v3 {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vys-radius-lg);
+  background: var(--vys-hero-bg);
+  color: var(--vys-hero-text);
+  border: 1px solid var(--vys-border-strong);
+  box-shadow: var(--vys-shadow-lg);
+}
+
+.vys-hero-v3 .vys-cover {
+  position: relative;
+  height: 176px;
+  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 36%),
+              linear-gradient(125deg, #2b1b58 0%, #523098 46%, #0f6d86 100%);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.vys-hero-v3 .vys-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(8, 7, 15, 0.18) 0%, rgba(8, 7, 15, 0.72) 100%);
+  pointer-events: none;
+}
+
+.vys-hero-v3 .vys-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.35s ease;
+}
+
+.vys-cover-topbar {
+  position: absolute;
+  top: 12px;
+  inset-inline: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.vys-cover-topbar > * {
+  pointer-events: auto;
+}
+
+.vys-icon-pill {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--vys-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 10, 24, 0.62);
+  color: #fff;
+  backdrop-filter: blur(12px);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--vys-transition), background var(--vys-transition), border-color var(--vys-transition);
+}
+
+.vys-icon-pill:hover {
+  background: rgba(114, 87, 232, 0.65);
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+.vys-cover-brand-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--vys-radius-pill);
+  background: rgba(12, 10, 24, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #f4f1ff;
+}
+
+.vys-cover-brand-tag .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vys-cyan);
+  box-shadow: 0 0 0 3px rgba(53, 208, 216, 0.22);
+}
+
+.vys-hero-v3-body {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 18px 16px;
+  margin-top: -46px;
+}
+
+.vys-avatar-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+}
+
+.vys-hero-v3 .vys-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3.5px solid #120e24;
+  background: linear-gradient(145deg, var(--vys-purple), var(--vys-cyan));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  font-size: 32px;
+}
+
+.vys-hero-v3 .vys-avatar-cam {
+  inset-inline-end: 0;
+  bottom: 0;
+  right: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #120e24;
+  background: rgba(18, 15, 34, 0.88);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.vys-hero-v3-meta {
+  min-width: 0;
+  padding-top: 48px;
+}
+
+.vys-hero-v3 .vys-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.vys-hero-v3 .vys-name {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+  color: #fff;
+}
+
+.vys-hero-v3 .vys-subline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #c9c0ef;
+}
+
+.vys-hero-v3 .vys-bio {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e6e1fa;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vys-hero-v3 .vys-counts {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.vys-hero-v3 .vys-count b {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.vys-hero-v3 .vys-count span {
+  font-size: 11px;
+  color: #b7aedb;
+}
+
+.vys-hero-v3-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.vys-hero-v3-actions .vys-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: var(--vys-radius-sm);
+  font-size: 12.5px;
+  font-weight: 800;
+  flex: 1 1 auto;
+  min-width: 110px;
+}
+
+.vys-btn-live {
+  background: linear-gradient(135deg, #ff3b6b, #7257e8);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 20px rgba(255, 59, 107, 0.28);
+}
+
+@media (max-width: 640px) {
+  .vys-hero-v3 .vys-cover { height: 148px; }
+  .vys-hero-v3-body { padding: 0 14px 14px; margin-top: -40px; gap: 11px; }
+  .vys-avatar-wrap, .vys-hero-v3 .vys-avatar { width: 80px; height: 80px; }
+  .vys-hero-v3-meta { padding-top: 42px; }
+  .vys-hero-v3 .vys-name { font-size: 19px; }
+  .vys-hero-v3-actions .vys-btn { min-width: 0; padding: 8px 11px; font-size: 12px; }
+}
+
+/* =========================================================
+   2. SLIDE-OUT MANAGEMENT DRAWER (RTL = Right, LTR = Left)
+   ========================================================= */
+.vys-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 5, 14, 0.58);
+  backdrop-filter: blur(4px);
+  z-index: 140;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--vys-transition);
+}
+.vys-drawer-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vys-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: min(336px, 88vw);
+  z-index: 141;
+  background: var(--vys-surface);
+  color: var(--vys-text);
+  border-inline-end: 1px solid var(--vys-border);
+  box-shadow: var(--vys-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(20px);
+}
+
+/* LTR: open from left */
+html[dir="ltr"] .vys-drawer,
+html:not([dir="rtl"]) .vys-drawer {
+  left: 0;
+  right: auto;
+  transform: translateX(-105%);
+}
+/* RTL: open from right */
+html[dir="rtl"] .vys-drawer {
+  right: 0;
+  left: auto;
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--vys-border);
+  transform: translateX(105%);
+}
+
+.vys-drawer.open {
+  transform: translateX(0) !important;
+}
+
+.vys-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--vys-border);
+}
+
+.vys-drawer-head .vys-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--vys-purple);
+  font-size: 16px;
+}
+
+.vys-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  overscroll-behavior: contain;
+}
+
+.vys-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--vys-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vys-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+  transition: background var(--vys-transition), color var(--vys-transition), border-color var(--vys-transition);
+}
+.vys-manage-item:hover {
+  background: rgba(114, 87, 232, 0.09);
+}
+.vys-manage-item.active {
+  background: linear-gradient(135deg, rgba(114, 87, 232, 0.18), rgba(53, 208, 216, 0.10));
+  border-color: var(--vys-border-strong);
+  color: var(--vys-purple-bright);
+}
+.vys-manage-item .ic {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  opacity: 0.88;
+}
+
+/* =========================================================
+   3. ICON-ONLY BOTTOM NAVIGATION (No text labels, safe-area)
+   ========================================================= */
+@media (max-width: 900px) {
+  body.vy-stage-mode .main {
+    padding-bottom: calc(var(--vys-nav-h) + 22px + env(safe-area-inset-bottom)) !important;
+  }
+  .vys-mobile-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    height: calc(var(--vys-nav-h) + env(safe-area-inset-bottom));
+    padding: 6px max(12px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
+    background: var(--vys-surface-glass);
+    backdrop-filter: blur(18px) saturate(140%);
+    border-top: 1px solid var(--vys-border);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.16);
+    justify-content: space-around;
+    align-items: center;
+    gap: 4px;
+  }
+  .vys-mobile-nav button {
+    position: relative;
+    flex: 1;
+    min-width: 44px;
+    height: 44px;
+    border-radius: var(--vys-radius-sm);
+    border: 0;
+    background: transparent;
+    color: var(--vys-text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color var(--vys-transition), transform var(--vys-transition), background var(--vys-transition);
+  }
+  .vys-mobile-nav button .ic {
+    display: inline-grid;
+    place-items: center;
+    line-height: 1;
+  }
+  .vys-mobile-nav button.active {
+    color: var(--vys-purple-bright);
+    background: rgba(114, 87, 232, 0.13);
+  }
+  .vys-mobile-nav button.active::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 16px;
+    height: 2.5px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--vys-purple), var(--vys-cyan));
+  }
+  .vys-mobile-nav button:active {
+    transform: scale(0.92);
+  }
+  .vys-mobile-badge {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: calc(50% - 16px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--vys-live);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--vys-bg);
+  }
+  .vys-mobile-badge.hidden {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+   4. PROFILE PILLS & CONTENT CARDS
+   ========================================================= */
+.vys-profile-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 6px 2px 10px;
+  margin-top: 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.vys-profile-pills::-webkit-scrollbar { display: none; }
+
+.vys-pill-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--vys-radius-pill);
+  border: 1px solid var(--vys-border);
+  background: var(--vys-surface);
+  color: var(--vys-text-muted);
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all var(--vys-transition);
+}
+.vys-pill-btn:hover {
+  border-color: var(--vys-border-strong);
+  color: var(--vys-text);
+}
+.vys-pill-btn.active {
+  background: linear-gradient(135deg, var(--vys-purple), #553ad6);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(114, 87, 232, 0.28);
+}
+
+/* Stories strip */
+.vys-story-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 2px 12px;
+  scrollbar-width: none;
+}
+.vys-story-strip::-webkit-scrollbar { display: none; }
+.vys-story-circle {
+  flex: 0 0 auto;
+  width: 72px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  color: var(--vys-text);
+  cursor: pointer;
+  padding: 0;
+}
+.vys-story-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: linear-gradient(135deg, var(--vys-purple), var(--vys-cyan));
+  display: grid;
+  place-items: center;
+}
+.vys-story-ring.seen {
+  background: var(--vys-border-strong);
+}
+.vys-story-ring-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--vys-bg);
+  background: var(--vys-surface-2);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+.vys-story-ring-inner img,
+.vys-story-ring-inner video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vys-story-circle span {
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   5. LIVE STREAMING: DISCOVERY, STUDIO & VIEWER
+   ========================================================= */
+.vys-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--vys-radius-pill);
+  background: var(--vys-live);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.vys-live-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: vys-pulse 1.3s ease-in-out infinite;
+}
+@keyframes vys-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.75); }
+}
+
+.vys-live-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.vys-live-card {
+  border-radius: var(--vys-radius-md);
+  overflow: hidden;
+  background: var(--vys-surface);
+  border: 1px solid var(--vys-border);
+  box-shadow: var(--vys-shadow-sm);
+  cursor: pointer;
+  transition: transform var(--vys-transition), border-color var(--vys-transition);
+}
+.vys-live-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--vys-border-strong);
+}
+.vys-live-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #1d153c, #0f3b4c);
+  overflow: hidden;
+}
+.vys-live-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vys-live-thumb-top {
+  position: absolute;
+  top: 8px;
+  inset-inline: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.vys-live-viewers-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--vys-radius-pill);
+  background: rgba(8, 7, 15, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+}
+.vys-live-card-body {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.vys-live-card-body .vys-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--vys-purple);
+  font-size: 14px;
+}
+.vys-live-card-body .meta {
+  min-width: 0;
+  flex: 1;
+}
+.vys-live-card-body .meta b {
+  display: block;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vys-live-card-body .meta span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--vys-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Full-screen Live Studio & Viewer Shell */
+.vys-live-stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #07060d;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vys-live-video-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 40%, #1c1538, #07060d 75%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.vys-live-video-wrap video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vys-live-video-wrap video.mirrored {
+  transform: scaleX(-1);
+}
+
+.vys-live-hud-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  inset-inline: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vys-live-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 10px 5px 6px;
+  border-radius: var(--vys-radius-pill);
+  background: rgba(10, 9, 20, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+}
+
+.vys-live-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vys-live-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--vys-radius-pill);
+  background: rgba(10, 9, 20, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.vys-live-chat-overlay {
+  position: absolute;
+  bottom: 84px;
+  inset-inline-start: 14px;
+  width: min(360px, calc(100vw - 28px));
+  max-height: 36vh;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow-y: auto;
+  pointer-events: auto;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+}
+
+.vys-live-chat-msg {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(10, 9, 20, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(10px);
+  font-size: 12.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.vys-live-chat-msg b {
+  color: var(--vys-cyan);
+  margin-inline-end: 6px;
+}
+
+.vys-live-controls-bar {
+  position: relative;
+  z-index: 5;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(10, 9, 20, 0.92);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vys-studio-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vys-studio-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.vys-studio-btn.off { background: rgba(255, 59, 107, 0.25); border-color: rgba(255, 59, 107, 0.6); color: #ff8aa6; }
+.vys-studio-btn.end {
+  width: auto;
+  padding: 0 18px;
+  border-radius: var(--vys-radius-pill);
+  background: var(--vys-live);
+  border-color: transparent;
+  font-weight: 800;
+  font-size: 13px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.vys-live-viewer-input {
+  flex: 1;
+  min-width: 160px;
+  max-width: 460px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.vys-live-viewer-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: var(--vys-radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  outline: 0;
+  font-size: 13px;
+}
+
+/* Dashboard charts */
+.vys-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26px, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 120px;
+  padding: 12px 8px 4px;
+  border-radius: var(--vys-radius-md);
+  background: var(--vys-surface-2);
+  border: 1px solid var(--vys-border);
+}
+.vys-chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+.vys-chart-bar {
+  width: 100%;
+  max-width: 24px;
+  min-height: 6px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--vys-cyan), var(--vys-purple));
+  transition: height 0.35s ease;
+}
+.vys-chart-col span {
+  font-size: 9.5px;
+  color: var(--vys-text-muted);
+}
+
+/* Live Creation Modal Cover Upload */
+.vys-live-cover-picker {
+  position: relative;
+  height: 132px;
+  border-radius: var(--vys-radius-md);
+  border: 1px dashed var(--vys-border-strong);
+  background: linear-gradient(135deg, rgba(114, 87, 232, 0.18), rgba(53, 208, 216, 0.10));
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.vys-live-cover-picker img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vys-live-cover-picker .label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: var(--vys-radius-pill);
+  background: rgba(12, 10, 24, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+}
+
+
+/* =========================================================
+   6. TIKTOK-STYLE PRE-LIVE WIZARD, COUNTDOWN & PRO STUDIO
+   ========================================================= */
+.vys-prelive-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  background: radial-gradient(circle at 18% 12%, rgba(114, 87, 232, 0.34), transparent 45%),
+              radial-gradient(circle at 86% 88%, rgba(53, 208, 216, 0.16), transparent 45%),
+              linear-gradient(165deg, #07060d 0%, #140f28 55%, #07060d 100%);
+  color: #f6f4ff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vys-prelive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  border-bottom: 1px solid rgba(154, 132, 255, 0.18);
+  background: rgba(10, 8, 20, 0.65);
+  backdrop-filter: blur(16px);
+}
+
+.vys-prelive-steps {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  justify-content: center;
+  background: rgba(10, 8, 20, 0.4);
+}
+.vys-prelive-step-dot {
+  height: 4px;
+  flex: 1;
+  max-width: 56px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.25s ease;
+}
+.vys-prelive-step-dot.active {
+  background: linear-gradient(90deg, var(--vys-purple), var(--vys-cyan));
+}
+
+.vys-prelive-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vys-prelive-card {
+  width: min(540px, 100%);
+  background: rgba(19, 16, 34, 0.82);
+  border: 1px solid rgba(154, 132, 255, 0.24);
+  border-radius: 22px;
+  padding: 18px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}
+
+.vys-launch-orb {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  margin: 18px auto;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 30% 30%, #ff4d7d, #7257e8 70%);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 12px rgba(114, 87, 232, 0.18), 0 0 42px rgba(255, 59, 107, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.vys-launch-orb:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 16px rgba(114, 87, 232, 0.24), 0 0 56px rgba(255, 59, 107, 0.62);
+}
+
+.vys-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(45, 212, 164, 0.14);
+  border: 1px solid rgba(45, 212, 164, 0.38);
+  color: #6df0c8;
+}
+.vys-health-pill.unstable {
+  background: rgba(244, 183, 64, 0.16);
+  border-color: rgba(244, 183, 64, 0.45);
+  color: #ffd578;
+}
+
+.vys-preview-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 290px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #090812;
+  border: 1px solid rgba(154, 132, 255, 0.26);
+  margin-bottom: 14px;
+  display: grid;
+  place-items: center;
+}
+.vys-preview-stage video,
+.vys-preview-stage img.vys-audio-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vys-preview-stage video.mirrored { transform: scaleX(-1); }
+
+/* Filter presets (lightweight CSS only) */
+.vys-filter-none { filter: none; }
+.vys-filter-warm { filter: sepia(0.14) saturate(1.22) brightness(1.04); }
+.vys-filter-crisp { filter: contrast(1.1) saturate(1.12) brightness(1.03); }
+.vys-filter-beauty { filter: brightness(1.08) contrast(0.95) saturate(1.08); }
+.vys-filter-violet { filter: hue-rotate(-10deg) saturate(1.25) contrast(1.06); }
+
+/* Audio-only equalizer waves */
+.vys-eq-waves {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 44px;
+}
+.vys-eq-waves i {
+  width: 5px;
+  height: 12px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--vys-cyan), var(--vys-purple));
+  transition: height 0.1s ease;
+}
+
+/* Searchable Specific Followers list */
+.vys-follower-picker {
+  max-height: 190px;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(10, 8, 20, 0.65);
+  border: 1px solid rgba(154, 132, 255, 0.22);
+}
+.vys-follower-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+}
+.vys-follower-row:hover { background: rgba(114, 87, 232, 0.15); }
+
+/* 5-to-0 Full-Screen Countdown Overlay */
+.vys-countdown-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  background: rgba(7, 5, 16, 0.84);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #fff;
+}
+.vys-countdown-ring {
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  border: 4px solid rgba(141, 116, 255, 0.55);
+  background: radial-gradient(circle, rgba(114, 87, 232, 0.35), rgba(10, 8, 20, 0.9));
+  box-shadow: 0 0 0 18px rgba(114, 87, 232, 0.12), 0 0 48px rgba(53, 208, 216, 0.35);
+  display: grid;
+  place-items: center;
+  font-size: 62px;
+  font-weight: 900;
+  animation: vys-cd-pop 0.95s ease infinite;
+}
+@keyframes vys-cd-pop {
+  0% { transform: scale(0.88); opacity: 0.7; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(0.96); opacity: 0.9; }
+}
+
+/* TikTok-style Pinned Goal, Pinned Comment & Floating Hearts */
+.vys-live-goal-banner {
+  position: absolute;
+  top: 62px;
+  inset-inline-start: 14px;
+  z-index: 4;
+  max-width: min(320px, calc(100vw - 28px));
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(114, 87, 232, 0.38);
+  border: 1px solid rgba(180, 160, 255, 0.35);
+  backdrop-filter: blur(10px);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f6f4ff;
+}
+.vys-pinned-comment {
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(114, 87, 232, 0.45);
+  border: 1px solid rgba(53, 208, 216, 0.45);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.vys-hearts-layer {
+  position: absolute;
+  bottom: 90px;
+  inset-inline-end: 18px;
+  width: 64px;
+  height: 220px;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.vys-float-heart {
+  position: absolute;
+  bottom: 0;
+  right: 16px;
+  font-size: 22px;
+  animation: vys-heart-rise 2.2s ease-out forwards;
+}
+@keyframes vys-heart-rise {
+  0% { transform: translateY(0) scale(0.7); opacity: 0.95; }
+  50% { transform: translateY(-95px) translateX(-10px) scale(1.1); opacity: 0.9; }
+  100% { transform: translateY(-200px) translateX(8px) scale(0.85); opacity: 0; }
+}

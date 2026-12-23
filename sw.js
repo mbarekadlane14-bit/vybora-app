@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vybora-shell-v45';
-const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/games/vy3d.js', '/wallpapers.js', '/vybora-auth-recovery.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/vybora-settings-dashboard.js', '/ai.js', '/vybora-icons.js', '/chat-calls-handwriting.js', '/vybora-chat-ui.js', '/vybora-chat-details.js', '/vybora-message-interactions.js', '/vybora-chat-search.js', '/vybora-messaging-settings.js', '/vybora-messaging-extras.js', '/vybora-stickers.js', '/vybora-mobile-nav-scroll.js', '/camera-filters.js', '/vybora-sounds.js', '/vybora-crystal-theme.js', '/vybora-reactions.js', '/vybora-home-redesign.js', '/vybora-verified-badge.js', '/vybora-verified-badge.svg', '/vybora-verified-badge.png', '/vybora-stage.js', '/vybora-stage-ai.js'];
+const CACHE_NAME = 'vybora-shell-v46';
+const APP_SHELL = ['/', '/index.html', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/games.js', '/games/vy3d.js', '/wallpapers.js', '/vybora-auth-recovery.js', '/vybora-i18n.js', '/vybora-layout-fix.js', '/vybora-search.js', '/social-profile-settings.js', '/vybora-settings-dashboard.js', '/ai.js', '/vybora-icons.js', '/chat-calls-handwriting.js', '/vybora-chat-ui.js', '/vybora-chat-details.js', '/vybora-message-interactions.js', '/vybora-chat-search.js', '/vybora-messaging-settings.js', '/vybora-messaging-extras.js', '/vybora-stickers.js', '/vybora-mobile-nav-scroll.js', '/camera-filters.js', '/vybora-sounds.js', '/vybora-crystal-theme.js', '/vybora-reactions.js', '/vybora-home-redesign.js', '/vybora-verified-badge.js', '/vybora-verified-badge.svg', '/vybora-verified-badge.png', '/vybora-stage-tokens.css', '/vybora-stage-live.js', '/vybora-stage-social.js', '/vybora-stage.js', '/vybora-stage-ai.js'];
 self.addEventListener('install', event => {
   // Cache each shell asset independently with Promise.allSettled so a single
   // missing/404 file can never abort the whole service worker installation.
@@ -25,7 +25,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (/\/(rest\/v1|auth\/v1|storage\/v1|api)\//.test(url.pathname)) return;
+  if (/\/(rest\/v1|auth\/v1|storage\/v1|realtime\/v1|api)\/|supabase\.co/i.test(url.href)) return;
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
