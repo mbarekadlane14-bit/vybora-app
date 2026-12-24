@@ -799,12 +799,34 @@
     document.body.appendChild(host);
 
     const videoEl = host.querySelector('#vyStudioVideo');
+    const videoWrapEl = host.querySelector('.vys-live-video-wrap');
     const chatEl = host.querySelector('#vyStudioChat');
     const pinnedEl = host.querySelector('#vyStudioPinnedMsg');
     const heartsEl = host.querySelector('#vyStudioHearts');
     const viewersEl = host.querySelector('#vyStudioViewers span');
     const connEl = host.querySelector('#vyStudioConn');
     const timerEl = host.querySelector('#vyStudioTimer');
+
+    const rxCtrl = window.VYBORA_LIVE_REACTIONS?.createController?.({
+      hostEl: host,
+      videoWrap: videoWrapEl,
+      session,
+      stage,
+      isHost: true,
+      channelRef: () => channel,
+      getUser: () => ({ id: uid(), name: myName() }),
+      guestQueue,
+      onApproveGuest: (g) => {
+        g.status = 'accepted';
+        channel?.send('guest_approved', { userId: g.userId });
+        toast(`${_T('تمت الموافقة على', 'Approved')} ${g.name}`);
+      },
+      onRejectGuest: (_g, idx) => {
+        guestQueue.splice(idx, 1);
+      },
+      api,
+      toast
+    }) || null;
 
     const spawnHeart = () => {
       if (!heartsEl) return;
@@ -988,6 +1010,8 @@
           appendChat(data.name || _T('مشاهد', 'Viewer'), data.text, { userId: data.userId, isMod: modUsers.has(data.userId) });
         } else if (ev === 'live_heart') {
           spawnHeart();
+        } else if (ev === 'live_reaction_tap' || ev === 'reaction_visibility_changed') {
+          rxCtrl?.handleEvent?.(ev, data);
         } else if (ev === 'guest_request' && data.userId) {
           if (!guestQueue.some(g => g.userId === data.userId)) {
             guestQueue.push({ userId: data.userId, name: data.name || 'Viewer' });
@@ -1036,6 +1060,10 @@
     });
 
     host.querySelector('#vyStudioGuests').onclick = () => {
+      if (rxCtrl?.openDrawer) {
+        rxCtrl.openDrawer('analytics');
+        return;
+      }
       BR.modal(`
         <div class="modal-head"><h3>${_esc(_T('طلبات الضيوف', 'Guest / Co-Host Queue'))}</h3><button type="button" class="iconbtn" onclick="VYBORA_STAGE.closeModal()">${svg(ICONS.close, 18)}</button></div>
         <div class="vys-list">${guestQueue.length ? guestQueue.map((g, idx) => `<div class="vys-item"><div class="meta"><b>${_esc(g.name)}</b></div><button type="button" class="btn" data-approve-guest="${idx}">${_esc(_T('قبول', 'Approve'))}</button></div>`).join('') : `<div class="vys-empty">${_esc(_T('لا توجد طلبات حالياً', 'No guest requests'))}</div>`}</div>
@@ -1069,6 +1097,7 @@
         });
       }
       if (audioCanvasRec) { try { audioCanvasRec.stop(); } catch {} audioCanvasRec = null; }
+      rxCtrl?.destroy?.();
       stream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
       if (videoEl) videoEl.srcObject = null;
       host.remove();
@@ -1244,12 +1273,29 @@
     document.body.appendChild(host);
 
     const videoEl = host.querySelector('#vyViewerVideo');
+    const videoWrapEl = host.querySelector('.vys-live-video-wrap');
     const stateBox = host.querySelector('#vyViewerState');
     const statusText = host.querySelector('#vyViewerStatusText');
     const chatEl = host.querySelector('#vyViewerChat');
     const pinnedEl = host.querySelector('#vyViewerPinnedMsg');
     const heartsEl = host.querySelector('#vyViewerHearts');
     const countEl = host.querySelector('#vyViewerCount span');
+
+    const viewerRxCtrl = window.VYBORA_LIVE_REACTIONS?.createController?.({
+      hostEl: host,
+      videoWrap: videoWrapEl,
+      session,
+      stage,
+      isHost: false,
+      channelRef: () => channel,
+      getUser: () => ({ id: myId, name: myName() }),
+      onRequestGuest: modSettings.allow_guest_requests ? () => {
+        channel?.send('guest_request', { userId: myId, name: myName() });
+        toast(_T('تم إرسال طلب الانضمام للمضيف', 'Guest request sent to host'));
+      } : null,
+      api,
+      toast
+    }) || null;
 
     const spawnHeart = () => {
       if (!heartsEl) return;
@@ -1304,6 +1350,8 @@
           pinnedEl.innerHTML = `<div class="vys-pinned-comment">📌 <b>${_esc(data.name)}:</b> ${_esc(data.text)}</div>`;
         } else if (ev === 'live_heart') {
           spawnHeart();
+        } else if (ev === 'live_reaction_tap' || ev === 'reaction_visibility_changed') {
+          viewerRxCtrl?.handleEvent?.(ev, data);
         } else if (ev === 'user_muted' && data.userId === myId) {
           isMutedHere = true;
           toast(_T('تم منعك من التعليق في هذا البث', 'You were muted in this live'));
@@ -1362,6 +1410,7 @@
       else document.exitFullscreen?.().catch(() => {});
     };
     host.querySelector('#vyViewerClose').onclick = () => {
+      viewerRxCtrl?.destroy?.();
       channel?.send('viewer_leave', { viewerId });
       channel?.close();
       try { pc?.close(); } catch {}

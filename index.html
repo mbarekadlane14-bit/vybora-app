@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#7257e8">
 <title>VYBORA — Social Network</title>
 <link rel="stylesheet" href="./vybora-stage-tokens.css?v=46">
+<link rel="stylesheet" href="./vybora-royal-ui.css?v=52">
 <style>
 :root{--accent:#7257e8;--accent-rgb:114,87,232;--bg:#f4f5f9;--surface:#fff;--surface2:#f0eff8;--text:#202033;--muted:#77798b;--line:#e7e7ef;--danger:#dc4660;--shadow:0 8px 30px rgba(25,20,60,.07);--radius:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;transition:background .2s,color .2s;touch-action:pan-y}body.dark{--bg:#11121a;--surface:#1b1d29;--surface2:#262838;--text:#f2f2f8;--muted:#a4a6b8;--line:#303244;--shadow:0 8px 30px rgba(0,0,0,.22)}
@@ -813,11 +814,13 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-auth-recovery.js?v=34"></script>
 <script src="./vybora-home-redesign.js?v=51"></script>
 <script src="./vybora-verified-badge.js?v=43"></script>
-<script src="./vybora-stage-live.js?v=51"></script>
+<script src="./vybora-live-reactions.js?v=52"></script>
+<script src="./vybora-stage-live.js?v=52"></script>
 <script src="./vybora-stage.js?v=46"></script>
 <script src="./vybora-stage-social.js?v=47"></script>
 <script src="./vybora-stage-ai.js?v=43"></script>
 <script src="./vybora-platform-core.js?v=51"></script>
+<script src="./vybora-royal-ui.js?v=52"></script>
 <script>
 (()=> {
 'use strict';
@@ -2268,6 +2271,7 @@ if(window.VYBORA_STAGE)window.VYBORA_STAGE.install(bridge);
 if(window.VYBORA_STAGE_SOCIAL)window.VYBORA_STAGE_SOCIAL.install(bridge);
 if(window.VYBORA_STAGE_AI)window.VYBORA_STAGE_AI.install(bridge);
 if(window.VYBORA_PLATFORM)window.VYBORA_PLATFORM.install(bridge);
+if(window.VYBORA_ROYAL_UI)window.VYBORA_ROYAL_UI.install(bridge);
 if(window.VYBORA_LAYOUT)window.VYBORA_LAYOUT.applyFixes();
 document.addEventListener('DOMContentLoaded',()=>{setupPages();navBuild();if(state.user)addMascot();window.VYBORA_LAYOUT?.applyFixes();window.VYBORA_STAGE?.refresh&&window.VYBORA_STAGE.refresh()});
 setupPages();navBuild();if(state.user)addMascot();
