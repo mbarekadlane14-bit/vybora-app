@@ -30,10 +30,10 @@
   // Only the few brand-new labels are added here; everything else reuses the
   // app's existing tr()/vyT() dictionaries (ar, en, fr, tr + fallbacks).
   const HOME_TEXT = {
-    ar: { retry: 'إعادة المحاولة', refreshFailed: 'تعذّر التحديث. حاول مجدداً.', loadMore: 'تحميل المزيد من المنشورات', loadingMore: 'جارٍ التحميل…', allCaughtUp: 'لقد اطّلعت على كل الجديد.', loadFailed: 'تعذّر تحميل المزيد.', video: 'فيديو', emptyTitle: 'لا توجد منشورات بعد', emptyBody: 'كن أول من ينشر شيئاً على VYBORA.', emptyCta: 'أنشئ منشوراً' },
-    en: { retry: 'Try again', refreshFailed: 'Couldn’t refresh. Please try again.', loadMore: 'Load more posts', loadingMore: 'Loading…', allCaughtUp: 'You’re all caught up.', loadFailed: 'Couldn’t load more posts.', video: 'Video', emptyTitle: 'No posts yet', emptyBody: 'Be the first to share something on VYBORA.', emptyCta: 'Create a post' },
-    fr: { retry: 'Réessayer', refreshFailed: 'Échec de l’actualisation. Réessayez.', loadMore: 'Charger plus de publications', loadingMore: 'Chargement…', allCaughtUp: 'Vous êtes à jour.', loadFailed: 'Échec du chargement.', video: 'Vidéo', emptyTitle: 'Aucune publication', emptyBody: 'Soyez le premier à publier sur VYBORA.', emptyCta: 'Créer une publication' },
-    tr: { retry: 'Tekrar dene', refreshFailed: 'Yenilenemedi. Lütfen tekrar deneyin.', loadMore: 'Daha fazla gönderi yükle', loadingMore: 'Yükleniyor…', allCaughtUp: 'Tümünü gördünüz.', loadFailed: 'Daha fazlası yüklenemedi.', video: 'Video', emptyTitle: 'Henüz gönderi yok', emptyBody: 'VYBORA’da paylaşan ilk kişi olun.', emptyCta: 'Gönderi oluştur' }
+    ar: { retry: 'إعادة المحاولة', refreshFailed: 'تعذّر التحديث. حاول مجدداً.', loadMore: 'تحميل المزيد من المنشورات', loadingMore: 'جارٍ التحميل…', allCaughtUp: 'لقد اطّلعت على كل الجديد.', loadFailed: 'تعذّر تحميل المزيد.', video: 'فيديو', live: 'بث مباشر', emptyTitle: 'لا توجد منشورات بعد', emptyBody: 'كن أول من ينشر شيئاً على VYBORA.', emptyCta: 'أنشئ منشوراً' },
+    en: { retry: 'Try again', refreshFailed: 'Couldn’t refresh. Please try again.', loadMore: 'Load more posts', loadingMore: 'Loading…', allCaughtUp: 'You’re all caught up.', loadFailed: 'Couldn’t load more posts.', video: 'Video', live: 'LIVE', emptyTitle: 'No posts yet', emptyBody: 'Be the first to share something on VYBORA.', emptyCta: 'Create a post' },
+    fr: { retry: 'Réessayer', refreshFailed: 'Échec de l’actualisation. Réessayez.', loadMore: 'Charger plus de publications', loadingMore: 'Chargement…', allCaughtUp: 'Vous êtes à jour.', loadFailed: 'Échec du chargement.', video: 'Vidéo', live: 'EN DIRECT', emptyTitle: 'Aucune publication', emptyBody: 'Soyez le premier à publier sur VYBORA.', emptyCta: 'Créer une publication' },
+    tr: { retry: 'Tekrar dene', refreshFailed: 'Yenilenemedi. Lütfen tekrar deneyin.', loadMore: 'Daha fazla gönderi yükle', loadingMore: 'Yükleniyor…', allCaughtUp: 'Tümünü gördünüz.', loadFailed: 'Daha fazlası yüklenemedi.', video: 'Video', live: 'CANLI', emptyTitle: 'Henüz gönderi yok', emptyBody: 'VYBORA’da paylaşan ilk kişi olun.', emptyCta: 'Gönderi oluştur' }
   };
   function curLang() { try { if (BR && BR.state && BR.state.lang) return BR.state.lang; } catch (e) {} return (document.documentElement.lang || 'en').split('-')[0]; }
   function H(key) { const l = curLang(); return (HOME_TEXT[l] && HOME_TEXT[l][key]) || HOME_TEXT.en[key] || key; }
@@ -115,9 +115,14 @@
   .card.composer{padding:14px}
   .composer-top{gap:11px}
   .composer textarea{border-radius:14px;padding:12px 14px;min-height:42px}
-  .composer-tools{gap:6px;margin-top:11px;padding-top:10px}
+  .composer-tools{gap:6px;margin-top:11px;padding-top:10px;align-items:center}
   .tool{padding:8px 11px;font-size:12.5px;border-radius:10px;font-weight:600}
   .tool svg{width:17px;height:17px}
+  #vyHomeLiveBtn{background:linear-gradient(135deg,rgba(255,45,85,.18),rgba(255,59,107,.28));color:#ff3b6b;border:1px solid rgba(255,59,107,.65);font-weight:800;box-shadow:0 0 0 0 rgba(255,59,107,.45);animation:vyHomeLivePulse 2.2s infinite;display:inline-flex;align-items:center;gap:6px}
+  body.dark #vyHomeLiveBtn{color:#ff6b8d;background:linear-gradient(135deg,rgba(255,45,85,.22),rgba(114,87,232,.2))}
+  #vyHomeLiveBtn:hover{background:linear-gradient(135deg,#ff2d55,#ff3b6b);color:#fff;box-shadow:0 6px 18px rgba(255,45,85,.42)}
+  #vyHomeLiveBtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes vyHomeLivePulse{0%{box-shadow:0 0 0 0 rgba(255,59,107,.4)}70%{box-shadow:0 0 0 7px rgba(255,59,107,0)}100%{box-shadow:0 0 0 0 rgba(255,59,107,0)}}
 
   /* ---- Feed cards ---- */
   #feed{display:grid;gap:14px}
@@ -249,11 +254,37 @@
     };
     const photoIcon = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
     const videoIcon = '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>';
+    const liveIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>';
     // Insert before the existing Smart-suggestion / publish tools so publishing
     // options stay together; all of them open the real composer modal.
     const photoLabel = (BR && typeof BR.vyT === 'function') ? BR.vyT('photo') : T('photo');
     tools.insertBefore(mk('vy-composer-photo', photoLabel, photoIcon), tools.firstChild);
     tools.insertBefore(mk('vy-composer-video', H('video'), videoIcon), tools.children[1] || null);
+    if (!document.getElementById('vyHomeLiveBtn')) {
+      const liveBtn = document.createElement('button');
+      liveBtn.type = 'button';
+      liveBtn.id = 'vyHomeLiveBtn';
+      liveBtn.className = 'tool vy-composer-live';
+      liveBtn.setAttribute('aria-label', H('live'));
+      liveBtn.innerHTML = liveIcon + ' <span>' + ES(H('live')) + '</span>';
+      liveBtn.onclick = (e) => {
+        e.preventDefault();
+        if (liveBtn.dataset.busy === '1') return;
+        if (!BR?.state?.user?.id) {
+          toast(T('signInFirst') || 'Please sign in first');
+          return;
+        }
+        if (window.VYBORA_STAGE_LIVE && typeof window.VYBORA_STAGE_LIVE.openPersonalLiveEditor === 'function') {
+          liveBtn.dataset.busy = '1';
+          Promise.resolve(window.VYBORA_STAGE_LIVE.openPersonalLiveEditor()).finally(() => {
+            setTimeout(() => { delete liveBtn.dataset.busy; }, 600);
+          });
+        } else {
+          toast('LIVE module unavailable');
+        }
+      };
+      tools.insertBefore(liveBtn, tools.children[2] || null);
+    }
   }
 
   /* --------------------------------------------------------------- stories */

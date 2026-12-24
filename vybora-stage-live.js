@@ -550,7 +550,11 @@
       };
     };
 
+    const isCreatingLock = { active: false };
     const createAndLaunchSession = async (isLive) => {
+      if (isCreatingLock.active) return;
+      isCreatingLock.active = true;
+      try {
       const payload = buildSessionPayload(isLive);
       const basePayload = {
         stage_id: payload.stage_id,
@@ -631,6 +635,9 @@
         shell.remove();
         toast(_T('تمت جدولة البث بنجاح', 'Broadcast scheduled'));
         onSaved?.();
+      }
+      } finally {
+        isCreatingLock.active = false;
       }
     };
 
@@ -1363,10 +1370,20 @@
   }
 
   /* ---------------- Discovery & Stage Live Tab ---------------- */
-  async function fetchActiveLives() {
+  async function fetchActiveLives({ identityType = null, stageId = null } = {}) {
     const { api } = ctx();
-    const rows = await api('/rest/v1/vy_stage_live_sessions?status=eq.live&select=*&order=started_at.desc&limit=20').catch(() => []);
-    if (!Array.isArray(rows) || !rows.length) return [];
+    let q = '/rest/v1/vy_stage_live_sessions?status=eq.live&select=*&order=started_at.desc&limit=20';
+    if (identityType === 'personal') q += '&stage_id=is.null';
+    else if (identityType === 'stage' && stageId) q += `&stage_id=eq.${encodeURIComponent(stageId)}`;
+    else if (identityType === 'stage') q += '&stage_id=not.is.null';
+    const rawRows = await api(q).catch(() => []);
+    if (!Array.isArray(rawRows) || !rawRows.length) return [];
+    const rows = rawRows.filter(r => {
+      if (identityType === 'personal') return !r.stage_id && r.identity_type !== 'stage';
+      if (identityType === 'stage') return !!r.stage_id && r.identity_type !== 'personal';
+      return true;
+    });
+    if (!rows.length) return [];
     detectProCols(rows[0]);
     const stageIds = [...new Set(rows.map(r => r.stage_id).filter(Boolean))];
     const hostIds = [...new Set(rows.filter(r => !r.stage_id && (r.host_user_id || r.created_by)).map(r => r.host_user_id || r.created_by))];
@@ -1410,7 +1427,9 @@
   async function renderPersonalLiveTab(root, userId, isOwn) {
     const { api, toast } = ctx();
     const identity = isOwn ? personalIdentityFromState() : { id: userId, name: 'VYBORA', isPersonal: true };
-    const rows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=is.null&host_user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=20`).catch(() => []);
+    const rawRows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=is.null&host_user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=20`).catch(() => []);
+    // Strict isolation: never show Stage lives in personal profile
+    const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r => !r.stage_id && r.identity_type !== 'stage');
     if (Array.isArray(rows) && rows.length) detectProCols(rows[0]);
     const active = rows.filter(r => r.status === 'live');
     const scheduled = rows.filter(r => r.status === 'scheduled');
@@ -1469,24 +1488,36 @@
     });
   }
 
+  function isValidMediaUrl(u) {
+    const s = String(u || '').trim();
+    return /^(https?:\/\/|blob:|data:(image|video)\/)/i.test(s);
+  }
+
   function liveDiscoveryCardHTML(session) {
     const st = session.stage || {};
-    const cover = session.settings?.cover_url || st.cover_url || '';
-    const av = st.avatar_url || '';
+    const isPersonal = !session.stage_id || session.identity_type === 'personal' || !!st.isPersonal;
+    const rawCover = session.settings?.cover_url || st.cover_url || '';
+    const cover = isValidMediaUrl(rawCover) ? rawCover : '';
+    const rawAv = st.avatar_url || '';
+    const av = isValidMediaUrl(rawAv) ? rawAv : '';
+    const identityLabel = isPersonal ? _T('شخصي', 'Personal') : 'STAGE';
+    const watchLabel = _T('مشاهدة البث', 'Watch LIVE');
     return `
-      <article class="vys-live-card" data-watch-live="${_esc(session.id)}" data-watch-stage="${_esc(session.stage_id)}">
-        <div class="vys-live-thumb">
-          ${cover ? `<img src="${_esc(cover)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
-          <div class="vys-live-thumb-top">
+      <article class="vys-live-card" role="button" tabindex="0" data-watch-live="${_esc(session.id)}" data-watch-stage="${_esc(session.stage_id || '')}" data-watch-identity="${isPersonal ? 'personal' : 'stage'}">
+        <div class="vys-live-thumb" style="background:radial-gradient(circle at 20% 20%,rgba(255,59,107,.35),transparent 45%),linear-gradient(145deg,#141126,#2a1746 60%,#11192e);position:relative;display:grid;place-items:center">
+          ${cover ? `<img src="${_esc(cover)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">` : ''}
+          <span aria-hidden="true" style="opacity:.45;color:#fff;position:relative;z-index:0">${svg(ICONS.live, 34)}</span>
+          <div class="vys-live-thumb-top" style="z-index:2">
             <span class="vys-live-badge">LIVE</span>
             <span class="vys-live-viewers-pill">${svg(ICONS.eye, 13)} ${Number(session.viewer_count) || 0}</span>
           </div>
+          <span class="vys-live-watch-pill" style="position:absolute;bottom:8px;inset-inline-end:8px;z-index:2;background:rgba(15,12,28,.78);color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,59,107,.5)">${_esc(watchLabel)}</span>
         </div>
         <div class="vys-live-card-body">
-          <div class="vys-avatar">${av ? `<img src="${_esc(av)}" alt="">` : _esc((st.name || 'S')[0].toUpperCase())}</div>
+          <div class="vys-avatar">${av ? `<img src="${_esc(av)}" alt="" onerror="this.remove()">` : _esc((st.name || 'V')[0].toUpperCase())}</div>
           <div class="meta">
             <b>${_esc(session.title || st.name || 'Live')}</b>
-            <span>${_esc(st.name || '')} ${st.handle ? '· @' + _esc(st.handle) : ''}</span>
+            <span>${_esc(st.name || '')} ${st.handle ? '· @' + _esc(st.handle) : ''} · <span class="vys-pill" style="font-size:9px;padding:1px 6px">${_esc(identityLabel)}</span></span>
           </div>
         </div>
       </article>
@@ -1495,7 +1526,9 @@
 
   async function renderStageLiveTab(root, stage, manager) {
     const { api, toast } = ctx();
-    const rows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=eq.${encodeURIComponent(stage.id)}&order=created_at.desc&limit=20`).catch(() => []);
+    const rawRows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=eq.${encodeURIComponent(stage.id)}&order=created_at.desc&limit=20`).catch(() => []);
+    // Strict isolation: never show personal lives inside a Stage tab
+    const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r => r.stage_id && String(r.stage_id) === String(stage.id) && r.identity_type !== 'personal');
     if (Array.isArray(rows) && rows.length) detectProCols(rows[0]);
     const active = rows.filter(r => r.status === 'live');
     const scheduled = rows.filter(r => r.status === 'scheduled');

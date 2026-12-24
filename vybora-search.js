@@ -80,7 +80,7 @@
       ];
 
       const usersHtml = `<section><h3>👥 ${safe(tr('searchUsers'))} (${people.length})</h3>${
-        people.map(p => `<div class="person">${vyAvatar(p.avatar_url, p.full_name, p.id)}<div class="meta">${vyProfileLink(p.id, `<b>${safe(p.full_name || p.username || 'VYBORA User')}</b>`)}${vyBadgeIf ? vyBadgeIf(p) : ''}<small class="muted">${safe(p.username ? '@' + p.username : '')}${p.location ? ' · ' + safe(p.location) : ''}${p.bio ? ' · ' + safe(p.bio.slice(0, 60)) : ''}</small></div><button class="btn secondary" data-profile-id="${safe(p.id)}">${safe(tr('view'))}</button><div class="vy-social-actions"><button type="button" class="btn" data-vx-stranger-follow="${safe(p.id)}">${safe(SOC.follow)}</button><button type="button" class="btn secondary" data-vx-add="${safe(p.id)}">${safe(SOC.addFriend)}</button><button type="button" class="btn secondary" data-vx-msg="${safe(p.id)}" data-name="${safe(p.full_name || p.username || '')}">${safe(SOC.message)}</button></div></div>`).join('')
+        people.map(p => `<div class="person vy-search-clickable" role="link" tabindex="0" data-open-user="${safe(p.id)}">${vyAvatar(p.avatar_url, p.full_name, p.id)}<div class="meta"><b>${safe(p.full_name || p.username || 'VYBORA User')}</b>${vyBadgeIf ? vyBadgeIf(p) : ''}<small class="muted">${safe(p.username ? '@' + p.username : '')}${p.location ? ' · ' + safe(p.location) : ''}${p.bio ? ' · ' + safe(p.bio.slice(0, 60)) : ''}</small></div><div class="vy-social-actions"><button type="button" class="btn" data-vx-stranger-follow="${safe(p.id)}">${safe(SOC.follow)}</button><button type="button" class="btn secondary" data-vx-add="${safe(p.id)}">${safe(SOC.addFriend)}</button><button type="button" class="btn secondary" data-vx-msg="${safe(p.id)}" data-name="${safe(p.full_name || p.username || '')}">${safe(SOC.message)}</button></div></div>`).join('')
         || `<p class="muted">${safe(tr('noUsersFound'))}</p>`
       }</section>`;
 
@@ -90,7 +90,7 @@
           const author = pr.full_name || 'VYBORA member';
           const img = p.image_url || (p.media_type !== 'video' ? p.media_url : '');
           const vid = p.video_url || (p.media_type === 'video' ? p.media_url : '');
-          return `<article class="card vy-search-post"><div class="post-head">${vyAvatar(pr.avatar_url, author, p.user_id)}<div class="meta">${vyProfileLink(p.user_id, `<b>${safe(author)}</b>`)}${vyBadgeIf ? vyBadgeIf(pr) : ''}<div class="small muted">${p.created_at ? new Date(p.created_at).toLocaleString() : ''}${p.location ? ' · ' + safe(p.location) : ''}</div></div></div>${p.content ? `<p dir="auto">${safe(p.content)}</p>` : ''}${img ? `<img src="${safe(img)}" loading="lazy" alt="">` : ''}${vid ? `<video src="${safe(vid)}" controls playsinline loading="lazy"></video>` : ''}</article>`;
+          return `<article class="card vy-search-post vy-search-clickable" role="link" tabindex="0" data-open-post="${safe(p.id)}" data-post-stage="${safe(p.stage_id || '')}" data-post-owner="${safe(p.user_id || '')}"><div class="post-head">${vyAvatar(pr.avatar_url, author, p.user_id)}<div class="meta"><b>${safe(author)}</b>${vyBadgeIf ? vyBadgeIf(pr) : ''}<div class="small muted">${p.created_at ? new Date(p.created_at).toLocaleString() : ''}${p.location ? ' · ' + safe(p.location) : ''}</div></div></div>${p.content ? `<p dir="auto">${safe(p.content)}</p>` : ''}${img && /^(https?:\/\/|blob:|data:image\/)/i.test(img) ? `<img src="${safe(img)}" loading="lazy" alt="" onerror="this.remove()">` : ''}${vid && /^(https?:\/\/|blob:|data:video\/)/i.test(vid) ? `<video src="${safe(vid)}" controls playsinline loading="lazy"></video>` : ''}</article>`;
         }).join('')
         || `<p class="muted">${safe(tr('noPostsFound'))}</p>`
       }</section>`;
@@ -100,7 +100,7 @@
           ? `<div class="vy-photo-grid">${photos.map(ph => {
               const src = ph.image_url || ph.media_url || ph.video_url;
               const isVid = ph.media_type === 'video' || !!ph.video_url;
-              return `<div class="vy-photo-card" data-photo-idx="${safe(ph.id)}">${isVid ? `<video src="${safe(src)}" muted playsinline preload="metadata"></video>` : `<img src="${safe(src)}" loading="lazy" alt="">`}<small>${safe(ph.content || ph.text_content || ph.profiles?.full_name || 'VYBORA')}</small></div>`;
+              return `<div class="vy-photo-card vy-search-clickable" role="button" tabindex="0" data-photo-idx="${safe(ph.id)}">${isVid ? `<video src="${safe(src)}" muted playsinline preload="metadata"></video>` : `<img src="${safe(src)}" loading="lazy" alt="" onerror="this.remove()">`}<small>${safe(ph.content || ph.text_content || ph.profiles?.full_name || 'VYBORA')}</small></div>`;
             }).join('')}</div>`
           : `<p class="muted">${safe(tr('noPhotosFound'))}</p>`
       }</section>`;
@@ -113,8 +113,15 @@
 
       const stagesList = Array.isArray(stages) ? stages : [];
       const stagesHtml = `<section><h3>◈ ${safe(STAGE_L.stages)} (${stagesList.length})</h3>${
-        stagesList.map(s => `<div class="person"><div class="avatar">${s.avatar_url?`<img src="${safe(s.avatar_url)}" alt="" loading="lazy" onerror="this.style.display='none'">`:safe(stageInitial(s.name))}</div><div class="meta"><b>${safe(s.name||'Stage')}</b>${s.is_verified?'<span class="vx-verified" role="img" aria-label="Verified" title="Verified"></span>':''}<small class="muted">@${safe(s.handle||'')}${s.category?' · '+safe(s.category):''}${s.description?' · '+safe(String(s.description).slice(0,60)):''}</small></div><button class="btn secondary" data-open-stage="${safe(s.id)}">${safe(STAGE_L.open)}</button></div>`).join('') || `<p class="muted">${safe(STAGE_L.no)}</p>`
+        stagesList.map(s => `<div class="person vy-search-clickable" role="link" tabindex="0" data-open-stage="${safe(s.id)}"><div class="avatar">${s.avatar_url?`<img src="${safe(s.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">`:safe(stageInitial(s.name))}</div><div class="meta"><b>${safe(s.name||'Stage')}</b>${s.is_verified?'<span class="vx-verified" role="img" aria-label="Verified" title="Verified"></span>':''}<small class="muted">@${safe(s.handle||'')}${s.category?' · '+safe(s.category):''}${s.description?' · '+safe(String(s.description).slice(0,60)):''}</small></div></div>`).join('') || `<p class="muted">${safe(STAGE_L.no)}</p>`
       }</section>`;
+
+      if (!document.getElementById('vySearchClickableStyles')) {
+        const st = document.createElement('style');
+        st.id = 'vySearchClickableStyles';
+        st.textContent = `.vy-search-clickable{cursor:pointer;border-radius:14px;transition:background .16s ease,transform .12s ease,border-color .16s ease}.vy-search-clickable:hover{background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.32)}.vy-search-clickable:active{transform:scale(.99)}.vy-search-clickable:focus-visible{outline:2px solid var(--accent);outline-offset:2px}`;
+        document.head.appendChild(st);
+      }
 
       box.classList.remove('empty');
       box.innerHTML = `<div class="vy-search-tabs">${tabs.map(([id, lbl]) => `<button type="button" class="vy-search-tab ${tab === id ? 'active' : ''}" data-stab="${id}">${safe(lbl)}</button>`).join('')}</div><div class="vy-search-groups">${
@@ -138,24 +145,87 @@
           runSearch(kw, { force: true });
         };
       });
+      const bindKeyActivate = (el, fn) => {
+        el.addEventListener('keydown', e => {
+          if (e.target !== el) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fn();
+          }
+        });
+      };
+
+      box.querySelectorAll('[data-open-user]').forEach(card => {
+        const go = () => {
+          const id = card.dataset.openUser;
+          if (!id) return;
+          if (window.VYBORA_STAGE?.isActingAsStage?.()) {
+            const p = people.find(x => String(x.id) === String(id));
+            if (p) modal(`<div class="modal-head"><h3>${safe(p.full_name || p.username || 'VYBORA')}</h3><button class="iconbtn" type="button" onclick="closeModal()">×</button></div><p class="muted">${safe(p.bio || '')}</p>`);
+            return;
+          }
+          const fakeLink = document.createElement('a');
+          fakeLink.dataset.profileId = id;
+          fakeLink.style.display = 'none';
+          document.body.appendChild(fakeLink);
+          fakeLink.click();
+          fakeLink.remove();
+        };
+        card.addEventListener('click', e => {
+          if (e.target.closest('.vy-social-actions, button, a')) return;
+          go();
+        });
+        bindKeyActivate(card, go);
+      });
+
+      box.querySelectorAll('[data-open-post]').forEach(card => {
+        const go = () => {
+          const stageId = card.dataset.postStage;
+          if (stageId && window.VYBORA_STAGE?.openStage) {
+            window.VYBORA_STAGE.openStage(stageId);
+            return;
+          }
+          const item = posts.find(x => String(x.id) === String(card.dataset.openPost));
+          if (!item) return;
+          const pr = item.profiles || {};
+          const src = item.image_url || item.media_url || item.video_url || '';
+          const isVid = item.media_type === 'video' || !!item.video_url;
+          const validMedia = /^(https?:\/\/|blob:|data:(image|video)\/)/i.test(src);
+          modal(`<div class="modal-head"><h3>${safe(pr.full_name || 'VYBORA')}</h3><button class="iconbtn" type="button" onclick="closeModal()">×</button></div>${item.content ? `<p dir="auto">${safe(item.content)}</p>` : ''}${validMedia ? (isVid ? `<video src="${safe(src)}" controls playsinline style="width:100%;max-height:70vh;border-radius:12px;margin-top:8px"></video>` : `<img src="${safe(src)}" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;margin-top:8px" onerror="this.remove()">`) : ''}`);
+        };
+        card.addEventListener('click', e => {
+          if (e.target.closest('video, button, a')) return;
+          go();
+        });
+        bindKeyActivate(card, go);
+      });
+
       box.querySelectorAll('[data-photo-idx]').forEach(card => {
-        card.onclick = () => {
+        const go = () => {
           const item = photos.find(x => String(x.id) === card.dataset.photoIdx);
           if (!item) return;
           const src = item.image_url || item.media_url || item.video_url;
           const isVid = item.media_type === 'video' || !!item.video_url;
-          modal(`<div class="modal-head"><h3>${safe(item.profiles?.full_name || 'VYBORA')}</h3><button class="iconbtn" type="button" onclick="closeModal()">×</button></div>${isVid ? `<video src="${safe(src)}" controls style="width:100%;max-height:70vh;border-radius:12px;margin-top:10px"></video>` : `<img src="${safe(src)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;margin-top:10px">`}${item.content ? `<p dir="auto">${safe(item.content)}</p>` : ''}`);
+          modal(`<div class="modal-head"><h3>${safe(item.profiles?.full_name || 'VYBORA')}</h3><button class="iconbtn" type="button" onclick="closeModal()">×</button></div>${isVid ? `<video src="${safe(src)}" controls style="width:100%;max-height:70vh;border-radius:12px;margin-top:10px"></video>` : `<img src="${safe(src)}" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;margin-top:10px" onerror="this.remove()">`}${item.content ? `<p dir="auto">${safe(item.content)}</p>` : ''}`);
         };
+        card.onclick = go;
+        bindKeyActivate(card, go);
       });
-      box.querySelectorAll('[data-open-stage]').forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.dataset.openStage;
+
+      box.querySelectorAll('[data-open-stage]').forEach(card => {
+        const go = () => {
+          const id = card.dataset.openStage;
           if (window.VYBORA_STAGE && typeof window.VYBORA_STAGE.openStage === 'function') {
             window.VYBORA_STAGE.openStage(id);
           } else {
             window.location.hash = '#stages';
           }
         };
+        card.addEventListener('click', e => {
+          if (e.target.closest('button, a')) return;
+          go();
+        });
+        bindKeyActivate(card, go);
       });
     }
 
