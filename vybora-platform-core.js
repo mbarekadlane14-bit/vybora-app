@@ -584,6 +584,7 @@
     }, true);
 
     window.addEventListener('beforeunload', () => saveLocation());
+    window.addEventListener('pagehide', () => saveLocation());
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveLocation();
     });
@@ -610,9 +611,16 @@
     }
   }
 
+  function clearLocation(u) {
+    try { localStorage.removeItem(locKey(u)); } catch {}
+    try { localStorage.removeItem('vy_stage_active'); } catch {}
+    restoredForUid = null;
+  }
+
   window.VYBORA_PLATFORM = {
     install,
     saveLocation,
+    clearLocation,
     restoreLastLocation,
     openPersonalDrawer,
     closePersonalDrawer,

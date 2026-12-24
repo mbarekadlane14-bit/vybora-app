@@ -197,7 +197,10 @@ CREATE INDEX IF NOT EXISTS vy_live_personal_host_idx
   ON public.vy_stage_live_sessions(host_user_id, created_at DESC)
   WHERE identity_type = 'personal';
 
--- Update Gatekeeper function for both Stage and Personal LIVE sessions
+-- ----------------------------------------------------------------------------
+-- 5. Clean single-argument Gatekeeper + 2-arg compatibility overload
+--    MUST be created BEFORE any policy that calls vy_stage_live_can_view().
+-- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.vy_stage_live_can_view(p_session_id uuid, p_user_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -209,63 +212,68 @@ AS $$
     SELECT 1
     FROM public.vy_stage_live_sessions l
     WHERE l.id = p_session_id
-      AND NOT EXISTS (
-        SELECT 1 FROM public.vy_stage_live_moderators m
-        WHERE m.session_id = l.id AND m.user_id = p_user_id AND m.is_kicked = true
-      )
       AND (
-        -- Stage LIVE visibility
-        (
-          coalesce(l.identity_type, 'stage') = 'stage'
-          AND l.stage_id IS NOT NULL
-          AND (
-            public.vy_stage_can_manage(l.stage_id, p_user_id)
-            OR l.privacy = 'public'
-            OR (
-              l.privacy = 'followers'
-              AND EXISTS (
-                SELECT 1 FROM public.vy_stage_followers f
-                WHERE f.stage_id = l.stage_id AND f.user_id = p_user_id AND f.status = 'active'
-              )
-            )
-            OR (
-              l.privacy = 'specific_followers'
-              AND EXISTS (
-                SELECT 1 FROM public.vy_stage_live_allowed_viewers av
-                WHERE av.session_id = l.id AND av.user_id = p_user_id
-              )
-            )
+        -- Hosts, creators, and Stage managers can ALWAYS view (even during INSERT ... RETURNING *)
+        l.host_user_id = p_user_id
+        OR l.created_by = p_user_id
+        OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, p_user_id))
+        OR (
+          NOT EXISTS (
+            SELECT 1 FROM public.vy_stage_live_moderators m
+            WHERE m.session_id = l.id AND m.user_id = p_user_id AND m.is_kicked = true
           )
-        )
-        OR
-        -- Personal LIVE visibility (completely independent from Stages)
-        (
-          l.identity_type = 'personal'
-          AND l.stage_id IS NULL
           AND (
-            l.host_user_id = p_user_id
-            OR l.created_by = p_user_id
-            OR l.privacy = 'public'
-            OR (
-              l.privacy = 'followers'
+            -- Stage LIVE visibility
+            (
+              coalesce(l.identity_type, 'stage') = 'stage'
+              AND l.stage_id IS NOT NULL
               AND (
-                EXISTS (
-                  SELECT 1 FROM public.follows f
-                  WHERE f.following_id = l.host_user_id AND f.follower_id = p_user_id
+                l.privacy = 'public'
+                OR (
+                  l.privacy = 'followers'
+                  AND EXISTS (
+                    SELECT 1 FROM public.vy_stage_followers f
+                    WHERE f.stage_id = l.stage_id AND f.user_id = p_user_id AND f.status = 'active'
+                  )
                 )
-                OR EXISTS (
-                  SELECT 1 FROM public.friend_requests fr
-                  WHERE fr.status = 'accepted'
-                    AND ((fr.sender_id = l.host_user_id AND fr.receiver_id = p_user_id)
-                      OR (fr.receiver_id = l.host_user_id AND fr.sender_id = p_user_id))
+                OR (
+                  l.privacy = 'specific_followers'
+                  AND EXISTS (
+                    SELECT 1 FROM public.vy_stage_live_allowed_viewers av
+                    WHERE av.session_id = l.id AND av.user_id = p_user_id
+                  )
                 )
               )
             )
-            OR (
-              l.privacy = 'specific_followers'
-              AND EXISTS (
-                SELECT 1 FROM public.vy_stage_live_allowed_viewers av
-                WHERE av.session_id = l.id AND av.user_id = p_user_id
+            OR
+            -- Personal LIVE visibility (completely independent from Stages)
+            (
+              l.identity_type = 'personal'
+              AND l.stage_id IS NULL
+              AND (
+                l.privacy = 'public'
+                OR (
+                  l.privacy = 'followers'
+                  AND (
+                    EXISTS (
+                      SELECT 1 FROM public.follows f
+                      WHERE f.following_id = l.host_user_id AND f.follower_id = p_user_id
+                    )
+                    OR EXISTS (
+                      SELECT 1 FROM public.friend_requests fr
+                      WHERE fr.status = 'accepted'
+                        AND ((fr.sender_id = l.host_user_id AND fr.receiver_id = p_user_id)
+                          OR (fr.receiver_id = l.host_user_id AND fr.sender_id = p_user_id))
+                    )
+                  )
+                )
+                OR (
+                  l.privacy = 'specific_followers'
+                  AND EXISTS (
+                    SELECT 1 FROM public.vy_stage_live_allowed_viewers av
+                    WHERE av.session_id = l.id AND av.user_id = p_user_id
+                  )
+                )
               )
             )
           )
@@ -274,7 +282,23 @@ AS $$
   );
 $$;
 
--- Update vy_stage_can_read_live restrictive narrower if present
+-- Clean single-argument signature (eliminates 42883 function-not-found errors)
+CREATE OR REPLACE FUNCTION public.vy_stage_live_can_view(p_session_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT public.vy_stage_live_can_view(p_session_id, auth.uid());
+$$;
+
+REVOKE ALL ON FUNCTION public.vy_stage_live_can_view(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.vy_stage_live_can_view(uuid, uuid) TO authenticated, anon;
+REVOKE ALL ON FUNCTION public.vy_stage_live_can_view(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.vy_stage_live_can_view(uuid) TO authenticated, anon;
+
+-- Update vy_stage_can_read_live restrictive helper (checks row columns FIRST for INSERT ... RETURNING *)
 DO $$
 BEGIN
   IF to_regclass('public.vy_stage_live_sessions') IS NOT NULL THEN
@@ -282,16 +306,77 @@ BEGIN
       CREATE OR REPLACE FUNCTION public.vy_stage_can_read_live(p_live public.vy_stage_live_sessions)
       RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
       AS $fn$
-        SELECT public.vy_stage_live_can_view(p_live.id, auth.uid())
+        SELECT
+          p_live.host_user_id = auth.uid()
+          OR p_live.created_by = auth.uid()
+          OR (p_live.stage_id IS NOT NULL AND public.vy_stage_can_manage(p_live.stage_id, auth.uid()))
+          OR public.vy_stage_live_can_view(p_live.id);
       $fn$
     $ddl$;
   END IF;
 END $$;
 
--- Personal LIVE insert/update/delete policies (strictly owner-scoped)
+-- ----------------------------------------------------------------------------
+-- 6. Fix vy_stage_live_sessions RLS Policies (Zero 403 on INSERT ... RETURNING *)
+-- ----------------------------------------------------------------------------
 DO $$
 BEGIN
   IF to_regclass('public.vy_stage_live_sessions') IS NOT NULL THEN
+    ALTER TABLE public.vy_stage_live_sessions ENABLE ROW LEVEL SECURITY;
+
+    -- Restrictive SELECT narrower: direct column check prevents INSERT ... RETURNING * 403
+    DROP POLICY IF EXISTS vy_stage_live_read_narrow ON public.vy_stage_live_sessions;
+    CREATE POLICY vy_stage_live_read_narrow ON public.vy_stage_live_sessions
+      AS RESTRICTIVE FOR SELECT TO authenticated, anon
+      USING (
+        host_user_id = auth.uid()
+        OR created_by = auth.uid()
+        OR (stage_id IS NOT NULL AND public.vy_stage_can_manage(stage_id, auth.uid()))
+        OR public.vy_stage_live_can_view(id)
+      );
+
+    -- Permissive SELECT policy
+    DROP POLICY IF EXISTS vy_stage_live_select ON public.vy_stage_live_sessions;
+    CREATE POLICY vy_stage_live_select ON public.vy_stage_live_sessions
+      FOR SELECT TO authenticated, anon
+      USING (
+        host_user_id = auth.uid()
+        OR created_by = auth.uid()
+        OR (stage_id IS NOT NULL AND public.vy_stage_can_manage(stage_id, auth.uid()))
+        OR public.vy_stage_live_can_view(id)
+      );
+
+    -- Drop conflicting old stage-only insert policy that blocks stage_id IS NULL
+    DROP POLICY IF EXISTS vy_stage_live_insert_v2 ON public.vy_stage_live_sessions;
+    CREATE POLICY vy_stage_live_insert_v2 ON public.vy_stage_live_sessions
+      FOR INSERT TO authenticated
+      WITH CHECK (
+        (
+          coalesce(identity_type, 'stage') = 'stage'
+          AND stage_id IS NOT NULL
+          AND public.vy_stage_can_manage(stage_id, auth.uid())
+        )
+        OR (
+          identity_type = 'personal'
+          AND stage_id IS NULL
+          AND host_user_id = auth.uid()
+          AND created_by = auth.uid()
+        )
+      );
+
+    -- Stage & Personal UPDATE / DELETE policies
+    DROP POLICY IF EXISTS vy_stage_live_update_v2 ON public.vy_stage_live_sessions;
+    CREATE POLICY vy_stage_live_update_v2 ON public.vy_stage_live_sessions
+      FOR UPDATE TO authenticated
+      USING (
+        (stage_id IS NOT NULL AND public.vy_stage_can_manage(stage_id, auth.uid()))
+        OR (identity_type = 'personal' AND stage_id IS NULL AND host_user_id = auth.uid())
+      )
+      WITH CHECK (
+        (stage_id IS NOT NULL AND public.vy_stage_can_manage(stage_id, auth.uid()))
+        OR (identity_type = 'personal' AND stage_id IS NULL AND host_user_id = auth.uid())
+      );
+
     DROP POLICY IF EXISTS vy_personal_live_insert ON public.vy_stage_live_sessions;
     CREATE POLICY vy_personal_live_insert ON public.vy_stage_live_sessions
       FOR INSERT TO authenticated
@@ -315,41 +400,125 @@ BEGIN
   END IF;
 END $$;
 
--- Allow personal live hosts to manage their own session's allowed viewers & moderators
+-- ----------------------------------------------------------------------------
+-- 7. Allowed viewers, Moderators, Audit Log & optional Comments RLS
+-- ----------------------------------------------------------------------------
 DO $$
 BEGIN
   IF to_regclass('public.vy_stage_live_allowed_viewers') IS NOT NULL THEN
-    DROP POLICY IF EXISTS vy_personal_live_allowed_write ON public.vy_stage_live_allowed_viewers;
-    CREATE POLICY vy_personal_live_allowed_write ON public.vy_stage_live_allowed_viewers
+    DROP POLICY IF EXISTS vy_stage_live_allowed_select ON public.vy_stage_live_allowed_viewers;
+    CREATE POLICY vy_stage_live_allowed_select ON public.vy_stage_live_allowed_viewers
+      FOR SELECT TO authenticated
+      USING (
+        user_id = auth.uid()
+        OR EXISTS (
+          SELECT 1 FROM public.vy_stage_live_sessions l
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
+        )
+      );
+
+    DROP POLICY IF EXISTS vy_stage_live_allowed_write ON public.vy_stage_live_allowed_viewers;
+    CREATE POLICY vy_stage_live_allowed_write ON public.vy_stage_live_allowed_viewers
       FOR ALL TO authenticated
       USING (
         EXISTS (
           SELECT 1 FROM public.vy_stage_live_sessions l
-          WHERE l.id = session_id AND l.identity_type = 'personal' AND l.host_user_id = auth.uid()
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
         )
       )
       WITH CHECK (
         EXISTS (
           SELECT 1 FROM public.vy_stage_live_sessions l
-          WHERE l.id = session_id AND l.identity_type = 'personal' AND l.host_user_id = auth.uid()
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
         )
       );
+
+    DROP POLICY IF EXISTS vy_personal_live_allowed_write ON public.vy_stage_live_allowed_viewers;
   END IF;
 
   IF to_regclass('public.vy_stage_live_moderators') IS NOT NULL THEN
-    DROP POLICY IF EXISTS vy_personal_live_mod_write ON public.vy_stage_live_moderators;
-    CREATE POLICY vy_personal_live_mod_write ON public.vy_stage_live_moderators
+    DROP POLICY IF EXISTS vy_stage_live_mod_select ON public.vy_stage_live_moderators;
+    CREATE POLICY vy_stage_live_mod_select ON public.vy_stage_live_moderators
+      FOR SELECT TO authenticated
+      USING (
+        user_id = auth.uid()
+        OR public.vy_stage_live_can_view(session_id)
+      );
+
+    DROP POLICY IF EXISTS vy_stage_live_mod_write ON public.vy_stage_live_moderators;
+    CREATE POLICY vy_stage_live_mod_write ON public.vy_stage_live_moderators
       FOR ALL TO authenticated
       USING (
         EXISTS (
           SELECT 1 FROM public.vy_stage_live_sessions l
-          WHERE l.id = session_id AND l.identity_type = 'personal' AND l.host_user_id = auth.uid()
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
         )
       )
       WITH CHECK (
         EXISTS (
           SELECT 1 FROM public.vy_stage_live_sessions l
-          WHERE l.id = session_id AND l.identity_type = 'personal' AND l.host_user_id = auth.uid()
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
+        )
+      );
+
+    DROP POLICY IF EXISTS vy_personal_live_mod_write ON public.vy_stage_live_moderators;
+  END IF;
+
+  IF to_regclass('public.vy_stage_live_comments') IS NOT NULL THEN
+    ALTER TABLE public.vy_stage_live_comments ENABLE ROW LEVEL SECURITY;
+
+    DROP POLICY IF EXISTS vy_stage_live_comments_select ON public.vy_stage_live_comments;
+    CREATE POLICY vy_stage_live_comments_select ON public.vy_stage_live_comments
+      FOR SELECT TO authenticated
+      USING (public.vy_stage_live_can_view(session_id));
+
+    DROP POLICY IF EXISTS vy_stage_live_comments_insert ON public.vy_stage_live_comments;
+    CREATE POLICY vy_stage_live_comments_insert ON public.vy_stage_live_comments
+      FOR INSERT TO authenticated
+      WITH CHECK (
+        user_id = auth.uid()
+        AND public.vy_stage_live_can_view(session_id)
+      );
+  END IF;
+
+  IF to_regclass('public.vy_stage_live_audit_log') IS NOT NULL THEN
+    DROP POLICY IF EXISTS vy_stage_live_audit_select ON public.vy_stage_live_audit_log;
+    CREATE POLICY vy_stage_live_audit_select ON public.vy_stage_live_audit_log
+      FOR SELECT TO authenticated
+      USING (
+        EXISTS (
+          SELECT 1 FROM public.vy_stage_live_sessions l
+          WHERE l.id = session_id
+            AND (
+              l.host_user_id = auth.uid()
+              OR l.created_by = auth.uid()
+              OR (l.stage_id IS NOT NULL AND public.vy_stage_can_manage(l.stage_id, auth.uid()))
+            )
         )
       );
   END IF;

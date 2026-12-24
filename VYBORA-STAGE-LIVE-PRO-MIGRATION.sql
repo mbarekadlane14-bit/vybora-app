@@ -88,14 +88,29 @@ AS $$
   );
 $$;
 
+-- Single-argument overload (avoids 42883 function-not-found errors)
+CREATE OR REPLACE FUNCTION public.vy_stage_live_can_view(p_session_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT public.vy_stage_live_can_view(p_session_id, auth.uid());
+$$;
+
 ALTER TABLE public.vy_stage_live_allowed_viewers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vy_stage_live_moderators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vy_stage_live_audit_log ENABLE ROW LEVEL SECURITY;
 
--- Update live sessions SELECT policy with Gatekeeper
+-- Update live sessions SELECT policy with Gatekeeper (direct host/creator/manager check first)
 DROP POLICY IF EXISTS vy_stage_live_select ON public.vy_stage_live_sessions;
 CREATE POLICY vy_stage_live_select ON public.vy_stage_live_sessions FOR SELECT TO authenticated
-USING (public.vy_stage_live_can_view(id, auth.uid()));
+USING (
+  created_by = auth.uid()
+  OR (stage_id IS NOT NULL AND public.vy_stage_can_manage(stage_id, auth.uid()))
+  OR public.vy_stage_live_can_view(id)
+);
 
 -- Allowed viewers policies
 DROP POLICY IF EXISTS vy_stage_live_allowed_select ON public.vy_stage_live_allowed_viewers;

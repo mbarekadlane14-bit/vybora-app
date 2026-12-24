@@ -554,6 +554,8 @@
       const payload = buildSessionPayload(isLive);
       const basePayload = {
         stage_id: payload.stage_id,
+        identity_type: payload.identity_type,
+        host_user_id: payload.host_user_id,
         created_by: payload.created_by,
         title: payload.title,
         description: payload.description,
@@ -565,20 +567,50 @@
         settings: { ...payload.settings, broadcast_mode: draft.broadcast_mode, topic: draft.topic, pinned_goal: draft.pinned_goal, save_replay: draft.save_replay, moderation_settings: payload.moderation_settings },
         updated_at: payload.updated_at
       };
+      const isMissingColErr = (err) => {
+        const msg = String(err?.message || err || '');
+        return err?.status === 400 && /column|schema|could not find|PGRST204/i.test(msg);
+      };
       let saved = null;
       if (_proColsSupported !== false) {
         try {
           const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(payload) });
           saved = Array.isArray(rows) ? rows[0] : rows;
           detectProCols(saved);
-        } catch {
+        } catch (err) {
+          if (!isMissingColErr(err)) throw err;
           _proColsSupported = false;
-          const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
-          saved = Array.isArray(rows) ? rows[0] : rows;
+          // Retry with basePayload; if identity_type/host_user_id also absent on legacy schema, strip them for Stage only
+          try {
+            const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
+            saved = Array.isArray(rows) ? rows[0] : rows;
+          } catch (err2) {
+            if (!isPersonal && isMissingColErr(err2)) {
+              const legacy = { ...basePayload };
+              delete legacy.identity_type;
+              delete legacy.host_user_id;
+              const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(legacy) });
+              saved = Array.isArray(rows) ? rows[0] : rows;
+            } else {
+              throw err2;
+            }
+          }
         }
       } else {
-        const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
-        saved = Array.isArray(rows) ? rows[0] : rows;
+        try {
+          const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(basePayload) });
+          saved = Array.isArray(rows) ? rows[0] : rows;
+        } catch (err2) {
+          if (!isPersonal && isMissingColErr(err2)) {
+            const legacy = { ...basePayload };
+            delete legacy.identity_type;
+            delete legacy.host_user_id;
+            const rows = await api('/rest/v1/vy_stage_live_sessions', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(legacy) });
+            saved = Array.isArray(rows) ? rows[0] : rows;
+          } else {
+            throw err2;
+          }
+        }
       }
 
       if (saved && draft.privacy === 'specific_followers' && draft.allowed_viewers.length) {
@@ -1040,13 +1072,20 @@
         viewer_count: 0,
         ...(hasProCols ? { peak_viewers: peakViewers } : {})
       };
-      try {
-        await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify(endBody)
-        });
-      } catch {}
+      // Show Post-Live Summary immediately while persisting end state in background
+      api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(endBody)
+      }).catch(async () => {
+        if (hasProCols) {
+          await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: 'ended', ended_at: endBody.ended_at, viewer_count: 0 })
+          }).catch(() => {});
+        }
+      });
 
       showPostLiveSummary(stage, session, { durationStr, peakViewers, filteredCount, recordedChunks, hasProCols, onEnded });
     };
@@ -1064,7 +1103,7 @@
       </div>
       <div class="modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px">
         ${hasReplay ? `<button type="button" class="btn secondary" id="plDownloadReplay">${_esc(_T('تحميل الفيديو', 'Download Video'))}</button>` : ''}
-        ${hasReplay ? `<button type="button" class="btn" id="plPublishReplay">${_esc(_T('نشر كفيديو في المسرح', 'Publish Replay to Stage'))}</button>` : ''}
+        ${hasReplay ? `<button type="button" class="btn" id="plPublishReplay">${_esc(stage?.isPersonal ? _T('نشر كفيديو في ملفك الشخصي', 'Publish Replay to Profile') : _T('نشر كفيديو في المسرح', 'Publish Replay to Stage'))}</button>` : ''}
         <button type="button" class="btn secondary" id="plDoneBtn">${_esc(_T('إغلاق', 'Close'))}</button>
       </div>
     `);
