@@ -149,7 +149,8 @@
   /* ---------------- Step 1–5 Pre-Live Setup Wizard ---------------- */
   async function openLiveEditor(stage, existing = null, onSaved = null) {
     const { api, toast, uid } = ctx();
-    const draftKey = 'vy_live_draft_' + stage.id;
+    const isPersonal = !!(stage && stage.isPersonal);
+    const draftKey = isPersonal ? ('vy_live_draft_personal_' + (uid() || 'me')) : ('vy_live_draft_' + stage.id);
     let savedDraft = {};
     try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || '{}'); } catch {}
     const s = existing || {};
@@ -252,7 +253,11 @@
 
     const loadFollowersList = async () => {
       if (followersCache) return followersCache;
-      const rows = await api(`/rest/v1/vy_stage_followers?stage_id=eq.${encodeURIComponent(stage.id)}&status=eq.active&select=user_id&limit=150`).catch(() => []);
+      const rows = isPersonal
+        ? await api(`/rest/v1/follows?following_id=eq.${encodeURIComponent(uid())}&select=follower_id&limit=150`)
+            .then(r => (r || []).map(x => ({ user_id: x.follower_id })))
+            .catch(() => [])
+        : await api(`/rest/v1/vy_stage_followers?stage_id=eq.${encodeURIComponent(stage.id)}&status=eq.active&select=user_id&limit=150`).catch(() => []);
       const ids = (rows || []).map(r => r.user_id).filter(Boolean);
       if (!ids.length) { followersCache = []; return []; }
       const profs = await api(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,full_name,username,avatar_url`).catch(() => []);
@@ -374,7 +379,7 @@
           if (!f) return;
           try {
             toast(_T('جارٍ رفع الصورة...', 'Uploading...'));
-            draft.cover_url = await BR.uploadMedia(f, `stages/${stage.id}/live`);
+            draft.cover_url = await BR.uploadMedia(f, isPersonal ? `personal-live/${uid()}` : `stages/${stage.id}/live`);
             renderStep();
           } catch (err) { toast(String(err?.message || err)); }
         });
@@ -515,7 +520,9 @@
       const nowIso = new Date().toISOString();
       const blockedWords = draft.blocked_words_text.split(',').map(w => w.trim()).filter(Boolean);
       return {
-        stage_id: stage.id,
+        stage_id: isPersonal ? null : stage.id,
+        identity_type: isPersonal ? 'personal' : 'stage',
+        host_user_id: isPersonal ? uid() : null,
         created_by: uid(),
         title: draft.title || 'Live',
         description: draft.topic || null,
@@ -1079,25 +1086,35 @@
       btn.disabled = true;
       try {
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
-        const file = new File([blob], `stage-live-${session.id}.webm`, { type: 'video/webm' });
+        const file = new File([blob], `${stage?.isPersonal ? 'personal' : 'stage'}-live-${session.id}.webm`, { type: 'video/webm' });
         toast(_T('جارٍ رفع الإعادة...', 'Uploading replay...'));
-        const url = await BR.uploadMedia(file, `stages/${stage.id}/posts`);
+        const url = await BR.uploadMedia(file, stage?.isPersonal ? `personal-live/${uid()}/posts` : `stages/${stage.id}/posts`);
+        const postBody = stage?.isPersonal
+          ? {
+              user_id: uid(),
+              stage_id: null,
+              content: `${session.title || 'Live Replay'}`,
+              media_url: url,
+              media_type: 'video/webm',
+              privacy: 'public'
+            }
+          : {
+              user_id: uid(),
+              stage_id: stage.id,
+              content: `${session.title || 'Live Replay'}`,
+              media_url: url,
+              media_type: 'video/webm',
+              privacy: 'public',
+              stage_visibility: 'public',
+              content_kind: 'post',
+              post_status: 'published',
+              published_at: new Date().toISOString(),
+              allow_comments: true
+            };
         await api('/rest/v1/posts', {
           method: 'POST',
           headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify({
-            user_id: uid(),
-            stage_id: stage.id,
-            content: `${session.title || 'Live Replay'}`,
-            media_url: url,
-            media_type: 'video/webm',
-            privacy: 'public',
-            stage_visibility: 'public',
-            content_kind: 'post',
-            post_status: 'published',
-            published_at: new Date().toISOString(),
-            allow_comments: true
-          })
+          body: JSON.stringify(postBody)
         });
         if (hasProCols) {
           api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
@@ -1106,7 +1123,9 @@
             body: JSON.stringify({ replay_url: url })
           }).catch(() => {});
         }
-        toast(_T('تم نشر الإعادة في فيديوهات المسرح', 'Replay published to Stage Videos'));
+        toast(stage?.isPersonal
+          ? _T('تم نشر الإعادة في ملفك الشخصي', 'Replay published to your profile')
+          : _T('تم نشر الإعادة في فيديوهات المسرح', 'Replay published to Stage Videos'));
         BR.closeModal();
         onEnded?.();
       } catch (err) { toast(String(err?.message || err)); btn.disabled = false; }
@@ -1125,15 +1144,22 @@
     const slowSec = Number(modSettings.slow_mode_seconds || 0);
     let lastCommentAt = 0;
     let isMutedHere = false;
-    let canChatAsFollower = !followersOnlyChat || (myId && stage?.owner_id === myId);
+    const isPersonal = session.identity_type === 'personal' || !session.stage_id || !!stage?.isPersonal;
+    let canChatAsFollower = !followersOnlyChat || (myId && (isPersonal ? (session.host_user_id === myId || session.created_by === myId) : stage?.owner_id === myId));
     let pc = null;
     let channel = null;
     let muted = false;
 
-    if (followersOnlyChat && !canChatAsFollower && myId && stage?.id) {
-      api(`/rest/v1/vy_stage_followers?stage_id=eq.${encodeURIComponent(stage.id)}&user_id=eq.${encodeURIComponent(myId)}&status=eq.active&select=id&limit=1`)
-        .then(r => { if (Array.isArray(r) && r.length) canChatAsFollower = true; })
-        .catch(() => {});
+    if (followersOnlyChat && !canChatAsFollower && myId) {
+      if (isPersonal && session.host_user_id) {
+        api(`/rest/v1/follows?following_id=eq.${encodeURIComponent(session.host_user_id)}&follower_id=eq.${encodeURIComponent(myId)}&select=id&limit=1`)
+          .then(r => { if (Array.isArray(r) && r.length) canChatAsFollower = true; })
+          .catch(() => {});
+      } else if (stage?.id) {
+        api(`/rest/v1/vy_stage_followers?stage_id=eq.${encodeURIComponent(stage.id)}&user_id=eq.${encodeURIComponent(myId)}&status=eq.active&select=id&limit=1`)
+          .then(r => { if (Array.isArray(r) && r.length) canChatAsFollower = true; })
+          .catch(() => {});
+      }
     }
 
     const host = document.createElement('div');
@@ -1304,12 +1330,104 @@
     if (!Array.isArray(rows) || !rows.length) return [];
     detectProCols(rows[0]);
     const stageIds = [...new Set(rows.map(r => r.stage_id).filter(Boolean))];
+    const hostIds = [...new Set(rows.filter(r => !r.stage_id && (r.host_user_id || r.created_by)).map(r => r.host_user_id || r.created_by))];
     let stageMap = {};
+    let hostMap = {};
     if (stageIds.length) {
       const stages = await api(`/rest/v1/vy_stages?id=in.(${stageIds.map(encodeURIComponent).join(',')})&select=id,name,handle,avatar_url,cover_url,is_verified`).catch(() => []);
       (stages || []).forEach(s => { stageMap[s.id] = s; });
     }
-    return rows.map(r => ({ ...r, stage: stageMap[r.stage_id] || null }));
+    if (hostIds.length) {
+      const hosts = await api(`/rest/v1/profiles?id=in.(${hostIds.map(encodeURIComponent).join(',')})&select=id,full_name,username,avatar_url,cover_url,is_verified`).catch(() => []);
+      (hosts || []).forEach(h => {
+        hostMap[h.id] = { id: h.id, name: h.full_name || 'VYBORA', handle: h.username || '', avatar_url: h.avatar_url || '', cover_url: h.cover_url || '', is_verified: !!h.is_verified, isPersonal: true };
+      });
+    }
+    return rows.map(r => ({
+      ...r,
+      stage: r.stage_id ? (stageMap[r.stage_id] || null) : (hostMap[r.host_user_id || r.created_by] || { id: r.host_user_id || r.created_by, name: 'VYBORA', isPersonal: true })
+    }));
+  }
+
+  function personalIdentityFromState() {
+    const p = BR?.state?.profile || {};
+    const u = BR?.state?.user || {};
+    return {
+      id: u.id || p.id,
+      name: p.full_name || u.email?.split('@')[0] || 'VYBORA',
+      handle: p.username || '',
+      avatar_url: p.avatar_url || '',
+      cover_url: p.cover_url || '',
+      isPersonal: true
+    };
+  }
+
+  function openPersonalLiveEditor(onSaved = null) {
+    const me = personalIdentityFromState();
+    if (!me.id) return;
+    return openLiveEditor(me, null, onSaved);
+  }
+
+  async function renderPersonalLiveTab(root, userId, isOwn) {
+    const { api, toast } = ctx();
+    const identity = isOwn ? personalIdentityFromState() : { id: userId, name: 'VYBORA', isPersonal: true };
+    const rows = await api(`/rest/v1/vy_stage_live_sessions?stage_id=is.null&host_user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=20`).catch(() => []);
+    if (Array.isArray(rows) && rows.length) detectProCols(rows[0]);
+    const active = rows.filter(r => r.status === 'live');
+    const scheduled = rows.filter(r => r.status === 'scheduled');
+    const past = rows.filter(r => r.status === 'ended' || r.status === 'canceled');
+
+    root.innerHTML = `
+      <div class="card right-card">
+        <div class="page-head">
+          <h3 style="margin:0;display:flex;align-items:center;gap:8px">${svg(ICONS.live, 20)} ${_esc(_T('البث المباشر الشخصي', 'Personal Live Streaming'))}</h3>
+          ${isOwn ? `<button type="button" class="btn" id="vyPersonalLiveCreateBtn" style="background:linear-gradient(135deg,#ff3b6b,#7257e8);color:#fff;border:0">${svg(ICONS.live, 15)} ${_esc(_T('بدء بث مباشر', 'Go Live Studio'))}</button>` : ''}
+        </div>
+        ${active.length ? `
+          <div class="vys-section-title">${_esc(_T('مباشر الآن', 'Live Now'))}</div>
+          <div class="vys-live-discovery-grid">${active.map(l => liveDiscoveryCardHTML({ ...l, stage: identity })).join('')}</div>
+        ` : ''}
+        <div class="vys-section-title">${_esc(_T('الجلسات المجدولة', 'Scheduled Broadcasts'))}</div>
+        <div class="vys-list">
+          ${scheduled.length ? scheduled.map(l => `
+            <div class="vys-item">
+              <div class="meta">
+                <b>${_esc(l.title)}</b>
+                <span>${l.scheduled_at ? new Date(l.scheduled_at).toLocaleString() : ''} · ${_esc(l.privacy || l.settings?.privacy || 'public')}</span>
+              </div>
+              ${isOwn ? `<button type="button" class="btn" data-start-personal-scheduled="${_esc(l.id)}">${_esc(_T('بدء الآن', 'Start now'))}</button>` : ''}
+            </div>
+          `).join('') : `<div class="vys-empty">${_esc(_T('لا توجد جلسات مجدولة.', 'No scheduled broadcasts.'))}</div>`}
+        </div>
+        ${past.length ? `
+          <div class="vys-section-title">${_esc(_T('جلسات سابقة', 'Past Broadcasts'))}</div>
+          <div class="vys-list">${past.slice(0, 6).map(l => `<div class="vys-item"><div class="meta"><b>${_esc(l.title)}</b><span>${_esc(l.status)} · ${l.peak_viewers ? _esc(String(l.peak_viewers)) + ' peak · ' : ''}${l.ended_at ? new Date(l.ended_at).toLocaleDateString() : ''}</span></div></div>`).join('')}</div>
+        ` : ''}
+      </div>
+    `;
+
+    root.querySelector('#vyPersonalLiveCreateBtn')?.addEventListener('click', () => openPersonalLiveEditor(() => renderPersonalLiveTab(root, userId, isOwn)));
+    root.querySelectorAll('[data-watch-live]').forEach(card => {
+      card.onclick = () => {
+        const s = rows.find(r => String(r.id) === String(card.dataset.watchLive));
+        if (s) openLiveViewer(identity, s);
+      };
+    });
+    root.querySelectorAll('[data-start-personal-scheduled]').forEach(btn => {
+      btn.onclick = async () => {
+        const s = rows.find(r => String(r.id) === String(btn.dataset.startPersonalScheduled));
+        if (!s) return;
+        try {
+          const nowIso = new Date().toISOString();
+          await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(s.id)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: 'live', started_at: nowIso, updated_at: nowIso })
+          });
+          openLiveStudio(identity, { ...s, status: 'live', started_at: nowIso }, () => renderPersonalLiveTab(root, userId, isOwn));
+        } catch (e) { toast(String(e?.message || e)); }
+      };
+    });
   }
 
   function liveDiscoveryCardHTML(session) {
@@ -1408,6 +1526,8 @@
     openLiveViewer,
     fetchActiveLives,
     liveDiscoveryCardHTML,
-    renderStageLiveTab
+    renderStageLiveTab,
+    openPersonalLiveEditor,
+    renderPersonalLiveTab
   };
 })();

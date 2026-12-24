@@ -296,13 +296,21 @@
     return r >= (map[action] || 99);
   }
 
-  function activeRole(stage) {
+  function rawStageRole(stage) {
     if (!stage) return null;
     if (stage.owner_user_id === uid() || stage.owner_id === uid()) return 'owner';
     const m = (stage.vy_stage_members || stage.members || []).find(x => x.user_id === uid() && x.status === 'active');
     if (m) return m.role;
     const mine = state.myStages.find(s => s.id === stage.id);
     return mine?._myRole || null;
+  }
+
+  function activeRole(stage) {
+    if (!stage) return null;
+    // Stage settings, content, and management are strictly exclusive to the Stage's own interface.
+    const active = getActiveStage();
+    if (!isStageModeActive() || !active || active.id !== stage.id) return null;
+    return rawStageRole(stage);
   }
 
   let myStagesSeq = 0;
@@ -919,7 +927,7 @@
     };
     input.click();
   }
-  function myRoleFor(stage) { return activeRole(stage) || ((stage && (stage.owner_user_id === uid() || stage.owner_id === uid())) ? 'owner' : null); }
+  function myRoleFor(stage) { return activeRole(stage); }
 
   function openStageShare(stage) {
     const url = location.origin + location.pathname + '#stage=' + encodeURIComponent(stage.id);
@@ -1467,6 +1475,7 @@
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="btn secondary" data-open-stage="${esc(s.id)}">${esc(T('فتح','Open','Ouvrir','Open'))}</button>
                 <button class="btn ghost" data-switch-stage="${esc(s.id)}">${esc(T('تبديل','Switch','Basculer','Switch'))}</button>
+                ${s._myRole==='owner' ? `<button class="btn ghost" data-ownership-stage="${esc(s.id)}">🔐 ${esc(T('الملكية','Ownership','Propriété','Sahiplik'))}</button>` : ''}
               </div>
             </div>
           `).join('') : `<div class="vys-empty">${esc(T('لا توجد منصات بعد. ابدأ بإنشاء منصتك الاحترافية الأولى.','No stages yet. Start your first professional Stage.','Aucune stage pour le moment.','No stages yet. Start your first professional Stage.'))}</div>`}
@@ -1501,6 +1510,108 @@
       const s=state.myStages.find(x=>x.id===b.dataset.switchStage); if(!s) return;
       saveActive({type:'stage',stageId:s.id,handle:s.handle,name:s.name}); renderStagesHome(); toast(T('تم التبديل','Switched','Switched','Switched'));
     });
+    root.querySelectorAll('[data-ownership-stage]').forEach(b=>b.onclick=()=>{
+      const s=state.myStages.find(x=>x.id===b.dataset.ownershipStage); if(s) openStageOwnershipModal(s);
+    });
+  }
+
+  function openStageOwnershipModal(stage) {
+    if (!stage || rawStageRole(stage) !== 'owner') {
+      return toast(T('متاح لمالك المسرح فقط','Available to Stage owner only','Réservé au propriétaire','Yalnızca sahibe açıktır'));
+    }
+    const verifyPassword = async (pass) => {
+      const email = BR?.state?.user?.email;
+      if (!email) throw new Error(T('تعذر التحقق من البريد الإلكتروني','Email unavailable','E-mail indisponible','E-posta bulunamadı'));
+      if (!pass) throw new Error(T('أدخل كلمة مرور حسابك الشخصي للتحقق','Enter your personal account password to verify','Entrez votre mot de passe','Doğrulamak için şifrenizi girin'));
+      await BR.auth('token?grant_type=password', { email, password: pass });
+    };
+    modal(`
+      <div class="modal-head"><h3>🔐 ${esc(T('إدارة ملكية المسرح','Stage Ownership','Propriété de la Stage','Stage Sahipliği'))}</h3><button type="button" class="iconbtn" aria-label="Close" onclick="(window.VYBORA_STAGE&&VYBORA_STAGE.closeModal())">✕</button></div>
+      <p class="small muted">${esc(T('من الحساب الشخصي، يمكنك فقط نقل الملكية أو فصل الارتباط أو حذف المسرح. جميع إعدادات ومحتوى المسرح تُدار حصرياً من داخل المسرح نفسه.','From your personal account, you may only transfer ownership, disconnect, or delete this Stage. All Stage settings and content are managed exclusively inside the Stage.','Depuis votre compte personnel, vous pouvez uniquement transférer, dissocier ou supprimer cette Stage.','Kişisel hesaptan yalnızca sahiplik devri, bağlantıyı kesme veya silme yapılabilir.'))}</p>
+      <div class="vys-field"><label>${esc(T('كلمة مرور حسابك الشخصي (مطلوبة للتحقق)','Your personal password (required for verification)','Mot de passe personnel (requis)','Kişisel şifreniz (doğrulama için gerekli)'))}</label><input id="vyOwnPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+      <div class="vys-field"><label>${esc(T('نقل الملكية إلى (UUID المستخدم المستلم)','Transfer ownership to (recipient User UUID)','Transférer à (UUID utilisateur)','Sahipliği devret (Alıcı Kullanıcı UUID)'))}</label><input id="vyOwnTransferTo" dir="ltr" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></div>
+      <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+        <button type="button" class="btn secondary" id="vyOwnTransferBtn">↗ ${esc(T('بدء نقل الملكية','Transfer ownership','Transférer','Sahipliği devret'))}</button>
+        <button type="button" class="btn secondary" id="vyOwnDisconnectBtn">⛓️‍💥 ${esc(T('فصل عن الحساب الشخصي','Disconnect from account','Dissocier du compte','Hesaptan ayır'))}</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+      <div class="vys-field"><label>${esc(T('اكتب معرف المسرح للتأكيد قبل الحذف:','Type Stage handle to confirm deletion:','Saisissez l’identifiant pour supprimer :','Silmek için Stage kullanıcı adını yazın:'))} <b dir="ltr">@${esc(stage.handle||'')}</b></label><input id="vyOwnDeleteHandle" dir="ltr" placeholder="@${esc(stage.handle||'')}"></div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button type="button" class="btn danger" id="vyOwnDeleteBtn">🗑 ${esc(T('حذف المسرح نهائياً','Delete Stage','Supprimer la Stage','Stage’i sil'))}</button>
+      </div>
+    `);
+    document.getElementById('vyOwnTransferBtn').onclick = async () => {
+      const btn = document.getElementById('vyOwnTransferBtn');
+      const pass = document.getElementById('vyOwnPass')?.value || '';
+      const to = document.getElementById('vyOwnTransferTo')?.value?.trim() || '';
+      if (!/^[0-9a-f-]{20,}$/i.test(to)) return toast(T('UUID غير صالح','Invalid UUID','UUID invalide','Geçersiz UUID'));
+      if (to === uid()) return toast(T('لا يمكنك النقل لنفسك','Cannot transfer to yourself','Impossible de transférer à vous-même','Kendinize devredemezsiniz'));
+      btn.disabled = true;
+      try {
+        await verifyPassword(pass);
+        if (!await (BR.vyConfirm ? BR.vyConfirm(T('بدء طلب نقل الملكية؟','Start ownership transfer request?','Démarrer le transfert ?','Transfer başlatılsın mı?')) : confirm('Start ownership transfer?'))) { btn.disabled = false; return; }
+        await api('/rest/v1/vy_stage_ownership_transfers', {
+          method: 'POST',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ stage_id: stage.id, from_user_id: uid(), to_user_id: to, status: 'pending' })
+        });
+        closeModal();
+        toast(T('تم إنشاء طلب نقل الملكية','Ownership transfer request created','Demande de transfert créée','Transfer isteği oluşturuldu'));
+      } catch (e) { toast(String(e?.message || e)); btn.disabled = false; }
+    };
+    document.getElementById('vyOwnDisconnectBtn').onclick = async () => {
+      const btn = document.getElementById('vyOwnDisconnectBtn');
+      const pass = document.getElementById('vyOwnPass')?.value || '';
+      btn.disabled = true;
+      try {
+        await verifyPassword(pass);
+        if (!await (BR.vyConfirm ? BR.vyConfirm(T('هل أنت متأكد من فصل هذا المسرح عن حسابك الشخصي؟','Are you sure you want to disconnect this Stage from your personal account?','Dissocier cette Stage de votre compte ?','Bu Stage’i kişisel hesabınızdan ayırmak istiyor musunuz?')) : confirm('Disconnect Stage?'))) { btn.disabled = false; return; }
+        await api('/rest/v1/rpc/vybora_stage_disconnect_owner', {
+          method: 'POST',
+          body: JSON.stringify({ p_stage_id: stage.id })
+        });
+        if (state.active.type === 'stage' && state.active.stageId === stage.id) {
+          saveActive({ type: 'personal', stageId: null });
+        }
+        closeModal();
+        await fetchMyStages();
+        renderStagesHome();
+        toast(T('تم فصل المسرح عن حسابك الشخصي','Stage disconnected from your personal account','Stage dissociée','Stage hesaptan ayrıldı'));
+      } catch (e) { toast(String(e?.message || e)); btn.disabled = false; }
+    };
+    document.getElementById('vyOwnDeleteBtn').onclick = async () => {
+      const btn = document.getElementById('vyOwnDeleteBtn');
+      const pass = document.getElementById('vyOwnPass')?.value || '';
+      const typed = (document.getElementById('vyOwnDeleteHandle')?.value || '').trim().replace(/^@/, '').toLowerCase();
+      if (typed !== String(stage.handle || '').toLowerCase()) {
+        return toast(T('معرف المسرح غير متطابق','Stage handle does not match','Identifiant incorrect','Kullanıcı adı eşleşmiyor'));
+      }
+      btn.disabled = true;
+      try {
+        await verifyPassword(pass);
+        if (!await (BR.vyConfirm ? BR.vyConfirm(T('تأكيد نهائي: هل تريد حذف هذا المسرح؟','Final confirmation: delete this Stage?','Confirmation finale : supprimer cette Stage ?','Son onay: bu Stage silinsin mi?')) : confirm('Delete Stage?'))) { btn.disabled = false; return; }
+        try {
+          await api('/rest/v1/rpc/vybora_stage_delete_owned', {
+            method: 'POST',
+            body: JSON.stringify({ p_stage_id: stage.id })
+          });
+        } catch {
+          await api(`/rest/v1/vy_stages?id=eq.${encodeURIComponent(stage.id)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: 'deleted', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+          });
+        }
+        if (state.active.type === 'stage' && state.active.stageId === stage.id) {
+          saveActive({ type: 'personal', stageId: null });
+        }
+        closeModal();
+        await fetchMyStages();
+        renderStagesHome();
+        toast(T('تم حذف المسرح','Stage deleted','Stage supprimée','Stage silindi'));
+      } catch (e) { toast(String(e?.message || e)); btn.disabled = false; }
+    };
   }
   // ---------- Wizard ----------
   function openWizard() {
@@ -1862,17 +1973,18 @@
       const stage = await fetchStage(stageId);
       if (!stage) { root.innerHTML = `<div class="card right-card"><div class="empty">${esc(T('المنصة غير موجودة أو الوصول مرفوض.','Stage not found or access denied.','Stage introuvable.','Stage not found or access denied.'))}</div></div>`; return; }
       state.viewingStage = stage;
-      const myRole = activeRole(stage) || ((stage.owner_user_id===uid())?'owner':null);
+      const active = getActiveStage();
+      const isActiveIdentity = !!(active && active.id === stage.id && isStageModeActive());
+      const actualRole = rawStageRole(stage);
+      const myRole = isActiveIdentity ? actualRole : null;
       const follower = await fetchFollowerStatus(stageId);
       state.followerStatus = follower;
       const isFollowing = follower?.status === 'active';
       const isPending = follower?.status === 'pending';
-      const canManage = !!myRole;
-      const canSettings = can(myRole,'manage_settings');
-      const canTeam = can(myRole,'manage_team');
-      const isOwner = myRole === 'owner' || stage.owner_user_id === uid() || stage.owner_id === uid();
-      const active = getActiveStage();
-      const isActiveIdentity = active?.id === stage.id;
+      const canManage = isActiveIdentity && !!actualRole;
+      const canSettings = isActiveIdentity && can(actualRole,'manage_settings');
+      const canTeam = isActiveIdentity && can(actualRole,'manage_team');
+      const isOwner = isActiveIdentity && (actualRole === 'owner' || stage.owner_user_id === uid() || stage.owner_id === uid());
       const settings = await fetchStageSettings(stageId).catch(()=>null);
       state.viewingSettings = settings;
 
@@ -1929,8 +2041,8 @@
               ${myRole ? `
                 <button type="button" class="vys-btn vys-btn-live" id="vyStageLiveBtn">${vysIcon('live', 16)} ${esc(T('بث مباشر','Go Live','En direct','Canlı'))}</button>
                 <button type="button" class="vys-btn ghost" id="vyStageShareBtn">${vysIcon('share', 15)} ${esc(T('مشاركة','Share','Partager','Paylaş'))}</button>
-                ${canManage && !isActiveIdentity ? `<button type="button" class="vys-btn primary" id="vyStageUseIdentity">${esc(T('استخدام كهوية','Use as identity','Utiliser comme identité','Kimlik olarak kullan'))}</button>` : ''}
               ` : `
+                ${actualRole ? `<button type="button" class="vys-btn primary" id="vyStageUseIdentity">${esc(T('الدخول لإدارة المسرح','Switch to Stage to manage','Basculer vers la Stage','Yönetmek için Stage’e geç'))}</button>` : ''}
                 <button type="button" class="vys-btn ${isFollowing?'ghost':'primary'}" id="vyStageFollowBtn">${esc(isFollowing?T('إلغاء المتابعة','Unfollow','Se désabonner','Takibi bırak'):isPending?T('طلب معلق','Request pending','Demande en attente','İstek bekliyor'):T('متابعة','Follow','Suivre','Takip et'))}</button>
                 <button type="button" class="vys-btn ghost" id="vyStageMsgBtn">${vysIcon('comment', 15)} ${esc(T('رسالة','Message','Message','Mesaj'))}</button>
                 <button type="button" class="vys-btn ghost" id="vyStageShareBtn">${vysIcon('share', 15)} ${esc(T('مشاركة','Share','Partager','Paylaş'))}</button>
@@ -2544,6 +2656,15 @@
     refresh,
     openWizard,
     openStage,
+    restoreStageView: async (stageId, tab = 'overview', settingsSection = 'general') => {
+      if (!stageId) return;
+      state.viewingStageId = stageId;
+      state.stageTab = tab || 'overview';
+      state.stageSettingsSection = settingsSection || 'general';
+      ensureStagePages();
+      navigate('stageView');
+      await renderStageView(stageId);
+    },
     openIdentitySwitcher,
     getActive: () => ({ ...state.active, stage: getActiveStage() }),
     getMyStages: () => state.myStages.slice(),

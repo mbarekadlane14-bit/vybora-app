@@ -209,11 +209,12 @@
         method: 'POST',
         body: JSON.stringify({ p_settings: userSettings })
       });
-      if (window.VYBORA_SOCIAL?.syncPrefs) await window.VYBORA_SOCIAL.syncPrefs(false);
+      if (window.VYBORA_SOCIAL?.syncPrefs) await window.VYBORA_SOCIAL.syncPrefs(true);
       updateSaveStatus('saved');
       setTimeout(() => { if (saveState === 'saved') updateSaveStatus('idle'); }, 2000);
-    } catch {
+    } catch (err) {
       updateSaveStatus('error');
+      BR.toast?.(err?.message || T('saveFailed'));
     }
   }
 
@@ -315,16 +316,30 @@
 
   function bindCommonControls(scope) {
     scope.querySelectorAll('[data-sd-toggle]').forEach(inp => {
-      inp.onchange = () => {
+      inp.onchange = async () => {
         const k = inp.dataset.sdToggle;
+        const prev = !inp.checked;
         if (k.startsWith('vy_')) {
+          inp.disabled = true;
+          updateSaveStatus('saving');
           try { localStorage.setItem(k, inp.checked ? '1' : '0'); } catch {}
-          if (window.VYBORA_SOCIAL?.syncPrefs) window.VYBORA_SOCIAL.syncPrefs(false);
-          updateSaveStatus('saved');
+          try {
+            if (window.VYBORA_SOCIAL?.syncPrefs) await window.VYBORA_SOCIAL.syncPrefs(true);
+            updateSaveStatus('saved');
+            window.VYBORA_SOUNDS?.play?.(inp.checked ? 'toggle_on' : 'toggle_off');
+            setTimeout(() => { if (saveState === 'saved') updateSaveStatus('idle'); }, 2000);
+          } catch (err) {
+            inp.checked = prev;
+            try { localStorage.setItem(k, prev ? '1' : '0'); } catch {}
+            updateSaveStatus('error');
+            BR.toast?.(err?.message || T('saveFailed'));
+          } finally {
+            inp.disabled = false;
+          }
         } else {
           setSetting(k, inp.checked);
+          window.VYBORA_SOUNDS?.play?.(inp.checked ? 'toggle_on' : 'toggle_off');
         }
-        window.VYBORA_SOUNDS?.play?.(inp.checked ? 'toggle_on' : 'toggle_off');
       };
     });
     scope.querySelectorAll('[data-sd-select]').forEach(sel => {
@@ -887,18 +902,27 @@
 
     $('vySdResetAll').onclick = async () => {
       if (BR.vyConfirm && !await BR.vyConfirm(T('confirmResetAll'))) return;
+      const prevSettings = { ...userSettings };
       userSettings = { ...DEFAULTS };
+      updateSaveStatus('saving');
       try {
+        if (BR?.state?.session?.access_token) {
+          await BR.api('/rest/v1/rpc/vybora_reset_my_settings', { method: 'POST', body: '{}' });
+        }
         localStorage.setItem(storeKey(), JSON.stringify(userSettings));
         ['vy_account_locked', 'vy_show_activity', 'vy_notifications_enabled', 'vy_notification_sounds_enabled', 'vy_comment_notifications_enabled'].forEach(k => localStorage.removeItem(k));
-      } catch {}
-      window.VYBORA_SOUNDS?.restoreDefaults?.();
-      window.VYBORA_CRYSTAL?.apply?.('normal', false);
-      BR.themeApply?.('light');
-      applyRuntimePrefs();
-      try { await BR.api('/rest/v1/rpc/vybora_reset_my_settings', { method: 'POST', body: '{}' }); } catch {}
-      renderDashboard();
-      toast(T('saved'));
+        window.VYBORA_SOUNDS?.restoreDefaults?.();
+        window.VYBORA_CRYSTAL?.apply?.('normal', false);
+        BR.themeApply?.('light');
+        applyRuntimePrefs();
+        updateSaveStatus('saved');
+        renderDashboard();
+        toast(T('saved'));
+      } catch (err) {
+        userSettings = prevSettings;
+        updateSaveStatus('error');
+        toast(err?.message || T('saveFailed'));
+      }
     };
   }
 
