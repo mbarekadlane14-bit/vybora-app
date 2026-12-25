@@ -947,8 +947,10 @@
     `;
     const avatar = $('vyV55ComposerAvatar');
     const p = BR?.state?.profile || {};
-    avatar.innerHTML = avatarHTML(p.avatar_url, p.full_name || BR?.state?.user?.email || 'V');
-    avatar.onclick = () => BR?.navigate?.('profile');
+    if (avatar) {
+      avatar.innerHTML = avatarHTML(p.avatar_url, p.full_name || BR?.state?.user?.email || 'V');
+      avatar.onclick = () => BR?.navigate?.('profile');
+    }
 
     const openFullComposer = (opts) => {
       if (typeof window.vyOpenComposer === 'function') return window.vyOpenComposer(opts || null);
@@ -956,16 +958,63 @@
       // fallback to legacy modal
       openPostPicker();
     };
-    $('postText').onclick = () => openFullComposer();
-    $('vyV55GalleryBtn').onclick = () => openFullComposer();
-    $('suggestPost').onclick = () => BR?.vyOpenSmart?.() || toast(L('اقتراح ذكي', 'Smart suggestion'));
-    $('vyV55LiveBtn').onclick = () => {
+    const trigger = $('vyV55ComposerTrigger') || $('postText');
+    if (trigger) trigger.onclick = () => openFullComposer();
+
+    // Compatibility: some legacy code expects a #postText textarea.
+    if (!$('postText') || $('postText').tagName !== 'TEXTAREA') {
+      const existing = $('postText');
+      if (existing && existing.id === 'postText' && existing.tagName !== 'TEXTAREA') {
+        existing.id = 'vyV55ComposerTrigger';
+      }
+      if (!$('postText')) {
+        const ta = document.createElement('textarea');
+        ta.id = 'postText';
+        ta.className = 'vy-v55-hidden-input';
+        ta.setAttribute('aria-hidden', 'true');
+        ta.tabIndex = -1;
+        composer.appendChild(ta);
+      }
+    }
+
+    const galleryBtn = $('vyV55GalleryBtn');
+    if (galleryBtn) galleryBtn.onclick = () => {
+      // User-initiated click: open native picker directly (browser security safe), then open composer with files.
+      let inp = $('vyV55HomeGalleryInput');
+      if (!inp) {
+        inp = document.createElement('input');
+        inp.type = 'file';
+        inp.id = 'vyV55HomeGalleryInput';
+        inp.accept = 'image/*,video/*';
+        inp.multiple = true;
+        inp.className = 'vy-v55-hidden-input';
+        composer.appendChild(inp);
+      }
+      inp.onchange = () => {
+        const files = Array.from(inp.files || []);
+        inp.value = '';
+        if (!files.length) return;
+        if (typeof window.vyOpenComposer === 'function') return window.vyOpenComposer({ files });
+        if (BR?.vyOpenComposer) return BR.vyOpenComposer({ files });
+        openPostPicker();
+      };
+      inp.click();
+    };
+
+    const suggestBtn = $('suggestPost');
+    if (suggestBtn) suggestBtn.onclick = () => BR?.vyOpenSmart?.() || toast(L('اقتراح ذكي', 'Smart suggestion'));
+
+    const liveBtn = $('vyV55LiveBtn');
+    if (liveBtn) liveBtn.onclick = () => {
       const actingStage = window.VYBORA_STAGE?.isActingAsStage?.() && window.VYBORA_STAGE?.getActive?.()?.stage;
       if (actingStage && window.VYBORA_STAGE_LIVE?.openLiveEditor) { window.VYBORA_STAGE_LIVE.openLiveEditor(actingStage, null, () => {}); return; }
       if (window.VYBORA_STAGE_LIVE?.openPersonalLiveEditor) window.VYBORA_STAGE_LIVE.openPersonalLiveEditor();
       else toast(L('وحدة البث المباشر غير متاحة', 'Live module unavailable'));
     };
-    $('publishPost').onclick = () => openFullComposer();
+
+    const publishBtn = $('publishPost');
+    if (publishBtn) publishBtn.onclick = () => openFullComposer();
+
     guardComposer = false;
   }
   function syncComposerAvatar() {
@@ -1085,6 +1134,7 @@
   async function publishPostRow(payload) {
     const body = { user_id: uid(), content: payload.content || '', privacy: payload.privacy || 'public', ...payload };
     delete body.privacy_unsafe;
+    try { window.VYBORA_STAGE?.tagComposerPayload?.(body, false); } catch {}
     return resilientWrite('/rest/v1/posts', 'POST', body);
   }
   async function publishInlinePost() {

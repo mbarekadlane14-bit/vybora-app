@@ -721,6 +721,8 @@
 
   function openComposer(opts = null) {
     const edit = opts && typeof opts === 'object' && opts.id ? opts : null;
+    const presetFiles = Array.isArray(opts?.files) ? opts.files : null;
+    const preset = (!edit && opts && typeof opts === 'object') ? opts : null;
     mode = edit ? 'edit' : 'create';
     editingPost = edit ? { ...edit } : null;
     ensurePage();
@@ -754,7 +756,7 @@
         mediaItems.push({ id: 'existing_1', existing: true, url: existingUrl, kind, name: 'current' });
       }
     } else {
-      const draft = loadDraft();
+      const draft = (!presetFiles || !presetFiles.length) ? loadDraft() : null;
       if (draft) {
         $('vycpText').value = draft.text || '';
         $('vycpPrivacy').value = draft.privacy || 'public';
@@ -768,6 +770,17 @@
           toast(T('تمت استعادة المسودة (أعد اختيار الوسائط إن لزم).','Draft restored (reselect media if needed).','Brouillon restauré (resélectionnez les médias si nécessaire).','Taslak geri yüklendi (gerekirse medyayı yeniden seçin).'));
         }
       }
+      // Prefill from non-edit presets (e.g. Smart Suggestion passes {content})
+      if (preset && !presetFiles?.length) {
+        if (typeof preset.content === 'string' && preset.content.trim()) $('vycpText').value = preset.content;
+        if (preset.privacy) $('vycpPrivacy').value = preset.privacy;
+        if (preset.feeling) $('vycpFeeling').value = preset.feeling;
+        if (preset.location) $('vycpLocationValue').value = preset.location;
+        if (preset.bg_style) {
+          const bgIdx = BG_PRESETS.findIndex(b => b.bg && b.bg === preset.bg_style);
+          if (bgIdx > 0) setBg(bgIdx);
+        }
+      }
     }
 
     renderMedia();
@@ -775,6 +788,10 @@
     autoGrow();
     syncPreview();
     syncPublishState();
+
+    if (presetFiles && presetFiles.length) {
+      addFiles(presetFiles);
+    }
 
     // show page
     const page = $('vyComposerPage');
@@ -965,6 +982,9 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
   else install();
 })();
+
+
+
 
 
 
