@@ -260,26 +260,33 @@
     const photoLabel = (BR && typeof BR.vyT === 'function') ? BR.vyT('photo') : T('photo');
     tools.insertBefore(mk('vy-composer-photo', photoLabel, photoIcon), tools.firstChild);
     tools.insertBefore(mk('vy-composer-video', H('video'), videoIcon), tools.children[1] || null);
+    const liveLabel = curLang() === 'ar' ? 'اكتشف البث المباشر' : H('live');
     if (!document.getElementById('vyHomeLiveBtn')) {
       const liveBtn = document.createElement('button');
       liveBtn.type = 'button';
       liveBtn.id = 'vyHomeLiveBtn';
       liveBtn.className = 'tool vy-composer-live';
-      liveBtn.setAttribute('aria-label', H('live'));
+      liveBtn.setAttribute('aria-label', liveLabel);
       liveBtn.innerHTML = liveIcon + ' <span>' + ES(H('live')) + '</span>';
       liveBtn.onclick = (e) => {
         e.preventDefault();
         if (liveBtn.dataset.busy === '1') return;
-        if (!BR?.state?.user?.id) {
-          toast(T('signInFirst') || 'Please sign in first');
-          return;
-        }
-        if (window.VYBORA_STAGE_LIVE && typeof window.VYBORA_STAGE_LIVE.openPersonalLiveEditor === 'function') {
-          liveBtn.dataset.busy = '1';
+        liveBtn.dataset.busy = '1';
+        if (window.VYBORA_STAGE_LIVE && typeof window.VYBORA_STAGE_LIVE.openLiveDiscovery === 'function') {
+          Promise.resolve(window.VYBORA_STAGE_LIVE.openLiveDiscovery()).finally(() => {
+            setTimeout(() => { delete liveBtn.dataset.busy; }, 500);
+          });
+        } else if (window.VYBORA_STAGE_LIVE && typeof window.VYBORA_STAGE_LIVE.openPersonalLiveEditor === 'function') {
+          if (!BR?.state?.user?.id) {
+            delete liveBtn.dataset.busy;
+            toast(T('signInFirst') || 'Please sign in first');
+            return;
+          }
           Promise.resolve(window.VYBORA_STAGE_LIVE.openPersonalLiveEditor()).finally(() => {
             setTimeout(() => { delete liveBtn.dataset.busy; }, 600);
           });
         } else {
+          delete liveBtn.dataset.busy;
           toast('LIVE module unavailable');
         }
       };

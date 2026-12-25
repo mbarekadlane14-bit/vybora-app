@@ -2133,12 +2133,28 @@
     const moreBtn = byId('vyStageMoreBtn');
     if (moreBtn) moreBtn.onclick = () => openStageMoreMenu(stage, myRole);
     const msgBtn = byId('vyStageMsgBtn');
-    if (msgBtn) msgBtn.onclick = () => {
+    if (msgBtn) msgBtn.onclick = async () => {
+      if (msgBtn.dataset.busy === '1') return;
       const owner = stage.owner_user_id || stage.owner_id;
       if (!owner) return toast(T('لا يمكن بدء المحادثة','Conversation unavailable','Conversation indisponible','Sohbet başlatılamıyor'));
-      if (typeof BR.openChat === 'function') BR.openChat(owner, stage.name);
-      else if (typeof window.openChat === 'function') window.openChat(owner, stage.name);
-      else toast(T('الرسائل غير متاحة الآن','Messaging is unavailable','Messagerie indisponible','Mesajlaşma kullanılamıyor'));
+      if (String(owner) === String(uid())) {
+        return toast(T('هذه مساحتك/مسرحك الخاص. انتقل لصندوق الرسائل لمتابعة رسائل المتابعين.','This is your own Stage. Open Messages to view incoming chats.','C’est votre propre Stage.','Bu kendi Stage alanınız.'));
+      }
+      msgBtn.dataset.busy = '1';
+      try {
+        if (window.VYBORA_CHAT_UI && typeof window.VYBORA_CHAT_UI.startDirectMessage === 'function') {
+          await window.VYBORA_CHAT_UI.startDirectMessage(owner, stage.name);
+        } else if (typeof BR.openChat === 'function') {
+          BR.navigate?.('messages');
+          await BR.openChat(owner, stage.name);
+        } else {
+          toast(T('الرسائل غير متاحة الآن','Messaging is unavailable','Messagerie indisponible','Mesajlaşma kullanılamıyor'));
+        }
+      } catch (e) {
+        toast(e?.message || T('تعذّر فتح المحادثة','Could not open conversation','Impossible d’ouvrir la conversation','Sohbet açılamadı'));
+      } finally {
+        setTimeout(() => { delete msgBtn.dataset.busy; }, 500);
+      }
     };
     const shareBtn = byId('vyStageShareBtn');
     if (shareBtn) shareBtn.onclick = () => openStageShare(stage);

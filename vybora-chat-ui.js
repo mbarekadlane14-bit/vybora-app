@@ -364,8 +364,8 @@
       .vy-ch-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
       .vy-ch-status{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
       .vy-ch-status.online{color:#16a34a;font-weight:600}
-      .vy-ch-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;max-width:52%;min-width:0}
-      .vy-ch-btn{width:36px;height:36px;border-radius:12px;background:rgba(var(--accent-rgb),.1);color:var(--accent);display:grid;place-items:center;transition:transform .14s,background .14s}
+      .vy-ch-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end;max-width:44%;min-width:0}
+      .vy-ch-btn{width:36px;height:36px;min-width:36px;border-radius:12px;background:rgba(var(--accent-rgb),.1);color:var(--accent);display:grid;place-items:center;transition:transform .14s,background .14s}
       .vy-ch-btn:hover{background:var(--accent);color:#fff;transform:translateY(-1px)}
       .vy-ch-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -419,8 +419,8 @@
       .vy-msg-highlight .vy-bubble{animation:vyPulseRing 1.3s ease}
       @keyframes vyPulseRing{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}35%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.45)}}
 
-      .vy-bubble .vy-msg-img{max-width:min(240px,62vw);max-height:260px;border-radius:13px;display:block;cursor:zoom-in;object-fit:cover}
-      .vy-bubble .vy-msg-video{max-width:min(250px,64vw);max-height:260px;border-radius:13px;display:block;background:#000}
+      .vy-bubble .vy-msg-img{width:auto;max-width:min(260px,68vw);max-height:360px;border-radius:13px;display:block;cursor:zoom-in;object-fit:cover}
+      .vy-bubble .vy-msg-video{max-width:min(260px,68vw);max-height:320px;border-radius:13px;display:block;background:#000}
       .vy-bubble .vy-msg-stroke{background:#fff;border-radius:13px;max-width:min(220px,60vw);display:block}
       .vy-msg-cap{margin-top:5px;font-size:13.5px}
 
@@ -461,10 +461,11 @@
       .vy-msg-act svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
 
       /* Reactions */
-      .vy-react-pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:-4px;padding:0 6px;z-index:2}
-      .vy-react-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.08);color:var(--text)}
-      .vy-react-pill.mine{border-color:var(--accent);background:rgba(var(--accent-rgb),.14);font-weight:700}
-      .vy-react-picker{position:fixed;z-index:120;display:flex;gap:4px;padding:6px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 28px rgba(15,15,40,.22);animation:vyMsgIn .14s ease}
+      .vy-react-pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;padding:0 4px;z-index:2;max-width:100%;overflow:hidden}
+      .vy-react-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.12);color:var(--text)}
+      .vy-react-pill.mine{border-color:var(--accent);background:rgba(var(--accent-rgb),.18);font-weight:700}
+      .vy-react-picker{position:fixed;z-index:2147483200;display:flex;gap:4px;padding:6px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 28px rgba(15,15,40,.32);animation:vyMsgIn .14s ease;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+      .vy-react-picker::-webkit-scrollbar{display:none}
       .vy-react-picker button{width:34px;height:34px;border-radius:50%;background:transparent;font-size:20px;display:grid;place-items:center;transition:transform .12s}
       .vy-react-picker button:hover{transform:scale(1.25);background:var(--surface2)}
 
@@ -2211,10 +2212,13 @@
 
     const r = anchor.getBoundingClientRect();
     const pw = pop.offsetWidth || 260;
+    const ph = pop.offsetHeight || 48;
     const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2));
-    const top = Math.max(8, r.top - 52);
+    const above = r.top - ph - 8;
+    const below = r.bottom + 8;
+    const top = above >= 8 ? above : Math.min(window.innerHeight - ph - 8, below);
     pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
+    pop.style.top = Math.max(8, top) + 'px';
 
     pop.querySelectorAll('button').forEach(b => b.onclick = () => {
       window.VYBORA_REACTIONS?.burst(anchor, b.dataset.e);

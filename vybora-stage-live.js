@@ -1077,49 +1077,127 @@
       });
     };
 
-    host.querySelector('#vyStudioEnd').onclick = async () => {
-      const ok = BR.vyConfirm ? await BR.vyConfirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?')) : confirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?'));
-      if (!ok) return;
-      const durationStr = timerEl?.textContent || '00:00:00';
-      clearInterval(timerIv);
-      if (studioEqRaf) cancelAnimationFrame(studioEqRaf);
-      if (studioAudioCtx) { try { studioAudioCtx.close(); } catch {} studioAudioCtx = null; }
-      channel?.send('live_ended', {});
-      channel?.close();
-      peers.forEach(pc => { try { pc.close(); } catch {} });
-      peers.clear();
+    // Heartbeat keeps live session fresh against TTL cleanup on crashes/network drops
+    let studioEnded = false;
+    const heartbeatIv = setInterval(() => {
+      if (studioEnded) return;
+      const nowIso = new Date().toISOString();
+      api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ updated_at: nowIso, viewer_count: viewerCount })
+      }).catch(() => {});
+    }, 25000);
 
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        await new Promise(resolve => {
-          const t = setTimeout(resolve, 800);
-          mediaRecorder.addEventListener('stop', () => { clearTimeout(t); resolve(); }, { once: true });
-          try { mediaRecorder.stop(); } catch { clearTimeout(t); resolve(); }
-        });
+    // Notify badges immediately that this live session is active
+    try { window.dispatchEvent(new CustomEvent('vy:live-state-changed', { detail: { sessionId: session.id, status: 'live', stageId: stage?.isPersonal ? null : stage?.id, hostUserId: BR?.state?.user?.id || null } })); } catch {}
+
+    function sendEndKeepalive(endedAtIso) {
+      try {
+        const base = BR?.supabaseUrl || '';
+        const key = BR?.supabaseKey || '';
+        const token = BR?.state?.session?.access_token || key;
+        if (!base || !key) return;
+        fetch(`${base}/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
+          method: 'PATCH',
+          keepalive: true,
+          headers: {
+            apikey: key,
+            Authorization: 'Bearer ' + token,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify({ status: 'ended', ended_at: endedAtIso, updated_at: endedAtIso, viewer_count: 0 })
+        }).catch(() => {});
+      } catch {}
+    }
+
+    const onPageHide = () => {
+      if (studioEnded) return;
+      studioEnded = true;
+      clearInterval(heartbeatIv);
+      clearInterval(timerIv);
+      try { channel?.send('live_ended', {}); } catch {}
+      try { channel?.close(); } catch {}
+      try { stream?.getTracks().forEach(t => { try { t.stop(); } catch {} }); } catch {}
+      sendEndKeepalive(new Date().toISOString());
+    };
+    window.addEventListener('pagehide', onPageHide, { once: true });
+
+    host.querySelector('#vyStudioEnd').onclick = async () => {
+      if (studioEnded) return;
+      const endBtn = host.querySelector('#vyStudioEnd');
+      if (endBtn && endBtn.dataset.ending === '1') return;
+      if (endBtn) endBtn.dataset.ending = '1';
+
+      let ok = false;
+      try {
+        ok = BR.vyConfirm
+          ? await BR.vyConfirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?'))
+          : confirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?'));
+      } catch {
+        ok = confirm(_T('هل تريد إنهاء البث المباشر الآن؟', 'End this live broadcast now?'));
       }
-      if (audioCanvasRec) { try { audioCanvasRec.stop(); } catch {} audioCanvasRec = null; }
-      rxCtrl?.destroy?.();
-      stream?.getTracks().forEach(t => { try { t.stop(); } catch {} });
-      if (videoEl) videoEl.srcObject = null;
-      host.remove();
+      if (!ok) {
+        if (endBtn) delete endBtn.dataset.ending;
+        return;
+      }
+
+      studioEnded = true;
+      window.removeEventListener('pagehide', onPageHide);
+      if (endBtn) { endBtn.disabled = true; }
+      const durationStr = timerEl?.textContent || '00:00:00';
+      const endedAt = new Date().toISOString();
+
+      try {
+        clearInterval(heartbeatIv);
+        clearInterval(timerIv);
+        if (studioEqRaf) cancelAnimationFrame(studioEqRaf);
+        if (studioAudioCtx) { try { studioAudioCtx.close(); } catch {} studioAudioCtx = null; }
+        try { channel?.send('live_ended', {}); } catch {}
+        try { channel?.close(); } catch {}
+        peers.forEach(pc => { try { pc.close(); } catch {} });
+        peers.clear();
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          await new Promise(resolve => {
+            const t = setTimeout(resolve, 900);
+            mediaRecorder.addEventListener('stop', () => { clearTimeout(t); resolve(); }, { once: true });
+            try { mediaRecorder.stop(); } catch { clearTimeout(t); resolve(); }
+          });
+        }
+      } finally {
+        if (audioCanvasRec) { try { audioCanvasRec.stop(); } catch {} audioCanvasRec = null; }
+        try { rxCtrl?.destroy?.(); } catch {}
+        try { stream?.getTracks().forEach(t => { try { t.stop(); } catch {} }); } catch {}
+        if (videoEl) { try { videoEl.pause?.(); videoEl.srcObject = null; } catch {} }
+        try { host.remove(); } catch {}
+      }
 
       const endBody = {
         status: 'ended',
-        ended_at: new Date().toISOString(),
+        ended_at: endedAt,
+        updated_at: endedAt,
         viewer_count: 0,
         ...(hasProCols ? { peak_viewers: peakViewers } : {})
       };
-      // Show Post-Live Summary immediately while persisting end state in background
+      // Notify UI immediately so live rings/pills disappear without waiting for DB round-trip
+      try { window.dispatchEvent(new CustomEvent('vy:live-state-changed', { detail: { sessionId: session.id, status: 'ended', stageId: stage?.isPersonal ? null : stage?.id, hostUserId: BR?.state?.user?.id || null } })); } catch {}
+
+      // Persist end state with retry + keepalive fallback
       api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
         body: JSON.stringify(endBody)
       }).catch(async () => {
-        if (hasProCols) {
+        try {
           await api(`/rest/v1/vy_stage_live_sessions?id=eq.${encodeURIComponent(session.id)}`, {
             method: 'PATCH',
             headers: { Prefer: 'return=minimal' },
-            body: JSON.stringify({ status: 'ended', ended_at: endBody.ended_at, viewer_count: 0 })
-          }).catch(() => {});
+            body: JSON.stringify({ status: 'ended', ended_at: endedAt, updated_at: endedAt, viewer_count: 0 })
+          });
+        } catch {
+          sendEndKeepalive(endedAt);
         }
       });
 
@@ -1418,6 +1496,16 @@
     };
   }
 
+  const LIVE_TTL_MS = 3 * 60 * 1000; // 3 minutes without heartbeat => considered stale
+
+  function isSessionFresh(row) {
+    if (!row || row.status !== 'live') return false;
+    const raw = row.updated_at || row.started_at || row.created_at;
+    const ts = Date.parse(raw || '');
+    if (!Number.isFinite(ts)) return false;
+    return (Date.now() - ts) < LIVE_TTL_MS;
+  }
+
   /* ---------------- Discovery & Stage Live Tab ---------------- */
   async function fetchActiveLives({ identityType = null, stageId = null } = {}) {
     const { api } = ctx();
@@ -1428,6 +1516,7 @@
     const rawRows = await api(q).catch(() => []);
     if (!Array.isArray(rawRows) || !rawRows.length) return [];
     const rows = rawRows.filter(r => {
+      if (!isSessionFresh(r)) return false;
       if (identityType === 'personal') return !r.stage_id && r.identity_type !== 'stage';
       if (identityType === 'stage') return !!r.stage_id && r.identity_type !== 'personal';
       return true;
@@ -1636,6 +1725,80 @@
     });
   }
 
+  /* ---------------- Active / Suggested Live Discovery Modal ---------------- */
+  async function openLiveDiscovery(initialFilter = 'all') {
+    let activeFilter = initialFilter;
+    let cachedLives = [];
+
+    const renderBody = () => {
+      const box = document.getElementById('vyLiveDiscGrid');
+      if (!box) return;
+      const filtered = cachedLives.filter(s => {
+        if (activeFilter === 'personal') return !s.stage_id && s.identity_type !== 'stage';
+        if (activeFilter === 'stage') return !!s.stage_id && s.identity_type !== 'personal';
+        return true;
+      });
+      if (!filtered.length) {
+        box.innerHTML = `<div class="vys-empty" style="grid-column:1/-1;padding:28px 16px;text-align:center">
+          <div style="font-size:28px;margin-bottom:8px;opacity:.75">${svg(ICONS.live, 32)}</div>
+          <b>${_esc(_T('لا يوجد بث مباشر نشط الآن', 'No active live streams right now'))}</b>
+          <p class="small muted" style="margin:6px 0 0">${_esc(_T('كن أول من يبدأ بثاً مباشراً أو عد لاحقاً لاكتشاف البثوث المقترحة.', 'Be the first to go live or check back soon for suggested broadcasts.'))}</p>
+        </div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(l => liveDiscoveryCardHTML(l)).join('');
+      box.querySelectorAll('[data-watch-live]').forEach(card => {
+        card.onclick = () => {
+          const s = filtered.find(x => String(x.id) === String(card.dataset.watchLive));
+          if (!s) return;
+          BR.closeModal?.();
+          openLiveViewer(s.stage || { id: s.stage_id || s.host_user_id, name: s.title || 'Live', isPersonal: !s.stage_id }, s);
+        };
+      });
+    };
+
+    const load = async () => {
+      const box = document.getElementById('vyLiveDiscGrid');
+      if (box) box.innerHTML = `<div class="vys-empty" style="grid-column:1/-1;padding:24px;text-align:center">${_esc(_T('جارٍ البحث عن البثوث النشطة...', 'Loading active live streams...'))}</div>`;
+      cachedLives = await fetchActiveLives().catch(() => []);
+      renderBody();
+    };
+
+    BR.modal(`
+      <div class="modal-head">
+        <h3 style="display:flex;align-items:center;gap:8px;margin:0">${svg(ICONS.live, 20)} ${_esc(_T('بث مباشر مقترح', 'Suggested Live'))}</h3>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn secondary" id="vyLiveDiscRefresh" style="min-height:36px;padding:6px 10px;font-size:12px">${_esc(_T('تحديث', 'Refresh'))}</button>
+          <button type="button" class="iconbtn" id="vyLiveDiscClose" aria-label="close">${svg(ICONS.close, 18)}</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin:10px 0 12px;flex-wrap:wrap" id="vyLiveDiscFilters">
+        <button type="button" class="btn ${activeFilter === 'all' ? '' : 'secondary'}" data-lf="all" style="min-height:36px;padding:6px 14px;font-size:12.5px">${_esc(_T('الكل', 'All'))}</button>
+        <button type="button" class="btn ${activeFilter === 'personal' ? '' : 'secondary'}" data-lf="personal" style="min-height:36px;padding:6px 14px;font-size:12.5px">${_esc(_T('الأشخاص', 'People'))}</button>
+        <button type="button" class="btn ${activeFilter === 'stage' ? '' : 'secondary'}" data-lf="stage" style="min-height:36px;padding:6px 14px;font-size:12.5px">${_esc(_T('المسارح', 'Stages'))}</button>
+        <button type="button" class="btn" id="vyLiveDiscStart" style="margin-inline-start:auto;min-height:36px;padding:6px 14px;font-size:12.5px;background:linear-gradient(135deg,#ff214f,#7c3aed);color:#fff;border:0">+ ${_esc(_T('ابدأ بثاً مباشراً', 'Go Live'))}</button>
+      </div>
+      <div id="vyLiveDiscGrid" class="vys-live-discovery-grid" style="min-height:140px;max-height:60vh;overflow-y:auto"></div>
+    `);
+
+    document.getElementById('vyLiveDiscClose')?.addEventListener('click', () => BR.closeModal?.());
+    document.getElementById('vyLiveDiscRefresh')?.addEventListener('click', load);
+    document.getElementById('vyLiveDiscStart')?.addEventListener('click', () => {
+      if (!BR?.state?.user?.id) { BR.toast?.(_T('سجّل الدخول أولاً', 'Please sign in first')); return; }
+      BR.closeModal?.();
+      openPersonalLiveEditor();
+    });
+    document.querySelectorAll('#vyLiveDiscFilters [data-lf]').forEach(btn => {
+      btn.onclick = () => {
+        activeFilter = btn.dataset.lf;
+        document.querySelectorAll('#vyLiveDiscFilters [data-lf]').forEach(b => b.classList.toggle('secondary', b.dataset.lf !== activeFilter));
+        renderBody();
+      };
+    });
+
+    await load();
+  }
+
   window.VYBORA_STAGE_LIVE = {
     install(bridge, helpers) {
       BR = bridge;
@@ -1645,7 +1808,9 @@
     openLiveEditor,
     openLiveStudio,
     openLiveViewer,
+    openLiveDiscovery,
     fetchActiveLives,
+    isSessionFresh,
     liveDiscoveryCardHTML,
     renderStageLiveTab,
     openPersonalLiveEditor,

@@ -96,14 +96,83 @@
     brand.insertBefore(c, brand.firstChild);
   }
 
+  async function syncStoriesLiveHeader() {
+    const head = $('vyStoriesRoyalHead');
+    if (!head) return;
+    let hasLive = false;
+    try {
+      if (window.VYBORA_STAGE_LIVE?.fetchActiveLives) {
+        const lives = await window.VYBORA_STAGE_LIVE.fetchActiveLives();
+        hasLive = Array.isArray(lives) && lives.length > 0;
+      }
+    } catch {}
+    head.classList.toggle('has-live', hasLive);
+    let badge = $('vyStoriesLiveCount');
+    if (hasLive) {
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.id = 'vyStoriesLiveCount';
+        badge.style.cssText = 'background:rgba(255,33,79,.16);color:#ff5c7c;border:1px solid rgba(255,33,79,.45);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;';
+        badge.textContent = L('مباشر الآن', 'Live now', 'En direct', 'Canlı');
+        badge.onclick = () => window.VYBORA_STAGE_LIVE?.openLiveDiscovery?.();
+        head.appendChild(badge);
+      }
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
   function ensureStoriesHeader() {
     const stories = $('stories');
-    if (!stories || $('vyStoriesRoyalHead')) return;
-    const head = document.createElement('div');
-    head.id = 'vyStoriesRoyalHead';
-    head.className = 'vy-stories-header';
-    head.innerHTML = `<span><span class="vy-live-dot" aria-hidden="true"></span>${esc(L('قصص وبث مباشر', 'Stories & LIVE', 'Stories & LIVE', 'Hikayeler ve Canlı'))}</span>`;
-    stories.parentNode.insertBefore(head, stories);
+    if (!stories) return;
+    if (!$('vyStoriesRoyalHead')) {
+      const head = document.createElement('div');
+      head.id = 'vyStoriesRoyalHead';
+      head.className = 'vy-stories-header';
+      head.innerHTML = `<span><span class="vy-live-dot" aria-hidden="true"></span>${esc(L('قصص وبث مباشر', 'Stories & LIVE', 'Stories & LIVE', 'Hikayeler ve Canlı'))}</span>`;
+      stories.parentNode.insertBefore(head, stories);
+    }
+    syncStoriesLiveHeader();
+  }
+
+  async function syncProfileLiveBadge(targetUid) {
+    const page = $('profilePage');
+    if (!page) return;
+    const avWrap = page.querySelector('.vy-avatar-wrap');
+    if (!avWrap) return;
+
+    // Ensure pill element exists but stays hidden unless .is-live is set
+    let pill = avWrap.querySelector('.vy-profile-live-pill');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'vy-profile-live-pill';
+      pill.textContent = L('مباشر LIVE', 'LIVE', 'LIVE', 'CANLI');
+      avWrap.appendChild(pill);
+    }
+    // Always default to offline/not-live until verified against active DB sessions
+    avWrap.classList.remove('is-live');
+    avWrap.onclick = null;
+    if (!targetUid || !BR?.api) return;
+
+    try {
+      const TTL_MS = 3 * 60 * 1000;
+      const rows = await BR.api(`/rest/v1/vy_stage_live_sessions?status=eq.live&stage_id=is.null&host_user_id=eq.${encodeURIComponent(targetUid)}&select=id,title,started_at,updated_at,viewer_count,settings&order=started_at.desc&limit=1`).catch(() => []);
+      const active = Array.isArray(rows) ? rows.find(r => {
+        const ts = Date.parse(r.updated_at || r.started_at || '');
+        if (!Number.isFinite(ts)) return false;
+        return (Date.now() - ts) < TTL_MS;
+      }) : null;
+      if (active) {
+        avWrap.classList.add('is-live');
+        avWrap.onclick = () => {
+          if (window.VYBORA_STAGE_LIVE?.openLiveViewer) {
+            const p = BR?.state?.viewingProfile || BR?.state?.profile || { id: targetUid, full_name: $('profileName')?.textContent || 'VYBORA' };
+            window.VYBORA_STAGE_LIVE.openLiveViewer({ id: p.id || targetUid, name: p.full_name || 'VYBORA', avatar_url: p.avatar_url || '', isPersonal: true }, active);
+          }
+        };
+      }
+    } catch {}
   }
 
   async function enhanceProfileStats() {
@@ -113,14 +182,8 @@
     if (!details) return;
     const targetUid = BR?.state?.viewingProfile?.id || uid();
 
-    // Glowing LIVE badge under profile avatar
-    const avWrap = page.querySelector('.vy-avatar-wrap');
-    if (avWrap && !avWrap.querySelector('.vy-profile-live-pill')) {
-      const pill = document.createElement('span');
-      pill.className = 'vy-profile-live-pill';
-      pill.textContent = L('بث مباشر LIVE', 'LIVE', 'LIVE', 'CANLI');
-      avWrap.appendChild(pill);
-    }
+    // Strict verified LIVE badge — never shown on offline profiles
+    syncProfileLiveBadge(targetUid);
 
     let statsEl = $('vyRoyalProfileStats');
     if (!statsEl) {
@@ -188,11 +251,19 @@
       ensureStoriesHeader();
       enhanceProfileStats();
     });
+    window.addEventListener('vy:live-state-changed', () => {
+      syncStoriesLiveHeader();
+      if (BR?.state?.page === 'profile') {
+        syncProfileLiveBadge(BR?.state?.viewingProfile?.id || uid());
+      }
+    });
   }
 
   window.VYBORA_ROYAL_UI = {
     install,
     buildRoyalBottomNav,
-    enhanceProfileStats
+    enhanceProfileStats,
+    syncProfileLiveBadge,
+    syncStoriesLiveHeader
   };
 })();

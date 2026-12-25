@@ -60,15 +60,16 @@
           gap: 8px !important;
           padding: 0 10px !important;
           height: 58px !important;
+          padding-top: env(safe-area-inset-top, 0px) !important;
         }
-        .top-left { min-width: 0 !important; flex: 0 0 auto !important; }
+        .top-left { min-width: 0 !important; flex: 0 0 auto !important; overflow: hidden !important; }
         .top-left .brand-name { display: none !important; }
         .searchbox {
           flex: 1 1 0% !important;
           min-width: 0 !important;
           max-width: none !important;
           width: auto !important;
-          height: 38px !important;
+          height: 40px !important;
           padding: 0 10px !important;
           gap: 6px !important;
         }
@@ -76,16 +77,17 @@
           flex: 1 1 0% !important;
           min-width: 0 !important;
           width: 100% !important;
-          font-size: 14px !important;
+          font-size: 13.5px !important;
+          text-overflow: ellipsis !important;
         }
         .topnav { display: none !important; }
-        .top-actions { flex: 0 0 auto !important; gap: 5px !important; margin-inline-start: 0 !important; }
+        .top-actions { flex: 0 0 auto !important; gap: 6px !important; margin-inline-start: 0 !important; }
       }
       @media (max-width: 420px) {
         #vyOfficialSignup #otpBoxes { gap: 3px !important; }
         #vyOfficialSignup .otp-digit { height: 38px !important; font-size: 15px !important; border-radius: 8px !important; }
-        .top-actions .iconbtn { width: 34px !important; height: 34px !important; }
-        .top-actions .avatar { width: 34px !important; height: 34px !important; }
+        .top-actions .iconbtn { width: 36px !important; height: 36px !important; }
+        .top-actions .avatar { width: 36px !important; height: 36px !important; }
       }
       /* Mobile chat input bar: keep the text box, mic (🎙), handwriting, media
          and Send (إرسال) buttons inside 100% viewport width without overflow. */
@@ -161,8 +163,39 @@
         -webkit-overflow-scrolling: touch;
       }
       @media (max-width: 900px) {
-        .main { padding-bottom: calc(94px + env(safe-area-inset-bottom)) !important; }
+        .main { padding-bottom: calc(108px + env(safe-area-inset-bottom)) !important; }
       }
+      /* Ensure display names and presence labels never break layouts */
+      .post-name, .vy-ch-name, .vy-lr-part-row b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Contrast-safe dark-mode reaction/action pills */
+      body.dark .vy-react-pill,
+      body.vy-royal-ui .vy-react-pill,
+      body.dark .vy-react-picker,
+      body.vy-royal-ui .vy-react-picker {
+        background: rgba(27, 15, 58, 0.96) !important;
+        border-color: rgba(168, 85, 247, 0.38) !important;
+        color: #f6f3ff !important;
+      }
+      body.dark .vy-react-pop,
+      body.vy-royal-ui .vy-react-pop {
+        background: rgba(27, 15, 58, 0.96) !important;
+        border-color: rgba(168, 85, 247, 0.38) !important;
+      }
+      /* Prevent horizontal overflow on feed tabs */
+      #vyFeedFilterBar {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+      #vyFeedFilterBar::-webkit-scrollbar { display: none; }
+      #vyFeedFilterBar .vys-pill-btn { flex: 0 0 auto; min-height: 38px; padding: 7px 14px; }
       /* Desktop: hide mobile bottom nav (actual nav is .mobile-nav#mobileNav) */
       @media (min-width: 900px) {
         #mobileNav.mobile-nav,

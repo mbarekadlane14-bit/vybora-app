@@ -23,6 +23,16 @@
   --vy-glass-blur: blur(18px);
 }
 
+/* Explicit z-index layering tokens to prevent UI occlusion */
+:root {
+  --vy-z-topbar: 40;
+  --vy-z-bottom-nav: 60;
+  --vy-z-chat: 55;
+  --vy-z-fab: 65;
+  --vy-z-popover: 180;
+  --vy-z-modal: 300;
+}
+
 /* Global Royal Backdrop (applies in dark mode & default royal theme) */
 body.vy-royal-ui {
   background:
@@ -68,10 +78,12 @@ body.vy-royal-ui .modal {
 
 /* Royal Top Header */
 body.vy-royal-ui .topbar {
-  background: rgba(13, 7, 30, 0.86) !important;
+  background: rgba(13, 7, 30, 0.88) !important;
   border-bottom: 1px solid var(--vy-royal-line) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  z-index: var(--vy-z-topbar, 40) !important;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 body.vy-royal-ui .topbar .logo {
   background: linear-gradient(135deg, #c084fc, #7c3aed 55%, #ff214f) !important;
@@ -125,10 +137,10 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 60 !important;
+  z-index: var(--vy-z-bottom-nav, 60) !important;
   height: calc(64px + env(safe-area-inset-bottom));
   padding: 6px 10px calc(6px + env(safe-area-inset-bottom)) !important;
-  background: linear-gradient(180deg, rgba(19, 9, 44, 0.94), rgba(10, 5, 24, 0.98)) !important;
+  background: linear-gradient(180deg, rgba(19, 9, 44, 0.96), rgba(10, 5, 24, 0.99)) !important;
   border-top: 1px solid rgba(168, 85, 247, 0.34) !important;
   box-shadow: 0 -10px 30px rgba(4, 1, 14, 0.6) !important;
   backdrop-filter: blur(22px);
@@ -145,7 +157,8 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
 #mobileNav.vy-royal-bottom-nav button {
   position: relative;
   flex: 1 1 0;
-  min-width: 0 !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
   height: 46px;
   border-radius: 14px;
   background: transparent;
@@ -207,7 +220,7 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   color: #f6f3ff;
 }
 .vy-stories-header .vy-live-dot {
-  display: inline-block;
+  display: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -215,9 +228,21 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   box-shadow: 0 0 10px #ff214f;
   margin-inline-end: 6px;
 }
+.vy-stories-header.has-live .vy-live-dot {
+  display: inline-block;
+  animation: vyLiveDotPulse 1.8s ease-in-out infinite;
+}
+@keyframes vyLiveDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
+}
 body.vy-royal-ui .story.vy-story-item .story-avatar {
-  background-image: linear-gradient(#1a0d37, #1a0d37), linear-gradient(135deg, #ff214f, #a855f7 65%, #38bdf8) !important;
-  box-shadow: 0 0 14px rgba(255, 33, 79, 0.32), 0 0 10px rgba(139, 92, 246, 0.28);
+  background-image: linear-gradient(#1a0d37, #1a0d37), linear-gradient(135deg, #8b5cf6, #a855f7 65%, #38bdf8) !important;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.25);
+}
+body.vy-royal-ui .story.vy-story-item.is-live .story-avatar {
+  background-image: linear-gradient(#1a0d37, #1a0d37), linear-gradient(135deg, #ff214f, #ff4d7d 55%, #a855f7) !important;
+  box-shadow: 0 0 16px rgba(255, 33, 79, 0.52), 0 0 10px rgba(139, 92, 246, 0.3);
 }
 body.vy-royal-ui .story.vy-story-item.vy-add .story-avatar {
   background: linear-gradient(145deg, #5b21b6, #a855f7) !important;
@@ -283,8 +308,13 @@ body.vy-royal-ui #profilePage .vy-avatar-wrap {
   position: relative;
   padding: 5px;
   border-radius: 50%;
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.65), rgba(99, 102, 241, 0.45));
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.32);
+}
+body.vy-royal-ui #profilePage .vy-avatar-wrap.is-live {
   background: conic-gradient(from 0deg, #ff214f, #a855f7, #6366f1, #ff214f);
-  box-shadow: 0 0 26px rgba(255, 33, 79, 0.55), 0 0 28px rgba(139, 92, 246, 0.5);
+  box-shadow: 0 0 26px rgba(255, 33, 79, 0.62), 0 0 28px rgba(139, 92, 246, 0.52);
+  cursor: pointer;
 }
 body.vy-royal-ui #profilePage #profileAvatar {
   width: 112px !important;
@@ -307,9 +337,12 @@ body.vy-royal-ui #profilePage #profileAvatar {
   white-space: nowrap;
   z-index: 7;
   box-shadow: 0 4px 12px rgba(255, 33, 79, 0.6);
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 4px;
+}
+.vy-avatar-wrap.is-live .vy-profile-live-pill {
+  display: inline-flex;
 }
 body.vy-royal-ui #profilePage .details {
   display: flex;
