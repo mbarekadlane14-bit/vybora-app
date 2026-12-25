@@ -233,12 +233,9 @@ body.vy-royal-ui .topbar {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#mobileNav.vy-royal-bottom-nav button span.vy-bnav-lbl {
-  display: block !important;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
+#mobileNav.vy-royal-bottom-nav button span.vy-bnav-lbl,
+#mobileNav.vy-royal-bottom-nav button span {
+  display: none !important;
 }
 #mobileNav.vy-royal-bottom-nav button .badge {
   top: 2px;
@@ -344,13 +341,20 @@ body.vy-royal-ui #profileCover .vy-cover-edit {
   inset-inline-end: 12px !important;
   inset-inline-start: auto !important;
   z-index: 6 !important;
-  background: rgba(15, 8, 34, 0.78) !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  background: rgba(15, 8, 34, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
   color: #fff !important;
   backdrop-filter: blur(10px);
-  border-radius: 999px !important;
-  font-size: 11.5px !important;
-  padding: 6px 12px !important;
+  border-radius: 50% !important;
+  font-size: 17px !important;
+  line-height: 1 !important;
   white-space: nowrap !important;
 }
 body.vy-royal-ui #profilePage .profile-info {
@@ -470,19 +474,35 @@ body.vy-royal-ui #vyPersonalLiveBtn {
   flex: 0 0 auto !important;
   width: auto !important;
   justify-content: center;
-  min-height: 44px !important;
-  padding: 0 16px !important;
+  align-items: center;
+  gap: 7px !important;
+  min-height: 42px !important;
+  padding: 0 14px !important;
   border-radius: 999px !important;
-  background: linear-gradient(90deg, #e11d48, #ff214f) !important;
-  box-shadow: 0 6px 18px rgba(255, 33, 79, 0.42) !important;
-  font-size: 13.5px !important;
-  font-weight: 900 !important;
+  background: rgba(45, 24, 92, 0.82) !important;
+  border: 1px solid rgba(255, 77, 125, 0.42) !important;
+  box-shadow: none !important;
+  color: #ffe4ec !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
   white-space: nowrap !important;
 }
-body.vy-royal-ui #vyProfileMoreBtn {
+body.vy-royal-ui #vyPersonalLiveBtn::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff214f;
+  box-shadow: 0 0 8px rgba(255, 33, 79, 0.85);
+  flex: 0 0 8px;
+}
+body.vy-royal-ui #vyPersonalLiveBtn svg { display: none !important; }
+body.vy-royal-ui #vyProfileMoreBtn,
+body.vy-royal-ui #profileOptions {
   flex: 0 0 44px !important;
   width: 44px !important;
   height: 44px !important;
+  min-height: 44px !important;
   border-radius: 14px !important;
   background: rgba(45, 24, 92, 0.85) !important;
   border: 1px solid rgba(168, 85, 247, 0.36) !important;

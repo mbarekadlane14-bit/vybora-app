@@ -264,6 +264,10 @@
   }
 
   function openProfileMoreSheet() {
+    if (window.VYBORA_V55_UX?.installed) {
+      window.VYBORA_V55_UX.openProfileMorePanel();
+      return;
+    }
     document.querySelectorAll('.vy-prof-sheet-back').forEach(x => x.remove());
     const back = document.createElement('div');
     back.className = 'vy-prof-sheet-back';

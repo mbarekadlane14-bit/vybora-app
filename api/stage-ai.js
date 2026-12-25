@@ -11,6 +11,7 @@ const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AI_SIGNATURE = 'VYBORA AI';
+const MESSAGING_AI_SIGNATURE = 'مولّد بواسطة VYBORA AI';
 
 /* ----------------------------- REST helpers ----------------------------- */
 async function rest(path, { method = 'GET', body, prefer } = {}) {
@@ -473,6 +474,152 @@ async function handlePreview(user, body, res) {
   }
 }
 
+/* ------------------- V56: Stage Messaging AI (isolated inbox) ------------------- */
+function inWorkingHours(wh) {
+  if (!wh || typeof wh !== 'object') return true;
+  const days = Array.isArray(wh.days) ? wh.days : null;
+  if (!days || !days.length) return true;
+  const tz = typeof wh.timezone === 'string' && wh.timezone ? wh.timezone : 'UTC';
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date());
+  } catch { return true; }
+  const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+  const dayMap = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+  const dow = dayMap[get('weekday')];
+  const nowMin = (parseInt(get('hour'), 10) || 0) * 60 + (parseInt(get('minute'), 10) || 0);
+  const start = String(wh.start || '09:00').split(':');
+  const end = String(wh.end || '18:00').split(':');
+  const sMin = (parseInt(start[0], 10) || 0) * 60 + (parseInt(start[1], 10) || 0);
+  const eMin = (parseInt(end[0], 10) || 0) * 60 + (parseInt(end[1], 10) || 0);
+  return days.includes(dow) && nowMin >= sMin && nowMin <= eMin;
+}
+
+async function commitStageMessagingReply({ conversationId, content, metadata }) {
+  const rows = await rest('/rest/v1/rpc/vybora_v56_commit_stage_ai_reply', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: {
+      p_conversation_id: conversationId,
+      p_body: content,
+      p_signature: MESSAGING_AI_SIGNATURE,
+      p_metadata: Object.assign({ ai_signature: MESSAGING_AI_SIGNATURE }, metadata || {})
+    }
+  });
+  const r = Array.isArray(rows) ? rows[0] : rows;
+  if (r && r.ok === false) return r;
+  return { ok: true, reply: content, message_id: r && r.message ? r.message.id : null, ai_signature: MESSAGING_AI_SIGNATURE };
+}
+
+async function handleStageMessagingReply(user, body, res) {
+  const stageId = String(body.stage_id || '').toLowerCase();
+  const convId = String(body.conversation_id || '').toLowerCase();
+  const messageId = String(body.message_id || '').toLowerCase();
+  if (!UUID_RE.test(stageId) || !UUID_RE.test(convId) || !UUID_RE.test(messageId)) {
+    return res.status(400).json({ ok: false, error: 'invalid_request' });
+  }
+  const stage = await getStage(stageId);
+  if (!stage || stage.status !== 'active') return res.status(404).json({ ok: false, error: 'stage_unavailable' });
+
+  const convRows = await rest(`/rest/v1/vy_stage_conversations?id=eq.${eq(convId)}&select=*&limit=1`);
+  const conv = convRows && convRows[0];
+  if (!conv || conv.stage_id !== stageId) return res.status(404).json({ ok: false, error: 'conversation_not_found' });
+
+  const manager = await canManage(stage, user.id);
+  if (conv.participant_user_id !== user.id && !manager) return res.status(403).json({ ok: false, error: 'forbidden' });
+  if (conv.ai_takeover) return res.status(200).json({ ok: true, skipped: 'human_takeover' });
+
+  const settingsRows = await rest(`/rest/v1/stage_ai_settings?stage_id=eq.${eq(stageId)}&select=*&limit=1`);
+  const settings = settingsRows && settingsRows[0];
+  if (!settings || (!settings.messaging_enabled && !settings.enabled)) {
+    return res.status(200).json({ ok: true, skipped: 'disabled' });
+  }
+  if (settings.auto_reply_enabled === false) return res.status(200).json({ ok: true, skipped: 'auto_reply_off' });
+  if (settings.working_hours_enabled && !inWorkingHours(settings.working_hours)) {
+    const outside = settings.working_hours && String(settings.working_hours.outside_message || '').trim();
+    if (outside) {
+      return res.status(200).json(await commitStageMessagingReply({
+        conversationId: convId,
+        content: sanitizeReply(outside, settings.max_reply_chars),
+        metadata: { mode: 'working_hours' }
+      }));
+    }
+    return res.status(200).json({ ok: true, skipped: 'outside_hours' });
+  }
+
+  const msgRows = await rest(`/rest/v1/vy_stage_messages?id=eq.${eq(messageId)}&conversation_id=eq.${eq(convId)}&select=*&limit=1`);
+  const visitorMessage = msgRows && msgRows[0];
+  if (!visitorMessage || visitorMessage.sender_type !== 'user' || visitorMessage.stage_id !== stageId) {
+    return res.status(404).json({ ok: false, error: 'message_not_found' });
+  }
+  if (visitorMessage.sender_user_id !== user.id) return res.status(403).json({ ok: false, error: 'forbidden' });
+
+  // Idempotency: never answer the same Stage message twice.
+  const existing = await rest(`/rest/v1/vy_stage_messages?conversation_id=eq.${eq(convId)}&sender_type=eq.ai&metadata=cs.{"ai_reply_to":"${messageId}"}&select=id,body&limit=1`);
+  if (existing && existing[0]) {
+    return res.status(200).json({ ok: true, duplicate: true, reply: existing[0].body, message_id: existing[0].id, ai_signature: MESSAGING_AI_SIGNATURE });
+  }
+
+  const language = detectLanguage(visitorMessage.body || visitorMessage.content);
+  const started = Date.now();
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const recent = await rest(`/rest/v1/vy_stage_messages?conversation_id=eq.${eq(convId)}&sender_type=eq.ai&created_at=gte.${eq(hourAgo)}&select=id&limit=41`);
+  if (recent && recent.length >= 40) return res.status(429).json({ ok: false, error: 'rate_limited' });
+
+  if (settings.response_mode === 'fixed') {
+    const rules = await rest(`/rest/v1/stage_ai_auto_replies?stage_id=eq.${eq(stageId)}&is_enabled=eq.true&select=*&order=priority.desc,created_at.asc&limit=200`);
+    const rule = matchAutoReply(rules || [], visitorMessage.body || visitorMessage.content, language);
+    const text = rule ? rule.answer : String(settings.fallback_message || '').trim();
+    if (!text) return res.status(200).json({ ok: true, skipped: 'no_match' });
+    return res.status(200).json(await commitStageMessagingReply({
+      conversationId: convId,
+      content: sanitizeReply(text, settings.max_reply_chars),
+      metadata: { mode: 'fixed', language: language || null, rule_id: rule ? rule.id : null, ai_reply_to: messageId }
+    }));
+  }
+
+  const knowledge = await rest(`/rest/v1/stage_ai_knowledge?stage_id=eq.${eq(stageId)}&is_active=eq.true&select=category,title,content&order=sort_order.asc,created_at.asc&limit=200`);
+  const ctxLimit = Math.max(4, Math.min(30, Number(settings.context_messages) || 12));
+  const historyRows = await rest(`/rest/v1/vy_stage_messages?conversation_id=eq.${eq(convId)}&id=neq.${eq(messageId)}&select=sender_type,body,content&order=created_at.desc&limit=${ctxLimit}`);
+  const history = (historyRows || []).slice().reverse().map(m => ({
+    role: m.sender_type === 'user' ? 'visitor' : m.sender_type === 'ai' ? 'assistant' : 'owner',
+    content: String(m.body || m.content || '').slice(0, 700)
+  }));
+  const systemPrompt = buildSystemPrompt({ stage, settings, knowledge: knowledge || [], language }) +
+    '\nSTRICT MESSAGING RULE: Never invent prices, services, products, policies, promises, availability, discounts, addresses or delivery terms. If not explicitly present in APPROVED STAGE KNOWLEDGE, state that you do not have that information and direct the visitor to the Stage owner.';
+  const parts = [];
+  const hist = formatHistory(history);
+  if (hist) parts.push('CONVERSATION SO FAR:\n' + hist);
+  parts.push('NEW VISITOR MESSAGE:\n' + String(visitorMessage.body || visitorMessage.content || '').slice(0, 3000));
+
+  let generated;
+  try {
+    generated = await generateAI([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: parts.join('\n\n') }
+    ]);
+  } catch (e) {
+    const fallback = String(settings.fallback_message || '').trim();
+    if (fallback) {
+      return res.status(200).json(await commitStageMessagingReply({
+        conversationId: convId,
+        content: sanitizeReply(fallback, settings.max_reply_chars),
+        metadata: { mode: 'fallback', language: language || null, ai_reply_to: messageId }
+      }));
+    }
+    return res.status(200).json({ ok: false, error: e.code || 'ai_unavailable' });
+  }
+  const reply = sanitizeReply(generated.content, settings.max_reply_chars);
+  if (!reply) return res.status(200).json({ ok: false, error: 'empty_response' });
+  return res.status(200).json(await commitStageMessagingReply({
+    conversationId: convId,
+    content: reply,
+    metadata: { mode: settings.response_mode, language: language || null, model: generated.model || null, ai_reply_to: messageId }
+  }));
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     res.setHeader('Allow', 'POST, OPTIONS');
@@ -499,6 +646,7 @@ module.exports = async function handler(req, res) {
   try {
     if (action === 'reply') return await handleReply(user, body, res);
     if (action === 'preview') return await handlePreview(user, body, res);
+    if (action === 'stage_messaging_reply') return await handleStageMessagingReply(user, body, res);
     return res.status(400).json({ ok: false, error: 'unknown_action' });
   } catch (e) {
     console.error('[stage-ai]', e && (e.message || e));

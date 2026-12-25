@@ -1508,6 +1508,7 @@
 
   /* ---------------- Discovery & Stage Live Tab ---------------- */
   async function fetchActiveLives({ identityType = null, stageId = null } = {}) {
+    if (!BR?.state?.user) return [];
     const { api } = ctx();
     let q = '/rest/v1/vy_stage_live_sessions?status=eq.live&select=*&order=started_at.desc&limit=20';
     if (identityType === 'personal') q += '&stage_id=is.null';
