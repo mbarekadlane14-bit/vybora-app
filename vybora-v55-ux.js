@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
  * VYBORA V55 UX — Facebook-inspired Mobile UX, Real Reels & Organized Profile
  * --------------------------------------------------------------------------
  * Additive, self-contained module installed AFTER all other modules so its
@@ -930,13 +930,15 @@
     composer.innerHTML = `
       <div class="vy-v55-composer-row">
         <button type="button" id="vyV55ComposerAvatar" aria-label="${esc(L('الملف الشخصي', 'Profile'))}"></button>
-        <textarea id="postText" rows="1" placeholder="${esc(L('بماذا تفكر؟', "What's on your mind?", 'Que pensez-vous ?', 'Aklından ne geçiyor?'))}"></textarea>
-        <button type="button" id="vyV55GalleryBtn" aria-label="${esc(L('المعرض', 'Gallery'))}" title="${esc(L('المعرض / الكاميرا', 'Gallery / Camera'))}">🖼</button>
+        <button type="button" id="vyV55ComposerTrigger" class="vy-v55-post-trigger" data-legacy-posttext="1" aria-label="${esc(L('بم تفكر؟', "What's on your mind?", 'Que pensez-vous ?', 'Aklından ne geçiyor?'))}">${esc(L('بم تفكر؟', "What's on your mind?", 'Que pensez-vous ?', 'Aklından ne geçiyor?'))}</button>
+        <button type="button" id="vyV55GalleryBtn" aria-label="${esc(L('المعرض', 'Gallery'))}" title="${esc(L('صور/فيديو من المعرض', 'Photos/videos from gallery'))}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><path d="m21 15-4.8-4.8a1 1 0 0 0-1.4 0L5 20"/></svg>
+        </button>
       </div>
       <div class="vy-v55-composer-sub">
         <button type="button" id="suggestPost" class="vy-v55-sub-btn">✦ ${esc(L('اقتراح ذكي', 'Smart suggestion', 'Suggestion', 'Akıllı öneri'))}</button>
         <button type="button" id="vyV55LiveBtn" class="vy-v55-live-pill"><span class="vy-v55-live-dot"></span>${esc(L('بث مباشر', 'Live', 'En direct', 'Canlı'))}</button>
-        <button type="button" id="publishPost" aria-label="${esc(L('نشر', 'Publish'))}" title="${esc(L('نشر', 'Publish'))}">➤</button>
+        <button type="button" id="publishPost" aria-label="${esc(L('إنشاء منشور', 'Create post'))}" title="${esc(L('إنشاء منشور', 'Create post'))}">➤</button>
       </div>
       <input id="postMediaFile" class="vy-v55-hidden-input" type="file" accept="image/*,video/*" multiple>
       <input id="vyV55CapturePhoto" class="vy-v55-hidden-input" type="file" accept="image/*" capture="environment">
@@ -948,16 +950,22 @@
     avatar.innerHTML = avatarHTML(p.avatar_url, p.full_name || BR?.state?.user?.email || 'V');
     avatar.onclick = () => BR?.navigate?.('profile');
 
-    $('vyV55GalleryBtn').onclick = openPostPicker;
+    const openFullComposer = (opts) => {
+      if (typeof window.vyOpenComposer === 'function') return window.vyOpenComposer(opts || null);
+      if (BR?.vyOpenComposer) return BR.vyOpenComposer(opts || null);
+      // fallback to legacy modal
+      openPostPicker();
+    };
+    $('postText').onclick = () => openFullComposer();
+    $('vyV55GalleryBtn').onclick = () => openFullComposer();
     $('suggestPost').onclick = () => BR?.vyOpenSmart?.() || toast(L('اقتراح ذكي', 'Smart suggestion'));
     $('vyV55LiveBtn').onclick = () => {
+      const actingStage = window.VYBORA_STAGE?.isActingAsStage?.() && window.VYBORA_STAGE?.getActive?.()?.stage;
+      if (actingStage && window.VYBORA_STAGE_LIVE?.openLiveEditor) { window.VYBORA_STAGE_LIVE.openLiveEditor(actingStage, null, () => {}); return; }
       if (window.VYBORA_STAGE_LIVE?.openPersonalLiveEditor) window.VYBORA_STAGE_LIVE.openPersonalLiveEditor();
       else toast(L('وحدة البث المباشر غير متاحة', 'Live module unavailable'));
     };
-    $('publishPost').onclick = publishInlinePost;
-    $('postText').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); publishInlinePost(); }
-    });
+    $('publishPost').onclick = () => openFullComposer();
     guardComposer = false;
   }
   function syncComposerAvatar() {
@@ -1761,3 +1769,4 @@
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();
+
