@@ -312,26 +312,14 @@
       }
     }
 
-    // Ensure Live tab in profile tabs
+    // Keep profile tabs clean (4 tabs only managed by VYBORA_ROYAL_UI; Live tab stays accessible via ⋮ menu)
     const tabs = page.querySelector('.tabs');
     if (tabs) {
-      let liveTab = $('vyPersonalLiveTabBtn');
-      if (!liveTab) {
-        liveTab = document.createElement('button');
-        liveTab.type = 'button';
-        liveTab.id = 'vyPersonalLiveTabBtn';
-        liveTab.textContent = L('البث المباشر', 'Live', 'En direct', 'Canlı');
-        tabs.appendChild(liveTab);
-      }
-      liveTab.onclick = () => showPersonalLiveTab();
-
-      // Ensure Posts & About buttons hide the Personal Live panel when clicked
       const btns = [...tabs.querySelectorAll('button')];
       btns.forEach(b => {
-        if (b.id !== 'vyPersonalLiveTabBtn' && !b.dataset.vyLiveHooked) {
+        if (!b.dataset.vyLiveHooked) {
           b.dataset.vyLiveHooked = '1';
           b.addEventListener('click', () => {
-            liveTab.classList.remove('active');
             $('vyPersonalLivePanel')?.classList.add('hidden');
           });
         }
@@ -430,17 +418,33 @@
       profEl.innerHTML = `${BR?.avatarHTML ? BR.avatarHTML(p.avatar_url, name) : ''}<div><b>${esc(name)}</b><div class="small muted">${esc(L('الملف الشخصي', 'Personal profile', 'Profil personnel', 'Kişisel profil'))}</div></div>`;
     }
     const listEl = $('vyPersonalDrawerList');
-    const side = $('sideNav');
-    if (listEl && side) {
+    if (listEl) {
       listEl.innerHTML = '';
-      side.querySelectorAll('.side-link').forEach(src => {
-        const clone = src.cloneNode(true);
-        clone.onclick = () => {
-          closePersonalDrawer();
-          if (src.dataset.page) BR?.navigate?.(src.dataset.page);
-          else src.click();
-        };
-        listEl.appendChild(clone);
+      const addItem = (icon, label, onClick) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'side-link';
+        b.innerHTML = `<span style="width:22px;text-align:center;font-size:18px">${icon}</span><span>${esc(label)}</span>`;
+        b.onclick = () => { closePersonalDrawer(); onClick(); };
+        listEl.appendChild(b);
+      };
+      addItem('👤', L('الملف الشخصي', 'Profile', 'Profil', 'Profil'), () => BR?.navigate?.('profile'));
+      addItem('👥', L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'), () => BR?.navigate?.('friends'));
+      addItem('◈', L('منصاتي (Stages)', 'My Stages', 'Mes Stages', 'Stage’lerim'), () => BR?.navigate?.('stages'));
+      addItem('🔖', L('المحفوظات', 'Saved / Archive', 'Archives', 'Arşiv'), () => BR?.navigate?.('archive'));
+      addItem('🎮', L('الألعاب', 'Games', 'Jeux', 'Oyunlar'), () => BR?.navigate?.('games'));
+      addItem('⚙️', L('الإعدادات', 'Settings', 'Paramètres', 'Ayarlar'), () => BR?.navigate?.('settings'));
+      addItem('🎨', L('تخصيص المظهر', 'Appearance', 'Apparence', 'Görünüm'), () => {
+        const rt = $('rightTheme');
+        if (rt) rt.click(); else BR?.navigate?.('settings');
+      });
+      addItem('🔄', L('تبديل الحساب', 'Switch Account', 'Changer de compte', 'Hesap değiştir'), () => {
+        if (window.VYBORA_STAGE?.openSwitcher) window.VYBORA_STAGE.openSwitcher();
+        else if (window.VYBORA_AUTH_RECOVERY?.openSwitcher) window.VYBORA_AUTH_RECOVERY.openSwitcher();
+        else BR?.navigate?.('stages');
+      });
+      addItem('🚪', L('تسجيل الخروج', 'Log Out', 'Déconnexion', 'Çıkış'), () => {
+        if (BR?.vyLogout) BR.vyLogout(); else $('logoutBtn')?.click();
       });
     }
     host.querySelector('#vyPersonalDrawerOverlay')?.classList.add('open');

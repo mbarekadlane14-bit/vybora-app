@@ -528,7 +528,7 @@
       .vy-reply-banner-txt b{display:block;font-size:12px;color:var(--accent)}
       .vy-reply-banner-txt span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-      .vy-compose-wrap{position:relative;flex:0 0 auto;background:var(--surface);border-top:1px solid var(--line);padding:8px 10px max(8px,env(safe-area-inset-bottom));z-index:6}
+      .vy-compose-wrap{position:relative;flex:0 0 auto;background:var(--surface);border-top:1px solid var(--line);padding:8px 10px calc(12px + env(safe-area-inset-bottom));z-index:6}
       .vy-compose-tools{display:flex;align-items:center;gap:5px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}
       .vy-compose-tools::-webkit-scrollbar{display:none}
       .vy-ct-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:var(--surface2);color:var(--text);font-size:12px;font-weight:600;flex:0 0 auto;transition:background .14s,color .14s}
@@ -562,7 +562,7 @@
       .vy-up-fill{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--accent),#ff7ac8);transition:width .18s ease}
       .vy-up-pct{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto;color:var(--muted)}
       @media(max-width:640px){
-        .vy-compose-wrap{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+        .vy-compose-wrap{padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
         .vy-compose-tools{gap:4px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
         .vy-ct-btn span{display:none}
         .vy-ct-btn{padding:8px 10px}

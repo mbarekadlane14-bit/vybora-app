@@ -112,26 +112,74 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   box-shadow: 0 0 10px rgba(255, 33, 79, 0.65);
 }
 
-/* Hide duplicate hamburger button in topbar on mobile because it's in the 6-icon bottom bar */
+/* CRITICAL: Hide bottom navigation completely whenever any chat room is open */
+body.vy-chat-open #mobileNav,
+body.vy-chat-open #mobileNav.vy-royal-bottom-nav,
+body.vy-chat-open .mobile-nav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+@media (max-width: 760px) {
+  body.vy-chat-open #chatView.vy-chat-room {
+    z-index: 95 !important;
+  }
+}
+
+/* Mobile Top Header: ultra-clean logo + compact search icon + 3-lines menu */
 @media (max-width: 899px) {
+  body.vy-royal-ui .topbar .searchbox {
+    display: none !important;
+  }
+  body.vy-royal-ui .topbar .top-left .brand-name {
+    display: inline-block !important;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
   body.vy-royal-ui #vyPersonalDrawerBtn {
+    display: grid !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    background: rgba(41, 22, 84, 0.72) !important;
+    border: 1px solid var(--vy-royal-line) !important;
+    color: #efe9ff !important;
+    place-items: center !important;
+  }
+  body.vy-royal-ui #vyTopSearchIconBtn {
+    display: grid !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    background: rgba(41, 22, 84, 0.72) !important;
+    border: 1px solid var(--vy-royal-line) !important;
+    color: #efe9ff !important;
+    place-items: center !important;
+  }
+  /* Hide redundant topbar bell/avatar on mobile (bell is in 4-icon nav, profile is in drawer) */
+  body.vy-royal-ui .top-actions #notifBtn,
+  body.vy-royal-ui .top-actions .avatar,
+  body.vy-royal-ui .top-actions #topProfileAvatar,
+  body.vy-royal-ui .top-actions #themeToggle {
+    display: none !important;
+  }
+}
+@media (min-width: 900px) {
+  #vyTopSearchIconBtn {
     display: none !important;
   }
 }
 
 /* ==========================================================================
- * 1. EXACT 6-ICON-ONLY BOTTOM NAVIGATION BAR
- * Order (left -> right):
- *   1. Hamburger Menu (≡)
- *   2. Friends
- *   3. Chat
- *   4. Central floating + Create button
- *   5. Media / Video
- *   6. Profile
- * ZERO text labels, ZERO notification bell!
+ * 1. CLEAN MINIMAL 4-ICON BOTTOM NAVIGATION BAR
+ *   1. الرئيسية (Home)
+ *   2. ريلز (Reels / Videos)
+ *   3. الرسائل (Messages)
+ *   4. الإشعارات (Notifications)
  * ========================================================================== */
 #mobileNav.vy-royal-bottom-nav {
-  direction: ltr !important;
+  direction: rtl !important;
   display: flex !important;
   position: fixed !important;
   bottom: 0;
@@ -139,7 +187,7 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   right: 0;
   z-index: var(--vy-z-bottom-nav, 60) !important;
   height: calc(64px + env(safe-area-inset-bottom));
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom)) !important;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
   background: linear-gradient(180deg, rgba(19, 9, 44, 0.96), rgba(10, 5, 24, 0.99)) !important;
   border-top: 1px solid rgba(168, 85, 247, 0.34) !important;
   box-shadow: 0 -10px 30px rgba(4, 1, 14, 0.6) !important;
@@ -147,7 +195,7 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   -webkit-backdrop-filter: blur(22px);
   align-items: center !important;
   justify-content: space-around !important;
-  gap: 2px;
+  gap: 4px;
 }
 @media (min-width: 900px) {
   #mobileNav.vy-royal-bottom-nav {
@@ -158,52 +206,50 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   position: relative;
   flex: 1 1 0;
   min-width: 44px !important;
-  min-height: 44px !important;
-  height: 46px;
+  min-height: 46px !important;
+  height: 50px;
   border-radius: 14px;
   background: transparent;
   color: #b9add9;
-  display: grid !important;
-  place-items: center !important;
-  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 4px 2px !important;
   transition: transform 0.14s ease, color 0.16s ease, background 0.16s ease;
 }
 #mobileNav.vy-royal-bottom-nav button svg {
-  width: 24px !important;
-  height: 24px !important;
+  width: 22px !important;
+  height: 22px !important;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+#mobileNav.vy-royal-bottom-nav button span.vy-bnav-lbl {
+  display: block !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+#mobileNav.vy-royal-bottom-nav button .badge {
+  top: 2px;
+  inset-inline-end: calc(50% - 20px);
+  right: auto;
+  min-width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
 #mobileNav.vy-royal-bottom-nav button.active {
   color: #fff !important;
-  background: rgba(139, 92, 246, 0.18);
-  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.65));
+  background: rgba(139, 92, 246, 0.2);
+  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.55));
 }
-#mobileNav.vy-royal-bottom-nav button.vy-bnav-create {
-  flex: 0 0 56px !important;
-  width: 56px !important;
-  height: 56px !important;
-  border-radius: 50% !important;
-  margin-top: -26px !important;
-  background: linear-gradient(145deg, #c084fc 0%, #7c3aed 48%, #ff214f 100%) !important;
-  color: #fff !important;
-  border: 3px solid #120829 !important;
-  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.58), 0 0 18px rgba(255, 33, 79, 0.42) !important;
-}
-#mobileNav.vy-royal-bottom-nav button.vy-bnav-create:active {
-  transform: scale(0.93);
-}
-#mobileNav.vy-royal-bottom-nav button.vy-bnav-create svg {
-  width: 28px !important;
-  height: 28px !important;
-  stroke-width: 2.6 !important;
-}
-/* Strictly hide any text spans accidentally injected into bottom nav */
-#mobileNav.vy-royal-bottom-nav button span {
-  display: none !important;
+#mobileNav.vy-royal-bottom-nav button:active {
+  transform: scale(0.94);
 }
 
 /* ==========================================================================
@@ -287,12 +333,20 @@ body.vy-royal-ui #profileCover img {
   border-radius: 0 !important;
 }
 body.vy-royal-ui #profileCover .vy-cover-edit {
-  z-index: 5 !important;
-  background: rgba(15, 8, 34, 0.68) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  position: absolute !important;
+  top: auto !important;
+  bottom: 12px !important;
+  inset-inline-end: 12px !important;
+  inset-inline-start: auto !important;
+  z-index: 6 !important;
+  background: rgba(15, 8, 34, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
   color: #fff !important;
   backdrop-filter: blur(10px);
   border-radius: 999px !important;
+  font-size: 11.5px !important;
+  padding: 6px 12px !important;
+  white-space: nowrap !important;
 }
 body.vy-royal-ui #profilePage .profile-info {
   flex-direction: column !important;
@@ -387,54 +441,178 @@ body.vy-royal-ui #profilePage #profileBio {
 }
 body.vy-royal-ui #vyProfileOwnActions {
   width: 100%;
-  display: grid !important;
-  grid-template-columns: 1fr auto;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
   gap: 8px;
-  margin-top: 6px;
-}
-body.vy-royal-ui #vyPersonalLiveBtn {
-  grid-column: 1 / -1;
-  width: 100%;
-  justify-content: center;
-  min-height: 46px !important;
-  border-radius: 14px !important;
-  background: linear-gradient(90deg, #e11d48, #ff214f, #e11d48) !important;
-  box-shadow: 0 8px 22px rgba(255, 33, 79, 0.44) !important;
-  font-size: 15px !important;
-  font-weight: 900 !important;
+  margin-top: 8px;
 }
 body.vy-royal-ui #editProfile {
-  min-height: 42px;
-  border-radius: 12px !important;
-  background: rgba(45, 24, 92, 0.85) !important;
-  border: 1px solid rgba(168, 85, 247, 0.34) !important;
-  color: #fff !important;
-}
-body.vy-royal-ui #vyCreateStageProfileBtn {
-  width: calc(100% - 32px) !important;
-  margin: 4px 16px 12px !important;
-  min-height: 46px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
   border-radius: 14px !important;
-  background: linear-gradient(135deg, #6d28d9, #8b5cf6 55%, #a855f7) !important;
-  border: 1px solid rgba(216, 180, 254, 0.4) !important;
+  background: rgba(58, 32, 114, 0.9) !important;
+  border: 1px solid rgba(168, 85, 247, 0.42) !important;
   color: #fff !important;
+  font-weight: 800 !important;
+  font-size: 14px !important;
+  padding: 0 14px !important;
+}
+body.vy-royal-ui #vyPersonalLiveBtn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  justify-content: center;
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #e11d48, #ff214f) !important;
+  box-shadow: 0 6px 18px rgba(255, 33, 79, 0.42) !important;
+  font-size: 13.5px !important;
   font-weight: 900 !important;
-  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.42) !important;
+  white-space: nowrap !important;
+}
+body.vy-royal-ui #vyProfileMoreBtn {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 14px !important;
+  background: rgba(45, 24, 92, 0.85) !important;
+  border: 1px solid rgba(168, 85, 247, 0.36) !important;
+  color: #fff !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  padding: 0 !important;
+}
+/* Move bulky Create Stage / Customize buttons into the ⋮ menu */
+body.vy-royal-ui #vyCreateStageProfileBtn,
+body.vy-royal-ui #vyProfileDecorateBtn {
+  display: none !important;
 }
 body.vy-royal-ui #profilePage .tabs {
   border-top: 1px solid var(--vy-royal-line);
   border-bottom: 0 !important;
-  justify-content: space-around;
-  padding: 0 8px;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  padding: 0 6px !important;
 }
 body.vy-royal-ui #profilePage .tabs button {
   color: #b6aad6;
   font-weight: 700;
   font-size: 13px;
+  padding: 12px 4px !important;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 body.vy-royal-ui #profilePage .tabs button.active {
   color: #fff;
   border-bottom: 3px solid #a855f7;
+}
+/* Profile More Bottom Sheet */
+.vy-prof-sheet-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 2, 14, 0.62);
+  backdrop-filter: blur(5px);
+  z-index: 2147483000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.vy-prof-sheet {
+  width: min(480px, 100%);
+  background: linear-gradient(175deg, rgba(31, 15, 68, 0.98), rgba(14, 7, 32, 0.99));
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.65);
+  animation: vyLrSheetIn 0.2s cubic-bezier(.22, .61, .36, 1);
+}
+.vy-prof-sheet-item {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(45, 24, 92, 0.55);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+  color: #f6f3ff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: start;
+}
+.vy-prof-sheet-item:active {
+  transform: scale(0.98);
+  background: rgba(139, 92, 246, 0.3);
+}
+/* Dedicated full-screen Search Page Bar */
+.vy-search-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+.vy-search-hero .vy-sh-back {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+[dir="rtl"] .vy-search-hero .vy-sh-back svg {
+  transform: scaleX(-1);
+}
+.vy-search-hero .vy-sh-input-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: rgba(41, 22, 84, 0.85);
+  border: 1px solid var(--vy-royal-line-bright);
+}
+.vy-search-hero .vy-sh-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14.5px;
+}
+.vy-recent-searches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.vy-recent-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 /* ==========================================================================

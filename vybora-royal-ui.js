@@ -27,12 +27,13 @@
   }
 
   const ICONS = {
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    friends: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-    chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.9-5.1A8.5 8.5 0 1 1 21 11.5Z"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/>',
     media: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/>',
-    profile: '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
+    chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.9-5.1A8.5 8.5 0 1 1 21 11.5Z"/>',
+    bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    back: '<path d="M19 12H5m6 6-6-6 6-6"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     crown: '<path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z" fill="currentColor" opacity=".88"/>'
   };
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -42,12 +43,10 @@
     if (!nav) return;
     nav.classList.add('vy-royal-bottom-nav');
     const items = [
-      { key: 'menu',    icon: ICONS.menu,    label: L('القائمة', 'Menu', 'Menu', 'Menü') },
-      { key: 'friends', icon: ICONS.friends, label: L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'), page: 'friends' },
-      { key: 'chat',    icon: ICONS.chat,    label: L('المحادثات', 'Chat', 'Messages', 'Sohbet'), page: 'messages' },
-      { key: 'create',  icon: ICONS.plus,    label: L('إنشاء', 'Create', 'Créer', 'Oluştur'), isCreate: true },
-      { key: 'media',   icon: ICONS.media,   label: L('فيديو', 'Media', 'Vidéo', 'Medya'), page: 'reels' },
-      { key: 'profile', icon: ICONS.profile, label: L('الملف الشخصي', 'Profile', 'Profil', 'Profil'), page: 'profile' }
+      { key: 'home',          icon: ICONS.home,  label: L('الرئيسية', 'Home', 'Accueil', 'Ana sayfa'), page: 'home' },
+      { key: 'media',         icon: ICONS.media, label: L('ريلز', 'Reels', 'Reels', 'Reels'), page: 'reels' },
+      { key: 'chat',          icon: ICONS.chat,  label: L('الرسائل', 'Messages', 'Messages', 'Mesajlar'), page: 'messages' },
+      { key: 'notifications', icon: ICONS.bell,  label: L('الإشعارات', 'Alerts', 'Alertes', 'Bildirim'), page: 'notifications' }
     ];
     nav.innerHTML = '';
     const activePage = BR?.state?.page || 'home';
@@ -55,26 +54,115 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.royalNav = it.key;
-      if (it.page) btn.dataset.page = it.page;
-      if (it.isCreate) btn.className = 'vy-bnav-create';
-      else if (it.page && it.page === activePage) btn.classList.add('active');
+      btn.dataset.page = it.page;
+      if (it.page === activePage) btn.classList.add('active');
       btn.setAttribute('aria-label', it.label);
       btn.title = it.label;
-      btn.innerHTML = svg(it.icon);
+      btn.innerHTML = `${svg(it.icon)}<span class="vy-bnav-lbl">${esc(it.label)}</span>`;
       btn.onclick = () => {
-        if (it.key === 'menu') {
-          if (window.VYBORA_PLATFORM?.openPersonalDrawer) window.VYBORA_PLATFORM.openPersonalDrawer();
-          else BR?.navigate?.('more');
-        } else if (it.key === 'create') {
-          if (BR?.vyOpenComposer) BR.vyOpenComposer();
-          else $('postText')?.focus();
-        } else if (it.page) {
-          BR?.navigate?.(it.page);
-        }
+        BR?.navigate?.(it.page);
         syncBottomNavActive();
       };
       nav.appendChild(btn);
     });
+  }
+
+  function ensureTopSearchIcon() {
+    const actions = document.querySelector('.topbar .top-actions');
+    if (!actions || $('vyTopSearchIconBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'vyTopSearchIconBtn';
+    btn.className = 'iconbtn';
+    btn.setAttribute('aria-label', L('بحث', 'Search', 'Rechercher', 'Ara'));
+    btn.title = L('بحث', 'Search', 'Rechercher', 'Ara');
+    btn.innerHTML = svg(ICONS.search);
+    btn.onclick = () => {
+      BR?.navigate?.('search');
+      ensureSearchPageHero();
+      setTimeout(() => $('vyFullSearchInput')?.focus(), 80);
+    };
+    const menuBtn = $('vyPersonalDrawerBtn');
+    if (menuBtn) actions.insertBefore(btn, menuBtn);
+    else actions.appendChild(btn);
+  }
+
+  const LS_RECENT_SEARCH = 'vy_recent_searches_v1';
+  function getRecentSearches() {
+    try { return JSON.parse(localStorage.getItem(LS_RECENT_SEARCH) || '[]'); } catch { return []; }
+  }
+  function pushRecentSearch(q) {
+    const clean = String(q || '').trim();
+    if (clean.length < 2) return;
+    try {
+      const arr = [clean, ...getRecentSearches().filter(x => x !== clean)].slice(0, 8);
+      localStorage.setItem(LS_RECENT_SEARCH, JSON.stringify(arr));
+    } catch {}
+  }
+
+  function ensureSearchPageHero() {
+    const sp = $('searchPage');
+    if (!sp) return;
+    let hero = $('vySearchHeroBar');
+    if (!hero) {
+      hero = document.createElement('div');
+      hero.id = 'vySearchHeroBar';
+      hero.innerHTML = `
+        <div class="vy-search-hero">
+          <button type="button" class="vy-sh-back" id="vySearchBackBtn" aria-label="${esc(L('رجوع', 'Back', 'Retour', 'Geri'))}">${svg(ICONS.back)}</button>
+          <div class="vy-sh-input-wrap">
+            <span style="opacity:.75;display:inline-flex">${svg(ICONS.search)}</span>
+            <input id="vyFullSearchInput" type="search" autocomplete="off" placeholder="${esc(L('ابحث عن أشخاص، مسارح، منشورات...', 'Search people, stages, posts...', 'Rechercher...', 'Ara...'))}">
+            <button type="button" id="vySearchClearBtn" style="background:transparent;color:#c4b5fd;font-size:16px;padding:0 4px" aria-label="Clear">×</button>
+          </div>
+        </div>
+        <div id="vyRecentSearches" class="vy-recent-searches"></div>
+      `;
+      const oldHead = sp.querySelector('.page-head');
+      if (oldHead) oldHead.style.display = 'none';
+      sp.insertBefore(hero, sp.firstChild);
+
+      hero.querySelector('#vySearchBackBtn').onclick = () => BR?.navigate?.('home');
+      const inp = hero.querySelector('#vyFullSearchInput');
+      const clearBtn = hero.querySelector('#vySearchClearBtn');
+      let deb = null;
+      const trigger = (val) => {
+        const gs = $('globalSearch');
+        if (gs) {
+          gs.value = val;
+          gs.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (typeof window.vyRunGlobalSearch === 'function') {
+          window.vyRunGlobalSearch(val);
+        }
+        if (val.trim().length >= 2) pushRecentSearch(val.trim());
+      };
+      inp.addEventListener('input', () => {
+        clearTimeout(deb);
+        deb = setTimeout(() => trigger(inp.value), 220);
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { clearTimeout(deb); trigger(inp.value); renderRecent(); }
+      });
+      clearBtn.onclick = () => { inp.value = ''; trigger(''); inp.focus(); };
+    }
+    const renderRecent = () => {
+      const box = $('vyRecentSearches');
+      if (!box) return;
+      const list = getRecentSearches();
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = list.map(t => `<button type="button" class="vy-recent-chip" data-rq="${esc(t)}">${esc(t)}</button>`).join('');
+      box.querySelectorAll('[data-rq]').forEach(c => {
+        c.onclick = () => {
+          const inp = $('vyFullSearchInput');
+          if (inp) { inp.value = c.dataset.rq; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+        };
+      });
+    };
+    renderRecent();
+    // Keep synced if user typed in desktop searchbox
+    const gs = $('globalSearch');
+    const inp = $('vyFullSearchInput');
+    if (gs && inp && gs.value && !inp.value) inp.value = gs.value;
   }
 
   function syncBottomNavActive() {
@@ -175,6 +263,119 @@
     } catch {}
   }
 
+  function openProfileMoreSheet() {
+    document.querySelectorAll('.vy-prof-sheet-back').forEach(x => x.remove());
+    const back = document.createElement('div');
+    back.className = 'vy-prof-sheet-back';
+    const items = [
+      { id: 'decorate', icon: '✨', label: L('تزيين الملف / المظهر', 'Customize / Theme', 'Personnaliser', 'Tema / Süsle') },
+      { id: 'createStage', icon: '➕', label: L('إنشاء VYBORA STAGE', 'Create VYBORA STAGE', 'Créer une STAGE', 'STAGE oluştur') },
+      { id: 'liveTab', icon: '🔴', label: L('سجل وجدولة البث المباشر', 'Live Broadcasts & Schedule', 'Lives et programmés', 'Canlı yayınlar') },
+      { id: 'share', icon: '🔗', label: L('مشاركة الملف الشخصي', 'Share Profile', 'Partager le profil', 'Profili paylaş') },
+      { id: 'privacy', icon: '🔒', label: L('إعدادات الخصوصية', 'Privacy Settings', 'Confidentialité', 'Gizlilik') }
+    ];
+    back.innerHTML = `<div class="vy-prof-sheet" role="menu">
+      <div style="width:40px;height:4px;border-radius:99px;background:rgba(196,132,255,.4);margin:0 auto 6px"></div>
+      ${items.map(it => `<button type="button" class="vy-prof-sheet-item" data-pm="${it.id}"><span>${it.icon}</span><span>${esc(it.label)}</span></button>`).join('')}
+      <button type="button" class="vy-prof-sheet-item" data-pm="close" style="justify-content:center;background:rgba(255,255,255,.06)">${esc(L('إغلاق', 'Close', 'Fermer', 'Kapat'))}</button>
+    </div>`;
+    document.body.appendChild(back);
+    back.onclick = (e) => { if (e.target === back) back.remove(); };
+    back.querySelectorAll('[data-pm]').forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.pm;
+        back.remove();
+        if (act === 'decorate') {
+          const d = $('vyProfileDecorateBtn') || $('rightTheme');
+          if (d) d.click(); else BR?.navigate?.('settings');
+        } else if (act === 'createStage') {
+          const cs = $('vyCreateStageProfileBtn');
+          if (cs) cs.click();
+          else if (window.VYBORA_STAGE?.openCreateWizard) window.VYBORA_STAGE.openCreateWizard();
+          else BR?.navigate?.('stages');
+        } else if (act === 'liveTab') {
+          const lt = $('vyPersonalLiveTabBtn');
+          if (lt) lt.click();
+          else if (window.VYBORA_STAGE_LIVE?.openPersonalLiveEditor) window.VYBORA_STAGE_LIVE.openPersonalLiveEditor();
+        } else if (act === 'share') {
+          const url = location.href;
+          if (navigator.share) navigator.share({ title: $('profileName')?.textContent || 'VYBORA', url }).catch(() => {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => BR?.toast?.(L('تم نسخ الرابط', 'Link copied'))).catch(() => {});
+        } else if (act === 'privacy') {
+          const sp = $('settingsPage');
+          if (sp) sp.dataset.subpage = 'privacy';
+          BR?.navigate?.('settings');
+        }
+      };
+    });
+  }
+
+  function ensureProfileMoreButtonAndCleanTabs() {
+    const page = $('profilePage');
+    if (!page) return;
+    const isOwn = !BR?.state?.viewingProfile || String(BR.state.viewingProfile.id) === String(uid());
+    const ownBox = $('vyProfileOwnActions');
+    if (ownBox && isOwn && !$('vyProfileMoreBtn')) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.id = 'vyProfileMoreBtn';
+      more.setAttribute('aria-label', L('المزيد', 'More', 'Plus', 'Daha'));
+      more.textContent = '⋮';
+      more.onclick = openProfileMoreSheet;
+      ownBox.appendChild(more);
+    }
+
+    // Enforce EXACT 4 clean horizontal tabs: الكل | الصور | ريلز | حول
+    const tabs = page.querySelector('.tabs');
+    if (tabs && tabs.dataset.vyClean4 !== '1') {
+      tabs.dataset.vyClean4 = '1';
+      const origButtons = [...tabs.querySelectorAll('button')];
+      const postsOrig = origButtons[0];
+      const aboutOrig = origButtons.find(b => b.dataset.i18n === 'about') || origButtons[1];
+      const filterProfilePosts = (mode) => {
+        const box = $('myPosts');
+        if (!box) return;
+        box.querySelectorAll('.post').forEach(p => {
+          const hasImg = !!p.querySelector('img.post-image, .post-image:not(video)');
+          const hasVid = !!p.querySelector('video');
+          if (mode === 'all') p.style.display = '';
+          else if (mode === 'photos') p.style.display = hasImg ? '' : 'none';
+          else if (mode === 'reels') p.style.display = hasVid ? '' : 'none';
+        });
+      };
+      tabs.innerHTML = '';
+      const defs = [
+        { k: 'all', label: L('الكل', 'All', 'Tout', 'Tümü') },
+        { k: 'photos', label: L('الصور', 'Photos', 'Photos', 'Fotoğraf') },
+        { k: 'reels', label: L('ريلز', 'Reels', 'Reels', 'Reels') },
+        { k: 'about', label: L('حول', 'About', 'À propos', 'Hakkında') }
+      ];
+      defs.forEach((d, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.profTab = d.k;
+        b.textContent = d.label;
+        if (idx === 0) b.classList.add('active');
+        b.onclick = () => {
+          tabs.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          $('vyPersonalLivePanel')?.classList.add('hidden');
+          if (d.k === 'about') {
+            $('myPosts')?.classList.add('hidden');
+            $('vyAboutPanel')?.classList.remove('hidden');
+            if (aboutOrig && aboutOrig !== b) aboutOrig.click();
+          } else {
+            $('vyAboutPanel')?.classList.add('hidden');
+            $('myPosts')?.classList.remove('hidden');
+            if (postsOrig && postsOrig !== b && d.k === 'all') postsOrig.click();
+            setTimeout(() => filterProfilePosts(d.k), 40);
+          }
+        };
+        tabs.appendChild(b);
+      });
+    }
+  }
+
   async function enhanceProfileStats() {
     const page = $('profilePage');
     if (!page) return;
@@ -184,6 +385,7 @@
 
     // Strict verified LIVE badge — never shown on offline profiles
     syncProfileLiveBadge(targetUid);
+    ensureProfileMoreButtonAndCleanTabs();
 
     let statsEl = $('vyRoyalProfileStats');
     if (!statsEl) {
@@ -215,15 +417,17 @@
     BR = bridge;
     document.body.classList.add('vy-royal-ui');
     decorateTopLogo();
+    ensureTopSearchIcon();
     ensureStoriesHeader();
     buildRoyalBottomNav();
 
-    // Keep the 6-icon-only bottom nav synced whenever navBuild or navigate runs
+    // Keep the 4-icon bottom nav synced whenever navBuild or navigate runs
     const prevNavBuild = BR.navBuild;
     if (typeof prevNavBuild === 'function') {
       BR.navBuild = function () {
         const r = prevNavBuild.apply(this, arguments);
         buildRoyalBottomNav();
+        ensureTopSearchIcon();
         return r;
       };
     }
@@ -234,6 +438,10 @@
         syncBottomNavActive();
         if (page === 'profile') setTimeout(enhanceProfileStats, 80);
         if (page === 'home') ensureStoriesHeader();
+        if (page === 'search') {
+          ensureSearchPageHero();
+          setTimeout(() => $('vyFullSearchInput')?.focus(), 80);
+        }
         return r;
       };
     }
@@ -248,6 +456,7 @@
     window.addEventListener('vy:auth-ready', () => {
       buildRoyalBottomNav();
       decorateTopLogo();
+      ensureTopSearchIcon();
       ensureStoriesHeader();
       enhanceProfileStats();
     });
@@ -264,6 +473,9 @@
     buildRoyalBottomNav,
     enhanceProfileStats,
     syncProfileLiveBadge,
-    syncStoriesLiveHeader
+    syncStoriesLiveHeader,
+    ensureTopSearchIcon,
+    ensureSearchPageHero,
+    openProfileMoreSheet
   };
 })();

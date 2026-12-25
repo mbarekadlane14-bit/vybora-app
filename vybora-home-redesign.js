@@ -253,13 +253,51 @@
       return b;
     };
     const photoIcon = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
+    const camIcon = '<svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
     const videoIcon = '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>';
     const liveIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>';
     // Insert before the existing Smart-suggestion / publish tools so publishing
     // options stay together; all of them open the real composer modal.
     const photoLabel = (BR && typeof BR.vyT === 'function') ? BR.vyT('photo') : T('photo');
+    const camLabel = curLang() === 'ar' ? 'كاميرا' : 'Camera';
     tools.insertBefore(mk('vy-composer-photo', photoLabel, photoIcon), tools.firstChild);
-    tools.insertBefore(mk('vy-composer-video', H('video'), videoIcon), tools.children[1] || null);
+
+    // Direct camera capture button (accept="image/*" capture="environment")
+    if (!document.getElementById('vyHomeCameraInput')) {
+      const camInput = document.createElement('input');
+      camInput.type = 'file';
+      camInput.id = 'vyHomeCameraInput';
+      camInput.accept = 'image/*';
+      camInput.setAttribute('capture', 'environment');
+      camInput.style.display = 'none';
+      camInput.addEventListener('change', () => {
+        const file = camInput.files && camInput.files[0];
+        if (!file) return;
+        openComposer();
+        setTimeout(() => {
+          const modalFile = document.querySelector('#modalRoot input[type="file"]');
+          if (modalFile) {
+            try {
+              const dt = new DataTransfer();
+              dt.items.add(file);
+              modalFile.files = dt.files;
+              modalFile.dispatchEvent(new Event('change', { bubbles: true }));
+            } catch {}
+          }
+          camInput.value = '';
+        }, 120);
+      });
+      document.body.appendChild(camInput);
+    }
+    const camBtn = document.createElement('button');
+    camBtn.type = 'button';
+    camBtn.id = 'vyHomeCameraBtn';
+    camBtn.className = 'tool vy-composer-camera';
+    camBtn.setAttribute('aria-label', camLabel);
+    camBtn.innerHTML = camIcon + ' <span>' + ES(camLabel) + '</span>';
+    camBtn.onclick = () => document.getElementById('vyHomeCameraInput')?.click();
+    tools.insertBefore(camBtn, tools.children[1] || null);
+    tools.insertBefore(mk('vy-composer-video', H('video'), videoIcon), tools.children[2] || null);
     const liveLabel = curLang() === 'ar' ? 'اكتشف البث المباشر' : H('live');
     if (!document.getElementById('vyHomeLiveBtn')) {
       const liveBtn = document.createElement('button');
