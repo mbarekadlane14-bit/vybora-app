@@ -196,15 +196,15 @@
       }
       #vyFeedFilterBar::-webkit-scrollbar { display: none; }
       #vyFeedFilterBar .vys-pill-btn { flex: 0 0 auto; min-height: 38px; padding: 7px 14px; }
-      /* Desktop: hide mobile bottom nav (actual nav is .mobile-nav#mobileNav) */
+      /* Desktop: keep minimal royal 4-icon bar visible (only hide legacy non-royal mobile nav) */
       @media (min-width: 900px) {
-        #mobileNav.mobile-nav,
-        .mobile-nav {
+        #mobileNav.mobile-nav:not(.vy-royal-bottom-nav),
+        .mobile-nav:not(.vy-royal-bottom-nav) {
           display: none !important;
           visibility: hidden !important;
           pointer-events: none !important;
         }
-        .main { padding-bottom: 28px !important; }
+        .main { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
       }
       /* Hide pull-to-refresh spinner completely at rest */
       .vy-pull-ind {

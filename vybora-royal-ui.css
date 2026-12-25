@@ -126,53 +126,50 @@ body.vy-chat-open .mobile-nav {
   }
 }
 
-/* Mobile Top Header: ultra-clean logo + compact search icon + 3-lines menu */
-@media (max-width: 899px) {
-  body.vy-royal-ui .topbar .searchbox {
-    display: none !important;
-  }
-  body.vy-royal-ui .topbar .top-left .brand-name {
-    display: inline-block !important;
-    font-size: 17px;
-    font-weight: 900;
-    letter-spacing: 0.4px;
-  }
-  body.vy-royal-ui #vyPersonalDrawerBtn {
-    display: grid !important;
-    width: 40px !important;
-    height: 40px !important;
-    border-radius: 12px !important;
-    background: rgba(41, 22, 84, 0.72) !important;
-    border: 1px solid var(--vy-royal-line) !important;
-    color: #efe9ff !important;
-    place-items: center !important;
-  }
-  body.vy-royal-ui #vyTopSearchIconBtn {
-    display: grid !important;
-    width: 40px !important;
-    height: 40px !important;
-    border-radius: 12px !important;
-    background: rgba(41, 22, 84, 0.72) !important;
-    border: 1px solid var(--vy-royal-line) !important;
-    color: #efe9ff !important;
-    place-items: center !important;
-  }
-  /* Hide redundant topbar bell/avatar on mobile (bell is in 4-icon nav, profile is in drawer) */
-  body.vy-royal-ui .top-actions #notifBtn,
-  body.vy-royal-ui .top-actions .avatar,
-  body.vy-royal-ui .top-actions #topProfileAvatar,
-  body.vy-royal-ui .top-actions #themeToggle {
-    display: none !important;
-  }
+/* Clean Top Header on BOTH Desktop & Mobile: logo + compact 🔍 search icon + ☰ menu */
+body.vy-royal-ui .topbar .searchbox {
+  display: none !important;
 }
-@media (min-width: 900px) {
-  #vyTopSearchIconBtn {
-    display: none !important;
-  }
+body.vy-royal-ui .topbar .top-left .brand-name {
+  display: inline-block !important;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+body.vy-royal-ui #vyPersonalDrawerBtn,
+body.vy-royal-ui #vyTopSearchIconBtn {
+  display: grid !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: rgba(41, 22, 84, 0.72) !important;
+  border: 1px solid var(--vy-royal-line) !important;
+  color: #efe9ff !important;
+  place-items: center !important;
+  flex: 0 0 40px !important;
+}
+body.vy-royal-ui #vyTopSearchIconBtn svg,
+body.vy-royal-ui #vyPersonalDrawerBtn svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+/* Hide redundant topbar controls so header stays ultra-clean across all widths */
+body.vy-royal-ui .top-actions #notifBtn,
+body.vy-royal-ui .top-actions .avatar,
+body.vy-royal-ui .top-actions #topProfileAvatar,
+body.vy-royal-ui .top-actions #themeToggle,
+body.vy-royal-ui .topbar .topnav {
+  display: none !important;
+}
+body.vy-royal-ui .topbar {
+  justify-content: space-between !important;
 }
 
 /* ==========================================================================
- * 1. CLEAN MINIMAL 4-ICON BOTTOM NAVIGATION BAR
+ * 1. CLEAN MINIMAL 4-ICON NAVIGATION BAR (Desktop + Mobile)
  *   1. الرئيسية (Home)
  *   2. ريلز (Reels / Videos)
  *   3. الرسائل (Messages)
@@ -194,12 +191,20 @@ body.vy-chat-open .mobile-nav {
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   align-items: center !important;
-  justify-content: space-around !important;
-  gap: 4px;
+  justify-content: center !important;
+  gap: 8px;
 }
 @media (min-width: 900px) {
   #mobileNav.vy-royal-bottom-nav {
-    display: none !important;
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  #mobileNav.vy-royal-bottom-nav button {
+    max-width: 150px;
+  }
+  body.vy-royal-ui .main {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
   }
 }
 #mobileNav.vy-royal-bottom-nav button {
