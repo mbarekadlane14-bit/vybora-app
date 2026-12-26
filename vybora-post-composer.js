@@ -8,9 +8,9 @@
 
   const DRAFT_KEY = 'vybora_post_draft_v1';
   const $ = (id) => document.getElementById(id);
-  const BR = () => window.VYBORA;
+  const BR = () => window.VYBORA_BRIDGE || window.VYBORA || null;
   const st = () => BR()?.state || window.state || {};
-  const uid = () => st().user?.id || null;
+  const uid = () => st().user?.id || window.curUser?.id || window.currentUser?.id || null;
   const prof = () => st().profile || {};
   const lang = () => (st().lang || document.documentElement.lang || 'ar').toLowerCase();
   const isAr = () => lang().startsWith('ar');
@@ -675,10 +675,13 @@
   function syncPublishState() {
     const hasText = ($('vycpText')?.value || '').trim().length > 0;
     const hasMedia = mediaItems.length > 0;
-    const hasEvent = !!(JSON.parse($('vycpEventValue')?.value || 'null')?.title);
+    let hasEvent = false;
+    try { hasEvent = !!(JSON.parse($('vycpEventValue')?.value || 'null')?.title); } catch {}
     const can = (hasText || hasMedia || hasEvent) && !busy;
-    $('vycpPublish').disabled = !can;
-    $('vycpChar').textContent = String(($('vycpText')?.value || '').length);
+    const btn = $('vycpPublish');
+    if (btn) btn.disabled = !can;
+    const charEl = $('vycpChar');
+    if (charEl) charEl.textContent = String(($('vycpText')?.value || '').length);
   }
 
   function syncPreview() {
@@ -920,7 +923,9 @@
         if (isEdit) {
           result = await window.vyResilientWrite(`/rest/v1/posts?id=eq.${encodeURIComponent(editingPost.id)}`, 'PATCH', p);
         } else {
-          p.user_id = uid();
+          const resolvedUid = uid() || (V.resolveAuthUser ? (await V.resolveAuthUser())?.id : null);
+          if (resolvedUid) p.user_id = resolvedUid;
+          V.setProgress(100, V.msg('publishing'));
           result = await V.createPost(p);
         }
         if (mediaFile) {
@@ -952,12 +957,14 @@
       }
 
       try { if (typeof window.vyInvalidateCache === 'function') window.vyInvalidateCache(); } catch {}
+      try { V.hideProgress(); } catch {}
       clearDraft();
       closeComposer(false);
-      try { if (typeof window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('vycp-' + Date.now()); } catch {}
-      try { if (typeof window.vyShowPublishBanner === 'function') window.vyShowPublishBanner(vyT('published') || T('تم النشر','Published','Publié','Yayınlandı')); } catch {}
-      toast(vyT('published') || T('تم النشر بنجاح','Published successfully','Publié avec succès','Başarıyla yayınlandı'));
-      try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('vycp-' + Date.now()); } catch {}
+      const opId = 'vycp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      try {
+        if (V && typeof V.showPublishSuccess === 'function') V.showPublishSuccess(opId);
+        else toast(T('تم نشر منشورك بنجاح', 'Published successfully', 'Publié avec succès', 'Başarıyla yayınlandı'));
+      } catch {}
 
       // refresh feed/profile
       try { if (typeof window.loadFeed === 'function') await window.loadFeed(); } catch {}
@@ -973,6 +980,7 @@
 
     } catch (e) {
       console.error('VYBORA composer publish error', e);
+      try { if (window.VYBORA_PUBLISH?.hideProgress) window.VYBORA_PUBLISH.hideProgress(); } catch {}
       try { if (typeof cleanupOrphans === 'function') await cleanupOrphans(); } catch {}
       toast(String(e?.message || e || T('حدث خطأ','Error','Erreur','Hata')));
     } finally {
@@ -988,11 +996,12 @@
     window.vyOpenComposer = function(edit = null) { openComposer(edit); };
     // Also expose on VYBORA bridge
     try {
-      const BRG = window.VYBORA;
+      const BRG = window.VYBORA_BRIDGE || window.VYBORA;
       if (BRG) { BRG.vyOpenComposer = window.vyOpenComposer; }
     } catch {}
     // Wrap BRIDGE object after it's created (index sets it late)
     const wrapBridge = () => {
+      try { if (window.VYBORA_BRIDGE && window.VYBORA_BRIDGE.vyOpenComposer !== window.vyOpenComposer) window.VYBORA_BRIDGE.vyOpenComposer = window.vyOpenComposer; } catch {}
       try { if (window.BRIDGE && window.BRIDGE.vyOpenComposer !== window.vyOpenComposer) window.BRIDGE.vyOpenComposer = window.vyOpenComposer; } catch {}
       try { if (window.VYBORA && window.VYBORA.vyOpenComposer !== window.vyOpenComposer) window.VYBORA.vyOpenComposer = window.vyOpenComposer; } catch {}
     };

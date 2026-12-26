@@ -36,9 +36,11 @@
 
   function lang() {
     try {
-      var l = (window.state && window.state.lang) || (document.documentElement && document.documentElement.lang) || 'en';
-      return String(l).toLowerCase();
-    } catch (e) { return 'en'; }
+      var l = (window.VYBORA_BRIDGE && window.VYBORA_BRIDGE.state && window.VYBORA_BRIDGE.state.lang) ||
+              (window.state && window.state.lang) ||
+              (document.documentElement && document.documentElement.lang) || 'ar';
+      return String(l).toLowerCase().split(/[-_]/)[0];
+    } catch (e) { return 'ar'; }
   }
   function msg(key) {
     if (typeof window.tr === 'function') {
@@ -80,7 +82,7 @@
     if (PROGRESS_STYLE_INJECTED || document.getElementById('vy-publish-progress-css')) return;
     PROGRESS_STYLE_INJECTED = true;
     var css = [
-      '.vy-publish-progress{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:240;min-width:220px;max-width:min(92vw,420px);padding:10px 14px;border-radius:14px;background:rgba(24,16,46,.92);color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(146,114,255,.45);font-family:inherit;direction:ltr}',
+      '.vy-publish-progress{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:2147483150;min-width:240px;max-width:min(92vw,420px);padding:12px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(36,18,74,.96),rgba(18,9,40,.98));color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(168,85,247,.5);font-family:inherit;direction:rtl;text-align:right}',
       '.vy-publish-progress .vy-publish-progress-text{font-size:12px;font-weight:700;margin-bottom:6px;color:#d9ccff}',
       '.vy-publish-progress .vy-publish-progress-track{height:8px;border-radius:999px;background:rgba(146,114,255,.18);overflow:hidden}',
       '.vy-publish-progress .vy-publish-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#7257e8,#a78bfa,#e64d91);transition:width .18s ease}',
@@ -200,15 +202,73 @@
     return results;
   }
 
+  // ---------------------------------------------------------------- auth resolution
+  async function resolveAuthUser() {
+    try {
+      var br = window.VYBORA_BRIDGE;
+      if (br && br.state && br.state.user && br.state.user.id) return br.state.user;
+    } catch (e) { /* ignore */ }
+    try {
+      if (window.state && window.state.user && window.state.user.id) return window.state.user;
+    } catch (e) { /* ignore */ }
+    try {
+      if (window.curUser && window.curUser.id) return window.curUser;
+      if (window.currentUser && window.currentUser.id) return window.currentUser;
+    } catch (e) { /* ignore */ }
+    try {
+      var client = window.sb || window._vySupabase || null;
+      if (client && client.auth) {
+        if (typeof client.auth.getSession === 'function') {
+          var sRes = await client.auth.getSession();
+          var sUser = sRes && sRes.data && sRes.data.session && sRes.data.session.user;
+          if (sUser && sUser.id) return sUser;
+        }
+        if (typeof client.auth.getUser === 'function') {
+          var uRes = await client.auth.getUser();
+          var gUser = uRes && uRes.data && uRes.data.user;
+          if (gUser && gUser.id) return gUser;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      var raw = localStorage.getItem('vybora_session');
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.access_token && parsed.user && parsed.user.id) return parsed.user;
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
   // ---------------------------------------------------------------- post creation
   async function createPost(payload) {
-    var st = window.state || {};
-    if (!st || !st.user || !st.user.id) throw new Error(msg('signInFirst'));
+    var user = await resolveAuthUser();
     var p = Object.assign({}, payload || {});
-    if (!p.user_id) p.user_id = st.user.id;
+    if (user && user.id) {
+      if (!p.user_id) p.user_id = user.id;
+    } else if (!p.user_id) {
+      throw new Error(msg('signInFirst'));
+    }
+    // Preserve active Stage context when in Stage Mode; null in Personal Mode
+    try {
+      if (window.VYBORA_STAGE && typeof window.VYBORA_STAGE.isActingAsStage === 'function' && window.VYBORA_STAGE.isActingAsStage()) {
+        if (typeof window.VYBORA_STAGE.tagComposerPayload === 'function') {
+          window.VYBORA_STAGE.tagComposerPayload(p, false);
+        } else {
+          var activeStage = window.VYBORA_STAGE.getActive && window.VYBORA_STAGE.getActive();
+          if (activeStage && activeStage.stage && activeStage.stage.id && p.stage_id === undefined) {
+            p.stage_id = activeStage.stage.id;
+          }
+        }
+      } else if (p.stage_id === undefined) {
+        p.stage_id = null;
+      }
+    } catch (e) { /* best-effort stage tagging */ }
     var created;
     if (typeof window.vyResilientWrite === 'function') {
       created = await window.vyResilientWrite('/rest/v1/posts', 'POST', p);
+    } else if (window.VYBORA_BRIDGE && typeof window.VYBORA_BRIDGE.api === 'function') {
+      created = await window.VYBORA_BRIDGE.api('/rest/v1/posts', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) });
     } else if (typeof window.api === 'function') {
       created = await window.api('/rest/v1/posts', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) });
     } else {
@@ -224,27 +284,31 @@
     if (!paths || !paths.length) return;
     var token = null;
     try { if (typeof window.ensureValidAccessToken === 'function') token = await window.ensureValidAccessToken(); } catch (e) { /* best-effort */ }
-    var headers = { 'apikey': (typeof SUPABASE_KEY !== 'undefined' ? SUPABASE_KEY : (window.SUPABASE_KEY || '')) };
+    var sbKey = (typeof SUPABASE_KEY !== 'undefined' ? SUPABASE_KEY : (window.SUPABASE_KEY || (window.VYBORA_BRIDGE && window.VYBORA_BRIDGE.SUPABASE_KEY) || ''));
+    var sbUrl = (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : (window.SUPABASE_URL || (window.VYBORA_BRIDGE && window.VYBORA_BRIDGE.SUPABASE_URL) || ('https://' + 'wruceyzbwfntqzguskgb' + '.supabase.co')));
+    var headers = { 'apikey': sbKey };
     if (token) headers.Authorization = 'Bearer ' + token;
-    var base = (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : (window.SUPABASE_URL || '')) + '/storage/v1/object/media/';
+    var base = sbUrl + '/storage/v1/object/media/';
     for (var i = 0; i < paths.length; i++) {
       var path = paths[i];
       if (!path) continue;
+      var encodedPath = String(path).split('/').map(encodeURIComponent).join('/');
       try {
-        await fetch(base + encodeURIComponent(path), { method: 'DELETE', headers: headers });
+        await fetch(base + encodedPath, { method: 'DELETE', headers: headers });
       } catch (e) { /* best-effort cleanup */ }
     }
   }
 
   // ---------------------------------------------------------------- success notification
   var _lastSuccessId = null;
+  var _lastSuccessAt = 0;
   var SUCCESS_STYLE_INJECTED = false;
   function injectSuccessStyle() {
     if (SUCCESS_STYLE_INJECTED || document.getElementById('vy-publish-success-css')) return;
     SUCCESS_STYLE_INJECTED = true;
     var css = [
-      '#vyPublishSuccessToast{position:fixed;top:18px;right:18px;left:18px;bottom:auto;z-index:245;display:flex;justify-content:center;pointer-events:none}',
-      '#vyPublishSuccessToast .vy-publish-success{max-width:min(92vw,420px);padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#7257e8,#5b3df0 45%,#e64d91);color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.5);font-weight:800;font-size:15px;direction:rtl;text-align:center;opacity:1;transition:opacity .25s ease}',
+      '#vyPublishSuccessToast{position:fixed;top:18px;right:18px;left:18px;bottom:auto;z-index:2147483200;display:flex;justify-content:center;pointer-events:none}',
+      '#vyPublishSuccessToast .vy-publish-success{max-width:min(92vw,420px);padding:14px 20px;border-radius:16px;background:linear-gradient(135deg,#7257e8,#5b3df0 45%,#e64d91);color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.22);font-weight:800;font-size:15px;direction:rtl;text-align:center;opacity:1;transition:opacity .25s ease}',
       '#vyPublishSuccessToast .vy-publish-success.hide{opacity:0}'
     ].join('\n');
     var st = document.createElement('style');
@@ -254,8 +318,11 @@
   }
 
   function showPublishSuccess(id) {
+    var now = Date.now();
     if (id !== undefined && _lastSuccessId === id) return; // prevent duplicates for one operation
+    if (now - _lastSuccessAt < 1200) return; // prevent double-fire across callers
     _lastSuccessId = id;
+    _lastSuccessAt = now;
     var MSG = 'تم نشر منشورك بنجاح';
     // Respect the app's translation helpers if they provide this key.
     try {
@@ -296,6 +363,7 @@
     uploadFile: uploadFile,
     uploadFiles: uploadFiles,
     createPost: createPost,
+    resolveAuthUser: resolveAuthUser,
     removeStorageObjects: removeStorageObjects,
     setProgress: setProgress,
     hideProgress: hideProgress,

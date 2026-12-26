@@ -1135,8 +1135,7 @@
           }
         }
         close();
-        toast(L('ØªÙ… Ø§Ù„Ù†Ø´Ø± Ø¨Ù†Ø¬Ø§Ø­ âœ“', 'Published successfully âœ“'));
-        try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('v55-' + Date.now()); } catch {}
+        try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('v55-' + Date.now()); else toast(L('تم نشر منشورك بنجاح', 'Published successfully')); } catch {}
         if (reelMode) loadReels(true);
         else BR?.loadFeed?.();
         if ((BR?.state?.page) === 'profile') BR?.loadMyPosts?.();
@@ -1160,6 +1159,9 @@
     const body = { user_id: uid(), content: payload.content || '', privacy: payload.privacy || 'public', ...payload };
     delete body.privacy_unsafe;
     try { window.VYBORA_STAGE?.tagComposerPayload?.(body, false); } catch {}
+    if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.createPost === 'function') {
+      return window.VYBORA_PUBLISH.createPost(body);
+    }
     return resilientWrite('/rest/v1/posts', 'POST', body);
   }
   async function publishInlinePost() {

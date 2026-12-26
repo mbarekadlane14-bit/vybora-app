@@ -298,7 +298,7 @@
       }
       const cid = convId(), uid = me()?.id;
       try {
-        await write('vy_message_reminders', 'POST', '', { user_id: uid, conversation_id: cid, message_id: mid, remind_at: new Date(at).toISOString(), snippet }, 'return=minimal');
+        await write('vy_message_reminders', 'POST', '', { user_id: uid, conversation_id: cid, message_id: mid, remind_at: new Date(at).toISOString(), note: snippet }, 'return=minimal');
         toast(T('save'));
       } catch (e) {
         const msg = String(e?.message||e||'');
@@ -314,11 +314,11 @@
   async function dispatchReminders() {
     const uid = me()?.id; if (!uid) return;
     try {
-      const rows = await api(`/rest/v1/vy_message_reminders?user_id=eq.${encodeURIComponent(uid)}&notified=eq.false&remind_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,snippet`);
+      const rows = await api(`/rest/v1/vy_message_reminders?user_id=eq.${encodeURIComponent(uid)}&done=eq.false&remind_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,note`);
       for (const r of (rows || [])) {
-        toast((r.snippet ? r.snippet + ' — ' : '') + T('remindMe'));
+        toast((r.note ? r.note + ' — ' : '') + T('remindMe'));
         try { window.VYBORA_SOUNDS?.play?.('crystal_notif'); } catch { }
-        await api(`/rest/v1/vy_message_reminders?id=eq.${encodeURIComponent(r.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ notified: true }) }).catch(() => { });
+        await api(`/rest/v1/vy_message_reminders?id=eq.${encodeURIComponent(r.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done: true }) }).catch(() => { });
       }
     } catch { }
   }

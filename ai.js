@@ -587,11 +587,14 @@
     let s = String(raw || '').trim();
     if (!s) return s;
     if (/^["“«'].*["”»']$/.test(s) && s.length > 2) s = s.slice(1, -1).trim();
-    const filler = /^(here('|’| i)?s?|sure|of course|certainly|absolutely|i'?d be happy|i can help|this is|voici|bien s[ûu]r|hasta|claro|por supuesto|elbette|tabii|işte|إليك|تفضل|بالتأكيد|بالطبع|هذا|هذه)/i;
+    const fillerAr = /^(?:إليك(?:كم)?|تفضل(?:وا)?|بالطبع|بالتأكيد|بكل\s+سرور|يسعدني|هذه\s+هي|هذا\s+هو|النسخة\s+المعدلة|الصيغة\s+الجديدة|المنشور\s+المقترح|مسودة\s+منشور|تم\s+تعديل\s+المنشور|تم\s+تعديل\s+النص|بعد\s+التعديل)(?=[\s،:：.]|$)/;
+    const fillerLatin = /^(?:here('|’| i)?s?|sure|of course|certainly|absolutely|i'?d be happy|i can help|this is|the revised|the updated|revised version|voici|bien s[ûu]r|la version modifiée|hasta|claro|por supuesto|elbette|tabii|işte|revize edilmiş)\b/i;
     const lines = s.split('\n');
-    while (lines.length && filler.test(lines[0].trim())) lines.shift();
-    if (lines.length) lines[0] = lines[0].replace(/^\s*(post|publication|caption|منشور|بوست|gönderi)\s*[:：\-–]\s*/i, '');
-    return lines.join('\n').trim();
+    while (lines.length && (fillerAr.test(lines[0].trim()) || fillerLatin.test(lines[0].trim()))) lines.shift();
+    s = lines.join('\n').trim();
+    s = s.replace(/^\s*(?:إليك(?:كم)?|بالطبع|بالتأكيد|here('|’| i)?s?|sure|of\s+course|voici|işte|tabii)[^:\n]{0,120}[:：]\s*/i, '');
+    if (s.split('\n').length) s = s.replace(/^\s*(post|publication|caption|text|منشور|بوست|النص|النسخة|gönderi)\s*[:：\-–]\s*/i, '');
+    return s.trim();
   }
 
   async function sendAi() {
@@ -638,6 +641,10 @@
   /* Standalone AI post suggestion page (raw post text only)            */
   /* ------------------------------------------------------------------ */
   function openPostPage(rawText) {
+    // Route all AI post generation into the dedicated full-screen editing workspace.
+    if (window.VYBORA_SMART_SUGGEST && typeof window.VYBORA_SMART_SUGGEST.open === 'function') {
+      return window.VYBORA_SMART_SUGGEST.open({ initialText: stripFiller(rawText) });
+    }
     if ($('vyPostPage')) $('vyPostPage').remove();
     speakStop();
     const overlay = document.createElement('div');
