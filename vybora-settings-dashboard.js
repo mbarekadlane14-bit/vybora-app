@@ -870,6 +870,11 @@
       renderCategoryBody(activeCat, $('vySdCatHost'));
     }
 
+    // Restore the original VYBORA AI settings card inside #settingsPage after renderDashboard replaces innerHTML
+    if (window.VYBORA_AI?.injectSettings) {
+      window.VYBORA_AI.injectSettings();
+    }
+
     $('vySdBackBtn').onclick = () => {
       if (!goBack()) BR.navigate('home');
     };

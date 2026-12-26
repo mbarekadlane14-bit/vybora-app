@@ -416,7 +416,11 @@
         <button class="btn ghost" id="vyAiSetHideTom">${esc(T('hideTomorrow'))}</button>
         <button class="btn ghost" id="vyAiSetReset">${esc(T('resetPos'))}</button>
       </div>`;
-    page.append(card);
+    const sdMain = page.querySelector('.vy-sd-main');
+    const sdFooter = page.querySelector('.vy-sd-footer');
+    if (sdMain && sdFooter) sdMain.insertBefore(card, sdFooter);
+    else if (sdMain) sdMain.append(card);
+    else page.append(card);
     $('vyAiSetToggle').onclick = () => {
       const cur = readState();
       if (cur.mode === 'disabled') { writeState({ mode: 'active' }); toast(T('enabledMsg')); }
@@ -773,7 +777,7 @@
     setInterval(() => { const s = readState(); if (s.mode === 'hidden' && s.until && s.until <= Date.now()) writeState({ mode: 'active' }); }, 60000);
   }
 
-  window.VYBORA_AI = { install };
+  window.VYBORA_AI = { install, injectSettings, openMenu, applyMascotVisibility };
   if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE);
   else document.addEventListener('DOMContentLoaded', () => { if (window.VYBORA_BRIDGE) install(window.VYBORA_BRIDGE); });
 })();

@@ -34,7 +34,6 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     back: '<path d="M19 12H5m6 6-6-6 6-6"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    ai: '<path d="M12 3v3m0 12v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M3 12h3m12 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/><circle cx="12" cy="12" r="3.5"/>',
     crown: '<path d="m3 7 4 4 5-6 5 6 4-4-2 11H5L3 7Z" fill="currentColor" opacity=".88"/>'
   };
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -86,32 +85,6 @@
     const menuBtn = $('vyPersonalDrawerBtn');
     if (menuBtn) actions.insertBefore(btn, menuBtn);
     else actions.appendChild(btn);
-  }
-
-  function ensureTopAiButton() {
-    const actions = document.querySelector('.topbar .top-actions');
-    if (!actions) return;
-    let btn = $('aiBtn') || $('vyTopAI');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'aiBtn';
-      btn.className = 'iconbtn';
-      btn.setAttribute('aria-label', L('مساعد VYBORA AI', 'VYBORA AI', 'VYBORA AI', 'VYBORA AI'));
-      btn.title = L('مساعد VYBORA AI', 'VYBORA AI', 'VYBORA AI', 'VYBORA AI');
-      btn.innerHTML = svg(ICONS.ai);
-      btn.onclick = () => {
-        if (BR?.navigate) BR.navigate('ai');
-        else if (typeof window.navigate === 'function') window.navigate('ai');
-      };
-      const searchBtn = $('vyTopSearchIconBtn');
-      const menuBtn = $('vyPersonalDrawerBtn');
-      if (searchBtn) actions.insertBefore(btn, searchBtn);
-      else if (menuBtn) actions.insertBefore(btn, menuBtn);
-      else actions.appendChild(btn);
-    } else {
-      btn.style.removeProperty('display');
-    }
   }
 
   const LS_RECENT_SEARCH = 'vy_recent_searches_v1';
@@ -449,7 +422,6 @@
     document.body.classList.add('vy-royal-ui');
     decorateTopLogo();
     ensureTopSearchIcon();
-    ensureTopAiButton();
     ensureStoriesHeader();
     buildRoyalBottomNav();
 
@@ -460,7 +432,6 @@
         const r = prevNavBuild.apply(this, arguments);
         buildRoyalBottomNav();
         ensureTopSearchIcon();
-        ensureTopAiButton();
         return r;
       };
     }
@@ -490,7 +461,6 @@
       buildRoyalBottomNav();
       decorateTopLogo();
       ensureTopSearchIcon();
-      ensureTopAiButton();
       ensureStoriesHeader();
       enhanceProfileStats();
     });
@@ -509,7 +479,6 @@
     syncProfileLiveBadge,
     syncStoriesLiveHeader,
     ensureTopSearchIcon,
-    ensureTopAiButton,
     ensureSearchPageHero,
     openProfileMoreSheet
   };

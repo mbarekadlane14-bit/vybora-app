@@ -112,10 +112,11 @@ body.vy-royal-ui .top-actions #notifBtn .badge {
   box-shadow: 0 0 10px rgba(255, 33, 79, 0.65);
 }
 
-/* CRITICAL: Hide bottom navigation completely whenever any chat room is open */
+/* CRITICAL: Hide bottom navigation and AI mascot completely whenever any chat room is open */
 body.vy-chat-open #mobileNav,
 body.vy-chat-open #mobileNav.vy-royal-bottom-nav,
-body.vy-chat-open .mobile-nav {
+body.vy-chat-open .mobile-nav,
+body.vy-chat-open #vxAiMascot {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -137,9 +138,7 @@ body.vy-royal-ui .topbar .top-left .brand-name {
   letter-spacing: 0.4px;
 }
 body.vy-royal-ui #vyPersonalDrawerBtn,
-body.vy-royal-ui #vyTopSearchIconBtn,
-body.vy-royal-ui #aiBtn,
-body.vy-royal-ui #vyTopAI {
+body.vy-royal-ui #vyTopSearchIconBtn {
   display: grid !important;
   width: 40px !important;
   height: 40px !important;
@@ -151,16 +150,14 @@ body.vy-royal-ui #vyTopAI {
   flex: 0 0 40px !important;
 }
 body.vy-royal-ui #vyTopSearchIconBtn svg,
-body.vy-royal-ui #vyPersonalDrawerBtn svg,
-body.vy-royal-ui #aiBtn svg,
-body.vy-royal-ui #vyTopAI svg {
+body.vy-royal-ui #vyPersonalDrawerBtn svg {
   width: 20px !important;
   height: 20px !important;
   stroke: currentColor;
   fill: none;
   stroke-width: 2;
 }
-/* Hide redundant topbar controls so header stays ultra-clean across all widths (keep #aiBtn / #vyTopAI visible) */
+/* Hide redundant topbar controls so header stays ultra-clean across all widths */
 body.vy-royal-ui .top-actions #notifBtn,
 body.vy-royal-ui .top-actions .avatar,
 body.vy-royal-ui .top-actions #topProfileAvatar,
@@ -170,6 +167,7 @@ body.vy-royal-ui .topbar .topnav {
 }
 body.vy-royal-ui #vyAiSettings {
   display: block !important;
+  margin-top: 14px;
 }
 body.vy-royal-ui .topbar {
   justify-content: space-between !important;

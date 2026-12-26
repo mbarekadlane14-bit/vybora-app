@@ -102,14 +102,12 @@
     letter-spacing: .5px !important;
     color: #f4eeff !important;
   }
-  body.vy-v55-ux .topbar .top-actions > :not(#vyPersonalDrawerBtn):not(#vyTopSearchIconBtn):not(#vyV55PlusBtn):not(#aiBtn):not(#vyTopAI) {
+  body.vy-v55-ux .topbar .top-actions > :not(#vyPersonalDrawerBtn):not(#vyTopSearchIconBtn):not(#vyV55PlusBtn) {
     display: none !important;
   }
   body.vy-v55-ux #vyV55PlusBtn,
   body.vy-v55-ux #vyTopSearchIconBtn,
-  body.vy-v55-ux #vyPersonalDrawerBtn,
-  body.vy-v55-ux #aiBtn,
-  body.vy-v55-ux #vyTopAI {
+  body.vy-v55-ux #vyPersonalDrawerBtn {
     display: grid !important;
     place-items: center !important;
     width: 38px !important;
