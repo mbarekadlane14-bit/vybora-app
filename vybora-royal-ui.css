@@ -173,6 +173,52 @@ body.vy-royal-ui .topbar {
   justify-content: space-between !important;
 }
 
+/* Harmonious, balanced post cards — even for a single-word post */
+body.vy-royal-ui article.card.post {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 14px !important;
+  border-radius: 20px !important;
+}
+body.vy-royal-ui article.card.post .post-content {
+  font-size: 15.5px;
+  line-height: 1.75;
+  word-break: break-word;
+  margin: 14px 0 !important;
+}
+body.vy-royal-ui article.card.post .post-content.vy-post-short {
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 20px !important;
+  border-radius: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.65;
+  background: linear-gradient(145deg, rgba(114, 87, 232, 0.14), rgba(168, 85, 247, 0.08));
+  border: 1px solid rgba(168, 85, 247, 0.22);
+}
+body.vy-royal-ui article.card.post .post-content.vy-post-hero {
+  min-height: 136px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+body.vy-royal-ui article.card.post .post-content[style*="background"] {
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.6;
+  padding: 28px 22px !important;
+  border-radius: 16px !important;
+}
+
 /* ==========================================================================
  * 1. CLEAN MINIMAL 4-ICON NAVIGATION BAR (Desktop + Mobile)
  *   1. الرئيسية (Home)

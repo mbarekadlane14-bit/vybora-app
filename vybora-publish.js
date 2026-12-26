@@ -18,7 +18,9 @@
       postCreateFailed: 'تعذّر إنشاء المنشور بعد رفع الملف.',
       uploadProgress: 'جارٍ رفع الملف…',
       storageCleanupFailed: 'تعذّر حذف ملفات مؤقتة: ',
-      publishing: 'جارٍ النشر…'
+      publishing: 'جارٍ حفظ المنشور…',
+      publishingPost: 'جارٍ نشر منشورك…',
+      publishDone: 'تم النشر 100% ✓'
     },
     en: {
       signInFirst: 'Please sign in first',
@@ -30,7 +32,9 @@
       postCreateFailed: 'Could not create the post after uploading the file.',
       uploadProgress: 'Uploading file…',
       storageCleanupFailed: 'Could not delete temporary files: ',
-      publishing: 'Publishing…'
+      publishing: 'Saving post…',
+      publishingPost: 'Publishing your post…',
+      publishDone: 'Published 100% ✓'
     }
   };
 
@@ -121,9 +125,53 @@
 
   function hideProgress() {
     try {
+      stopProgressTimer();
       var el = document.getElementById('vyPublishProgress');
       if (el) el.remove();
     } catch (e) { /* ignore */ }
+  }
+
+  var _progTimer = null;
+  var _progValue = 0;
+  function stopProgressTimer() {
+    if (_progTimer) { clearInterval(_progTimer); _progTimer = null; }
+  }
+  function startSmoothProgress(fromPct, maxPct, text, stepMs) {
+    stopProgressTimer();
+    _progValue = Math.max(0, Math.min(99, Number(fromPct) || 0));
+    setProgress(_progValue, text || msg('publishingPost'));
+    _progTimer = setInterval(function () {
+      if (_progValue >= maxPct) return;
+      var remaining = maxPct - _progValue;
+      var step = Math.max(1.2, remaining * 0.12);
+      _progValue = Math.min(maxPct, _progValue + step);
+      setProgress(_progValue, text || msg('publishingPost'));
+    }, stepMs || 90);
+  }
+  function finishProgressTo100(text, holdMs) {
+    return new Promise(function (resolve) {
+      stopProgressTimer();
+      var cur = Math.max(0, Math.min(100, _progValue || 0));
+      var lbl = text || msg('publishDone');
+      if (cur >= 99) {
+        _progValue = 100;
+        setProgress(100, lbl);
+        setTimeout(resolve, holdMs || 260);
+        return;
+      }
+      var steps = 6;
+      var i = 0;
+      var inc = (100 - cur) / steps;
+      var t = setInterval(function () {
+        i++;
+        _progValue = i >= steps ? 100 : (cur + inc * i);
+        setProgress(_progValue, lbl);
+        if (i >= steps) {
+          clearInterval(t);
+          setTimeout(resolve, holdMs || 260);
+        }
+      }, 45);
+    });
   }
 
   // ---------------------------------------------------------------- upload
@@ -366,6 +414,9 @@
     resolveAuthUser: resolveAuthUser,
     removeStorageObjects: removeStorageObjects,
     setProgress: setProgress,
+    startSmoothProgress: startSmoothProgress,
+    finishProgressTo100: finishProgressTo100,
+    stopProgressTimer: stopProgressTimer,
     hideProgress: hideProgress,
     showPublishSuccess: showPublishSuccess,
     msg: msg

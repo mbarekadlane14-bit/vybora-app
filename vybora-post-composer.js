@@ -892,7 +892,11 @@
       };
       if (newFiles.length) {
         V.setProgress(0, V.msg('uploadProgress'));
-        const urls = await V.uploadFiles(newFiles.map(function (m) { return m.file; }), 'posts', function (pct) { V.setProgress(pct, V.msg('uploadProgress')); });
+        const urls = await V.uploadFiles(newFiles.map(function (m) { return m.file; }), 'posts', function (pct) {
+          // Real upload progress occupies 0% -> 88%; remaining 88% -> 100% is DB confirmation.
+          const scaled = Math.min(88, Math.round((pct / 100) * 88));
+          V.setProgress(scaled, V.msg('uploadProgress'));
+        });
         for (let i = 0; i < urls.length; i++) {
           const url = String(urls[i] || '');
           if (!url) throw new Error(V.msg('uploadFailed'));
@@ -900,7 +904,9 @@
           uploaded.push(entry);
           byFile.set(newFiles[i], entry);
         }
-        V.hideProgress();
+        if (V.startSmoothProgress) V.startSmoothProgress(88, 95, V.msg('publishing'), 80);
+      } else {
+        if (V.startSmoothProgress) V.startSmoothProgress(0, 90, V.msg('publishingPost'), 75);
       }
 
       const doOnePost = async (payload, mediaFile, existing) => {
@@ -925,7 +931,6 @@
         } else {
           const resolvedUid = uid() || (V.resolveAuthUser ? (await V.resolveAuthUser())?.id : null);
           if (resolvedUid) p.user_id = resolvedUid;
-          V.setProgress(100, V.msg('publishing'));
           result = await V.createPost(p);
         }
         if (mediaFile) {
@@ -957,6 +962,10 @@
       }
 
       try { if (typeof window.vyInvalidateCache === 'function') window.vyInvalidateCache(); } catch {}
+      // Only finish the bar to 100% AFTER Supabase confirms publication, then close & celebrate
+      if (V.finishProgressTo100) {
+        await V.finishProgressTo100(V.msg('publishDone'), 280);
+      }
       try { V.hideProgress(); } catch {}
       clearDraft();
       closeComposer(false);
