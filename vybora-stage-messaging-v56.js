@@ -292,12 +292,27 @@
 
   /* -------------------------- Conversation ensure -------------------------- */
   async function ensureConversation(stageId, participantUserId = uid(), opts = {}) {
-    const row = await rpc('vybora_v56_ensure_stage_conversation', {
-      p_stage_id: stageId,
-      p_participant_user_id: participantUserId || uid()
-    });
+    let row;
+    try {
+      row = await rpc('vybora_v56_ensure_stage_conversation', {
+        p_stage_id: stageId,
+        p_participant_user_id: participantUserId || uid()
+      });
+    } catch (e) {
+      const m = String(e?.message || e || '');
+      if (/is_self.*not-null|violates not-null/i.test(m)) {
+        throw new Error(T(
+          'يجب تشغيل ملف التحديث VYBORA-PART3-REPAIR-STAGE-IS-SELF-AND-COMMENT-REACTIONS.sql في Supabase لإصلاح مراسلة المنصة.',
+          'Please run VYBORA-PART3-REPAIR-STAGE-IS-SELF-AND-COMMENT-REACTIONS.sql in Supabase to repair Stage messaging.',
+          'Exécutez VYBORA-PART3-REPAIR-STAGE-IS-SELF-AND-COMMENT-REACTIONS.sql dans Supabase.',
+          'Lütfen Supabase içinde VYBORA-PART3-REPAIR-STAGE-IS-SELF-AND-COMMENT-REACTIONS.sql dosyasını çalıştırın.'
+        ));
+      }
+      throw e;
+    }
     const c = Array.isArray(row) ? row[0] : row;
     if (!c || !c.id) throw new Error('conversation_unavailable');
+    c.is_self = Boolean(c.is_self);
     const existing = S.convs.find(x => x.id === c.id);
     if (existing) Object.assign(existing, c);
     else S.convs.unshift(c);
