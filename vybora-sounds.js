@@ -269,6 +269,10 @@
       normal: [{ f: 523, d: 0.12, g: 0.1 }, { f: 659, at: 0.1, d: 0.12, g: 0.1 }, { f: 880, at: 0.2, d: 0.28, g: 0.11 }],
       crystal: [{ f: 659, t: 'sine', d: 0.12, g: 0.09 }, { f: 880, at: 0.09, d: 0.12, g: 0.09 }, { f: 1319, at: 0.18, d: 0.3, g: 0.09 }, { s: 1, at: 0.05, d: 0.4, g: 0.04 }]
     },
+    publish_success: {
+      normal: [{ f: 880, d: 0.14, g: 0.1 }, { f: 1174, at: 0.1, d: 0.18, g: 0.09 }, { f: 1568, at: 0.2, d: 0.34, g: 0.08 }, { s: 1, at: 0.05, d: 0.45, g: 0.03, freq: 5878 }],
+      crystal: [{ f: 988, t: 'sine', d: 0.14, g: 0.09 }, { f: 1319, t: 'sine', at: 0.1, d: 0.2, g: 0.08 }, { f: 1760, t: 'sine', at: 0.2, d: 0.36, g: 0.07 }, { s: 1, at: 0.05, d: 0.5, g: 0.03, freq: 5878 }]
+    },
     notification_soft: { normal: [{ f: 740, d: 0.14, g: 0.07 }], crystal: [{ f: 1108, d: 0.16, g: 0.07 }, { s: 1, at: 0, d: 0.2, g: 0.025 }] },
     error: { normal: [{ f: 300, t: 'sawtooth', d: 0.16, g: 0.07, glideTo: 180 }], crystal: [{ f: 420, t: 'triangle', d: 0.14, g: 0.07, glideTo: 240 }, { f: 300, t: 'triangle', at: 0.14, d: 0.18, g: 0.06, glideTo: 190 }] },
     toggle_on: { normal: [{ f: 660, d: 0.08, g: 0.09 }, { f: 990, at: 0.06, d: 0.14, g: 0.09 }], crystal: [{ f: 990, d: 0.08, g: 0.08 }, { f: 1480, at: 0.06, d: 0.18, g: 0.08 }, { s: 1, at: 0, d: 0.2, g: 0.03 }] },
@@ -334,7 +338,8 @@
     ringback_tone: 'ringback', call_waiting: 'ringback', deflate: 'balloon_deflate',
     tap: 'crystal_tap', click: 'crystal_tap',
     success: 'crystal_success', ok: 'crystal_success', done: 'crystal_success',
-    posted: 'publish', post: 'publish', warn: 'error'
+    posted: 'publish', post: 'publish', warn: 'error',
+    publishSuccess: 'publish_success', publish_success: 'publish_success', posted_success: 'publish_success'
   };
 
   const CRYSTAL_PACK = [

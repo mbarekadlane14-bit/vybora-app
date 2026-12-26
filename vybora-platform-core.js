@@ -433,6 +433,21 @@
       addItem('◈', L('منصاتي (Stages)', 'My Stages', 'Mes Stages', 'Stage’lerim'), () => BR?.navigate?.('stages'));
       addItem('🔖', L('المحفوظات', 'Saved / Archive', 'Archives', 'Arşiv'), () => BR?.navigate?.('archive'));
       addItem('🎮', L('الألعاب', 'Games', 'Jeux', 'Oyunlar'), () => BR?.navigate?.('games'));
+      addItem('🤖', L('مساعد VYBORA AI', 'VYBORA AI', 'VYBORA AI', 'VYBORA AI'), () => {
+        const aiBtn = $('aiBtn') || $('vyTopAI');
+        if (aiBtn) aiBtn.click();
+        else BR?.navigate?.('ai');
+      });
+      addItem('✨', L('إعدادات VYBORA AI', 'VYBORA AI Settings', 'Paramètres VYBORA AI', 'VYBORA AI Ayarları'), () => {
+        BR?.navigate?.('settings');
+        setTimeout(() => {
+          const card = $('vyAiSettings');
+          if (card) {
+            card.style.display = '';
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 150);
+      });
       addItem('⚙️', L('الإعدادات', 'Settings', 'Paramètres', 'Ayarlar'), () => BR?.navigate?.('settings'));
       addItem('🎨', L('تخصيص المظهر', 'Appearance', 'Apparence', 'Görünüm'), () => {
         const rt = $('rightTheme');

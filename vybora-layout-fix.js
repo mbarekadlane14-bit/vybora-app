@@ -261,7 +261,6 @@
   }
 
   function removeDuplicateAiIcons() {
-    document.querySelectorAll('#vyTopAI, .topbar [data-ai], .top-actions [data-ai]').forEach(el => el.remove());
     const mascots = document.querySelectorAll('#vxAiMascot');
     for (let i = 1; i < mascots.length; i++) {
       mascots[i].remove();

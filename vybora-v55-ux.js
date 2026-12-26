@@ -102,12 +102,14 @@
     letter-spacing: .5px !important;
     color: #f4eeff !important;
   }
-  body.vy-v55-ux .topbar .top-actions > :not(#vyPersonalDrawerBtn):not(#vyTopSearchIconBtn):not(#vyV55PlusBtn) {
+  body.vy-v55-ux .topbar .top-actions > :not(#vyPersonalDrawerBtn):not(#vyTopSearchIconBtn):not(#vyV55PlusBtn):not(#aiBtn):not(#vyTopAI) {
     display: none !important;
   }
   body.vy-v55-ux #vyV55PlusBtn,
   body.vy-v55-ux #vyTopSearchIconBtn,
-  body.vy-v55-ux #vyPersonalDrawerBtn {
+  body.vy-v55-ux #vyPersonalDrawerBtn,
+  body.vy-v55-ux #aiBtn,
+  body.vy-v55-ux #vyTopAI {
     display: grid !important;
     place-items: center !important;
     width: 38px !important;
@@ -1092,19 +1094,34 @@
 
     back.querySelector('#vyV55PickerPublish').onclick = async (e) => {
       const btn = e.currentTarget;
+      if (btn.dataset.busy) return;
       const caption = back.querySelector('#vyV55PickerCaption').value.trim();
       const privacy = back.querySelector('#vyV55PickerPrivacy').value;
-      if (!files.length && !caption) { toast(L('اكتب شيئاً أو اختر وسائط', 'Write something or choose media')); return; }
+      if (!files.length && !caption) { toast(L('Ø§ÙƒØªØ¨ Ø´ÙŠØ¦Ø§Ù‹ Ø£Ùˆ Ø§Ø®ØªØ± ÙˆØ³Ø§Ø¦Ø·', 'Write something or choose media')); return; }
+      btn.dataset.busy = '1';
       btn.disabled = true;
       const orig = btn.textContent;
-      btn.textContent = L('جارٍ النشر…', 'Publishing…');
+      btn.textContent = L('Ø¬Ø§Ø±Ù Ø§Ù„Ù†Ø´Ø±â€¦', 'Publishingâ€¦');
+      const V = window.VYBORA_PUBLISH;
+      const uploaded = [];
+      const committed = new Set();
       try {
         if (!files.length) {
           await publishPostRow({ content: caption, privacy });
         } else {
+          let urls = [];
+          if (V && V.uploadFiles) {
+            V.setProgress(0, V.msg('uploadProgress'));
+            urls = await V.uploadFiles(files, 'posts', function (pct) { V.setProgress(pct, V.msg('uploadProgress')); });
+            V.hideProgress();
+          } else {
+            for (const f of files) urls.push(await uploads(f, 'posts'));
+          }
           for (let i = 0; i < files.length; i++) {
             const f = files[i];
-            const url = await uploads(f, 'posts');
+            const url = String(urls[i] || '');
+            if (!url) throw new Error((V && V.msg) ? V.msg('uploadFailed') : 'Upload failed');
+            uploaded.push({ url: url, path: V && V.extractStoragePath ? V.extractStoragePath(url) : null });
             const isVid = f.type.startsWith('video/');
             const c = i === 0 ? caption : '';
             await publishPostRow({
@@ -1116,18 +1133,28 @@
               image_url: isVid ? null : url,
               ...(reelMode ? { is_reel: true } : {})
             });
+            if (uploaded[i] && uploaded[i].path) committed.add(uploaded[i].path);
           }
         }
         close();
-        toast(L('تم النشر بنجاح ✓', 'Published successfully ✓'));
+        toast(L('ØªÙ… Ø§Ù„Ù†Ø´Ø± Ø¨Ù†Ø¬Ø§Ø­ âœ“', 'Published successfully âœ“'));
+        try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('v55-' + Date.now()); } catch {}
         if (reelMode) loadReels(true);
         else BR?.loadFeed?.();
         if ((BR?.state?.page) === 'profile') BR?.loadMyPosts?.();
       } catch (err) {
+        try {
+          if (V && V.removeStorageObjects) {
+            const orphan = uploaded.filter(function (u) { return u.path && !committed.has(u.path); }).map(function (u) { return u.path; });
+            if (orphan.length) await V.removeStorageObjects(orphan);
+          }
+        } catch (_) {}
         toast(String(err?.message || err));
       } finally {
+        delete btn.dataset.busy;
         btn.disabled = false;
         btn.textContent = orig;
+        try { if (V && V.hideProgress) V.hideProgress(); } catch {}
       }
     };
   }
@@ -1148,6 +1175,7 @@
       await publishPostRow({ content: txt, privacy: 'public' });
       if (ta) ta.value = '';
       toast(L('تم النشر بنجاح ✓', 'Published successfully ✓'));
+      try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('v55-' + Date.now()); } catch {}
       BR?.loadFeed?.();
     } catch (e) { toast(String(e?.message || e)); }
     finally { if (btn) btn.disabled = false; }

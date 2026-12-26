@@ -866,6 +866,7 @@
     const orig = btn.textContent;
     btn.textContent = T('جارٍ النشر...','Publishing...','Publication...','Paylaşılıyor...');
 
+    let cleanupOrphans = null;
     try {
       const isEdit = mode === 'edit' && editingPost?.id;
       const base = buildPayload();
@@ -874,28 +875,59 @@
 
       const newFiles = mediaItems.filter(m => m.file instanceof File);
       const existingMedia = mediaItems.find(m => m.existing);
+      const V = window.VYBORA_PUBLISH;
+      if (!V || !V.uploadFiles || !V.createPost || !V.removeStorageObjects || !V.extractStoragePath) {
+        throw new Error(T('نظام النشر غير متاح','Publishing pipeline unavailable','Pipeline de publication indisponible','Yayınlama sistemi kullanılamıyor'));
+      }
+      // Upload every new file first (real progress), then create the posts.
+      const uploaded = [];
+      const byFile = new Map();
+      const createdPaths = new Set();
+      cleanupOrphans = async function () {
+        const paths = uploaded.filter(function (u) { return u.path && !createdPaths.has(u.path); }).map(function (u) { return u.path; });
+        if (paths.length) { try { await V.removeStorageObjects(paths); } catch (e) {} }
+      };
+      if (newFiles.length) {
+        V.setProgress(0, V.msg('uploadProgress'));
+        const urls = await V.uploadFiles(newFiles.map(function (m) { return m.file; }), 'posts', function (pct) { V.setProgress(pct, V.msg('uploadProgress')); });
+        for (let i = 0; i < urls.length; i++) {
+          const url = String(urls[i] || '');
+          if (!url) throw new Error(V.msg('uploadFailed'));
+          const entry = { url: url, path: V.extractStoragePath(url), file: newFiles[i] };
+          uploaded.push(entry);
+          byFile.set(newFiles[i], entry);
+        }
+        V.hideProgress();
+      }
 
       const doOnePost = async (payload, mediaFile, existing) => {
         const p = { ...payload };
         if (mediaFile) {
-          const url = await uploadOne(mediaFile);
-          p.media_url = url;
+          const entry = byFile.get(mediaFile);
+          if (!entry || !entry.url) throw new Error(V.msg('uploadFailed'));
+          p.media_url = entry.url;
           p.media_type = mediaFile.type.startsWith('video/') ? 'video' : 'image';
-          if (p.media_type === 'video') { p.video_url = url; p.image_url = null; }
-          else { p.image_url = url; p.video_url = null; }
+          if (p.media_type === 'video') { p.video_url = entry.url; p.image_url = null; }
+          else { p.image_url = entry.url; p.video_url = null; }
+          // do not mark as committed until DB confirms
         } else if (existing) {
           p.media_url = existing.url;
           p.media_type = existing.kind;
           if (existing.kind === 'video') { p.video_url = existing.url; p.image_url = null; }
           else { p.image_url = existing.url; p.video_url = null; }
         }
+        let result;
         if (isEdit) {
-          return await window.vyResilientWrite(`/rest/v1/posts?id=eq.${encodeURIComponent(editingPost.id)}`, 'PATCH', p);
+          result = await window.vyResilientWrite(`/rest/v1/posts?id=eq.${encodeURIComponent(editingPost.id)}`, 'PATCH', p);
         } else {
           p.user_id = uid();
-          const created = await window.vyResilientWrite('/rest/v1/posts', 'POST', p);
-          return Array.isArray(created) ? created[0] : created;
+          result = await V.createPost(p);
         }
+        if (mediaFile) {
+          const entry = byFile.get(mediaFile);
+          if (entry && entry.path) createdPaths.add(entry.path);
+        }
+        return result;
       };
 
       let firstRow = null;
@@ -922,10 +954,10 @@
       try { if (typeof window.vyInvalidateCache === 'function') window.vyInvalidateCache(); } catch {}
       clearDraft();
       closeComposer(false);
-      try { if (typeof window.playNotice === 'function') window.playNotice(); } catch {}
-      try { if (typeof window.vySnd === 'function') window.vySnd('publish'); } catch {}
+      try { if (typeof window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('vycp-' + Date.now()); } catch {}
       try { if (typeof window.vyShowPublishBanner === 'function') window.vyShowPublishBanner(vyT('published') || T('تم النشر','Published','Publié','Yayınlandı')); } catch {}
       toast(vyT('published') || T('تم النشر بنجاح','Published successfully','Publié avec succès','Başarıyla yayınlandı'));
+      try { if (window.VYBORA_PUBLISH && typeof window.VYBORA_PUBLISH.showPublishSuccess === 'function') window.VYBORA_PUBLISH.showPublishSuccess('vycp-' + Date.now()); } catch {}
 
       // refresh feed/profile
       try { if (typeof window.loadFeed === 'function') await window.loadFeed(); } catch {}
@@ -941,6 +973,7 @@
 
     } catch (e) {
       console.error('VYBORA composer publish error', e);
+      try { if (typeof cleanupOrphans === 'function') await cleanupOrphans(); } catch {}
       toast(String(e?.message || e || T('حدث خطأ','Error','Erreur','Hata')));
     } finally {
       busy = false;
