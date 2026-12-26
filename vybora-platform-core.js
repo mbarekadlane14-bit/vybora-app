@@ -99,7 +99,7 @@
       }
       @media (max-width: 899px) {
         .vy-pdrawer-btn { display: grid; }
-        body.vy-stage-mode .vy-pdrawer-btn { display: none !important; }
+        body.vy-stage-mode .vy-pdrawer-btn { display: grid !important; }
       }
       .vy-pdrawer-overlay {
         position: fixed;
@@ -356,7 +356,6 @@
   /* 4. Mobile/Tablet Personal Navigation Drawer & Topbar Button        */
   /* ------------------------------------------------------------------ */
   function ensurePersonalDrawer() {
-    if (document.body.classList.contains('vy-stage-mode')) return;
     const actions = document.querySelector('.topbar .top-actions');
     if (actions && !$('vyPersonalDrawerBtn')) {
       const btn = document.createElement('button');
@@ -407,15 +406,18 @@
   }
 
   function openPersonalDrawer() {
-    if (document.body.classList.contains('vy-stage-mode')) return;
     ensurePersonalDrawer();
     const host = $('vyPersonalDrawerHost');
     if (!host) return;
+    const isStage = !!(window.VYBORA_STAGE?.isActingAsStage?.() || document.body.classList.contains('vy-stage-mode'));
+    const activeStage = isStage ? window.VYBORA_STAGE?.getActive?.()?.stage : null;
     const p = BR?.state?.profile || {};
-    const name = p.full_name || BR?.state?.user?.email?.split('@')[0] || 'VYBORA User';
+    const name = activeStage ? (activeStage.name || 'VYBORA Stage') : (p.full_name || BR?.state?.user?.email?.split('@')[0] || 'VYBORA User');
+    const avatarUrl = activeStage ? (activeStage.avatar_url || activeStage.logo_url || '') : p.avatar_url;
+    const subLabel = activeStage ? L('مسرح نشط (Stage)', 'Active Stage', 'Stage actif', 'Aktif Stage') : L('الملف الشخصي', 'Personal profile', 'Profil personnel', 'Kişisel profil');
     const profEl = $('vyPersonalDrawerProfile');
     if (profEl) {
-      profEl.innerHTML = `${BR?.avatarHTML ? BR.avatarHTML(p.avatar_url, name) : ''}<div><b>${esc(name)}</b><div class="small muted">${esc(L('الملف الشخصي', 'Personal profile', 'Profil personnel', 'Kişisel profil'))}</div></div>`;
+      profEl.innerHTML = `${BR?.avatarHTML ? BR.avatarHTML(avatarUrl, name) : ''}<div><b>${esc(name)}</b><div class="small muted">${esc(subLabel)}</div></div>`;
     }
     const listEl = $('vyPersonalDrawerList');
     if (listEl) {
@@ -428,25 +430,58 @@
         b.onclick = () => { closePersonalDrawer(); onClick(); };
         listEl.appendChild(b);
       };
-      addItem('👤', L('الملف الشخصي', 'Profile', 'Profil', 'Profil'), () => BR?.navigate?.('profile'));
-      addItem('👥', L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'), () => BR?.navigate?.('friends'));
-      addItem('◈', L('منصاتي (Stages)', 'My Stages', 'Mes Stages', 'Stage’lerim'), () => BR?.navigate?.('stages'));
-      addItem('🔖', L('المحفوظات', 'Saved / Archive', 'Archives', 'Arşiv'), () => BR?.navigate?.('archive'));
-      addItem('🎮', L('الألعاب', 'Games', 'Jeux', 'Oyunlar'), () => BR?.navigate?.('games'));
-      addItem('🤖', 'VYBORA AI', () => BR?.navigate?.('ai'));
-      addItem('⚙️', L('الإعدادات', 'Settings', 'Paramètres', 'Ayarlar'), () => BR?.navigate?.('settings'));
-      addItem('🎨', L('تخصيص المظهر', 'Appearance', 'Apparence', 'Görünüm'), () => {
-        const rt = $('rightTheme');
-        if (rt) rt.click(); else BR?.navigate?.('settings');
-      });
-      addItem('🔄', L('تبديل الحساب', 'Switch Account', 'Changer de compte', 'Hesap değiştir'), () => {
-        if (window.VYBORA_STAGE?.openSwitcher) window.VYBORA_STAGE.openSwitcher();
-        else if (window.VYBORA_AUTH_RECOVERY?.openSwitcher) window.VYBORA_AUTH_RECOVERY.openSwitcher();
-        else BR?.navigate?.('stages');
-      });
-      addItem('🚪', L('تسجيل الخروج', 'Log Out', 'Déconnexion', 'Çıkış'), () => {
-        if (BR?.vyLogout) BR.vyLogout(); else $('logoutBtn')?.click();
-      });
+      if (isStage && activeStage) {
+        addItem('🏠', L('الرئيسية', 'Home', 'Accueil', 'Ana sayfa'), () => BR?.navigate?.('home'));
+        addItem('🎬', L('ريلز / الفيديو', 'Reels', 'Reels', 'Reels'), () => BR?.navigate?.('reels'));
+        addItem('💬', L('رسائل المسرح', 'Stage Messages', 'Messages Stage', 'Stage Mesajları'), () => {
+          if (window.VYBORA_STAGE_MESSAGING?.openStageInbox) window.VYBORA_STAGE_MESSAGING.openStageInbox(activeStage);
+          else BR?.navigate?.('messages');
+        });
+        addItem('◈', L('إدارة المسرح', 'Manage Stage', 'Gérer le Stage', 'Stage Yönet'), () => {
+          if (window.VYBORA_STAGE?.restoreStageView) window.VYBORA_STAGE.restoreStageView(activeStage.id, 'overview');
+          else BR?.navigate?.('stages');
+        });
+        addItem('🤖', L('ذكاء المسرح (Stage AI)', 'Stage AI', 'Stage AI', 'Stage AI'), () => {
+          if (window.VYBORA_STAGE?.restoreStageView) window.VYBORA_STAGE.restoreStageView(activeStage.id, 'ai');
+          else BR?.navigate?.('ai');
+        });
+        addItem('📊', L('الإحصائيات', 'Insights', 'Statistiques', 'İstatistikler'), () => {
+          if (window.VYBORA_STAGE?.restoreStageView) window.VYBORA_STAGE.restoreStageView(activeStage.id, 'insights');
+          else BR?.navigate?.('stages');
+        });
+        addItem('⚙️', L('إعدادات المسرح', 'Stage Settings', 'Paramètres Stage', 'Stage Ayarları'), () => {
+          if (window.VYBORA_STAGE?.restoreStageView) window.VYBORA_STAGE.restoreStageView(activeStage.id, 'settings');
+          else BR?.navigate?.('settings');
+        });
+        addItem('🔄', L('تبديل الحساب', 'Switch Account', 'Changer de compte', 'Hesap değiştir'), () => {
+          if (window.VYBORA_STAGE?.openSwitcher) window.VYBORA_STAGE.openSwitcher();
+          else if (window.VYBORA_AUTH_RECOVERY?.openSwitcher) window.VYBORA_AUTH_RECOVERY.openSwitcher();
+          else BR?.navigate?.('stages');
+        });
+        addItem('🚪', L('تسجيل الخروج', 'Log Out', 'Déconnexion', 'Çıkış'), () => {
+          if (BR?.vyLogout) BR.vyLogout(); else $('logoutBtn')?.click();
+        });
+      } else {
+        addItem('👤', L('الملف الشخصي', 'Profile', 'Profil', 'Profil'), () => BR?.navigate?.('profile'));
+        addItem('👥', L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'), () => BR?.navigate?.('friends'));
+        addItem('◈', L('منصاتي (Stages)', 'My Stages', 'Mes Stages', 'Stage’lerim'), () => BR?.navigate?.('stages'));
+        addItem('🔖', L('المحفوظات', 'Saved / Archive', 'Archives', 'Arşiv'), () => BR?.navigate?.('archive'));
+        addItem('🎮', L('الألعاب', 'Games', 'Jeux', 'Oyunlar'), () => BR?.navigate?.('games'));
+        addItem('🤖', 'VYBORA AI', () => BR?.navigate?.('ai'));
+        addItem('⚙️', L('الإعدادات', 'Settings', 'Paramètres', 'Ayarlar'), () => BR?.navigate?.('settings'));
+        addItem('🎨', L('تخصيص المظهر', 'Appearance', 'Apparence', 'Görünüm'), () => {
+          const rt = $('rightTheme');
+          if (rt) rt.click(); else BR?.navigate?.('settings');
+        });
+        addItem('🔄', L('تبديل الحساب', 'Switch Account', 'Changer de compte', 'Hesap değiştir'), () => {
+          if (window.VYBORA_STAGE?.openSwitcher) window.VYBORA_STAGE.openSwitcher();
+          else if (window.VYBORA_AUTH_RECOVERY?.openSwitcher) window.VYBORA_AUTH_RECOVERY.openSwitcher();
+          else BR?.navigate?.('stages');
+        });
+        addItem('🚪', L('تسجيل الخروج', 'Log Out', 'Déconnexion', 'Çıkış'), () => {
+          if (BR?.vyLogout) BR.vyLogout(); else $('logoutBtn')?.click();
+        });
+      }
     }
     host.querySelector('#vyPersonalDrawerOverlay')?.classList.add('open');
     host.querySelector('#vyPersonalDrawer')?.classList.add('open');

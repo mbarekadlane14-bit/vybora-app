@@ -582,9 +582,9 @@
       body.vy-stage-mode #notifBtn,
       body.vy-stage-mode #topAvatar{display:none!important}
       body.vy-stage-mode #desktopNav > button{display:none!important}
-      body.vy-stage-mode #mobileNav{display:none!important}
+      body.vy-stage-mode #mobileNav{display:flex!important;visibility:visible!important;pointer-events:auto!important}
       body.vy-stage-mode #profilePage{display:none!important}
-      body.vy-stage-mode .main{padding-bottom:0}
+      body.vy-stage-mode .main{padding-bottom:92px}
       .vy-stage-top-identity{display:inline-flex;align-items:center;gap:8px;max-width:260px;min-width:0;padding:4px 10px 4px 5px;border-radius:999px;border:1px solid rgba(114,87,232,.35);background:linear-gradient(135deg,rgba(114,87,232,.16),rgba(0,210,255,.08));color:var(--text);cursor:pointer}
       .vy-stage-top-identity:hover{border-color:rgba(114,87,232,.55)}
       .vy-stage-top-identity .vy-stage-top-av{width:30px;height:30px;border-radius:50%;flex:0 0 auto;border:0;font-size:13px;background:linear-gradient(145deg,#7257e8,#1dd3d3);display:grid;place-items:center;overflow:hidden;color:#fff;font-weight:900}

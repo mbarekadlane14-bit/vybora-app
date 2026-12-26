@@ -173,6 +173,25 @@ body.vy-royal-ui .topbar {
   justify-content: space-between !important;
 }
 
+/* Keep full navigation bar & header icons visible in Stage Mode too (hidden only when a chat room is open) */
+body.vy-stage-mode #mobileNav.vy-royal-bottom-nav {
+  display: flex !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+body.vy-stage-mode.vy-chat-open #mobileNav.vy-royal-bottom-nav {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.vy-stage-mode #vyPersonalDrawerBtn,
+body.vy-stage-mode #vyTopSearchIconBtn,
+body.vy-stage-mode #vyV55PlusBtn {
+  display: grid !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
 /* Harmonious, balanced post cards — even for a single-word post */
 body.vy-royal-ui article.card.post {
   display: flex;

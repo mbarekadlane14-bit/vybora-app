@@ -60,6 +60,17 @@
       btn.title = it.label;
       btn.innerHTML = `${svg(it.icon)}<span class="vy-bnav-lbl">${esc(it.label)}</span>`;
       btn.onclick = () => {
+        const isStage = !!(window.VYBORA_STAGE?.isActingAsStage?.() || document.body.classList.contains('vy-stage-mode'));
+        if (it.key === 'chat' && isStage) {
+          const activeStage = window.VYBORA_STAGE?.getActive?.()?.stage;
+          if (activeStage && window.VYBORA_STAGE_MESSAGING?.openStageInbox) {
+            window.VYBORA_STAGE_MESSAGING.openStageInbox(activeStage);
+          } else {
+            BR?.navigate?.('messages');
+          }
+          syncBottomNavActive();
+          return;
+        }
         BR?.navigate?.(it.page);
         syncBottomNavActive();
       };
