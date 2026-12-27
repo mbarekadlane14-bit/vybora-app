@@ -51,6 +51,15 @@
     const style = document.createElement('style');
     style.id = 'vyUnifiedMsgCss';
     style.textContent = `
+      /* Prevent duplicate bottom nav bars and duplicate hamburger icons in Stage Mode */
+      body.vy-stage-mode #vyStageMobileNav {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+      body.vy-stage-mode #vyStageManageBtn {
+        display: none !important;
+      }
       /* In Personal Mode: hide separate floating Stage inbox button (ONE unified inbox).
          In Stage Mode: show Stage Messages icon prominently for incoming Stage messages & AI/auto-reply settings! */
       body:not(.vy-stage-mode) .vysm56-stage-entry {

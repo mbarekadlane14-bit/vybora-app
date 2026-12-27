@@ -881,46 +881,106 @@
     return !!target.closest('button, input, textarea, select, label, audio, video, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, .vy-cm-react-opt, .comment-menu, [data-profile-id], [data-open-stage], [data-cm-act], [data-cm-react]');
   }
 
-  function bindTapToInteract(row, card, postId) {
-    const bubble = row.querySelector(':scope > .comment-bubble');
-    if (!bubble || bubble.dataset.vyCmBound) return;
-    bubble.dataset.vyCmBound = '1';
+  // Permanent document-level event delegation for ALL comments & replies (old, new,
+  // dynamically loaded, scrolled, refreshed, Posts, Photos, Reels, and Stages).
+  function resolveCommentRowFromTarget(target) {
+    if (!target || !target.closest) return null;
+    if (cmIsInteractiveTarget(target)) return null;
+    const bubble = target.closest('.comment > .comment-bubble');
+    if (!bubble) return null;
+    return bubble.closest('.comment[data-comment]');
+  }
 
-    const openMenu = () => {
-      const me = uid();
-      const isMine = !!(me && String(row.dataset.owner) === String(me));
-      const isPostOwner = isContentOwner(card);
-      openCommentActionSheet(row, card, postId, isMine, isPostOwner);
-    };
+  function openMenuForRow(row) {
+    if (!row || !row.isConnected) return;
+    const card = row.closest('.post, .vy-v55-sheet.post, article[data-post]');
+    const postId = card?.dataset?.post || row.dataset.postId || '';
+    const me = uid();
+    const isMine = !!(me && String(row.dataset.owner) === String(me));
+    const isPostOwner = isContentOwner(card);
+    openCommentActionSheet(row, card, postId, isMine, isPostOwner);
+  }
+
+  function installDelegatedCommentHandlers() {
+    if (window.__VY_CM_V2_DELEGATED__) return;
+    window.__VY_CM_V2_DELEGATED__ = true;
 
     let lpTimer = null;
-    let lpFired = false;
-    const cancelPress = () => { clearTimeout(lpTimer); lpTimer = null; };
-    bubble.addEventListener('pointerdown', e => {
-      if (e.button !== undefined && e.button !== 0) return;
-      if (cmIsInteractiveTarget(e.target)) return;
-      lpFired = false;
+    let lpFiredUntil = 0;
+    let startX = 0;
+    let startY = 0;
+    let activeRow = null;
+
+    const cancelPress = () => {
+      clearTimeout(lpTimer);
+      lpTimer = null;
+      activeRow = null;
+    };
+
+    const startPress = (row, x, y) => {
       cancelPress();
+      activeRow = row;
+      startX = x || 0;
+      startY = y || 0;
       lpTimer = setTimeout(() => {
-        lpFired = true;
-        openMenu();
-      }, 420);
+        const targetRow = activeRow;
+        cancelPress();
+        if (targetRow && targetRow.isConnected) {
+          lpFiredUntil = Date.now() + 750;
+          openMenuForRow(targetRow);
+        }
+      }, 400);
+    };
+
+    document.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const row = resolveCommentRowFromTarget(e.target);
+      if (!row) return;
+      startPress(row, e.clientX, e.clientY);
+    }, { passive: true });
+
+    document.addEventListener('pointermove', e => {
+      if (!lpTimer) return;
+      const dx = Math.abs((e.clientX || 0) - startX);
+      const dy = Math.abs((e.clientY || 0) - startY);
+      // Allow slight finger jitter (<= 10px) while immediately cancelling on scroll
+      if (dx > 10 || dy > 10) cancelPress();
+    }, { passive: true });
+
+    ['pointerup', 'pointercancel', 'scroll'].forEach(ev => {
+      document.addEventListener(ev, cancelPress, { passive: true, capture: ev === 'scroll' });
     });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bubble.addEventListener(ev, cancelPress));
-    bubble.addEventListener('contextmenu', e => {
-      if (cmIsInteractiveTarget(e.target)) return;
+
+    document.addEventListener('contextmenu', e => {
+      const row = resolveCommentRowFromTarget(e.target);
+      if (!row) return;
       e.preventDefault();
       e.stopPropagation();
       cancelPress();
-      openMenu();
+      lpFiredUntil = Date.now() + 750;
+      openMenuForRow(row);
     });
 
-    bubble.addEventListener('click', e => {
-      if (lpFired) { lpFired = false; e.stopPropagation(); return; }
-      if (cmIsInteractiveTarget(e.target)) return;
+    document.addEventListener('click', e => {
+      const row = resolveCommentRowFromTarget(e.target);
+      if (!row) return;
+      if (Date.now() < lpFiredUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      // Respect active manual text selection
+      const sel = window.getSelection?.();
+      if (sel && sel.toString().trim().length > 0) return;
       e.stopPropagation();
-      openMenu();
+      openMenuForRow(row);
     });
+  }
+
+  // Kept as a no-op helper for backwards compatibility; all comments are handled
+  // permanently by installDelegatedCommentHandlers().
+  function bindTapToInteract() {
+    installDelegatedCommentHandlers();
   }
 
   async function enhancedLoadComments(card, id) {
@@ -1140,6 +1200,7 @@
     installed = true;
     BR = bridge || window.VYBORA_BRIDGE || null;
     injectCSS();
+    installDelegatedCommentHandlers();
 
     // Override legacy globals cleanly while preserving all call sites
     window.loadComments = enhancedLoadComments;

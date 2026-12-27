@@ -224,9 +224,13 @@
     if (window.__VY_V69_INPUT_BOUND__) return;
     window.__VY_V69_INPUT_BOUND__ = true;
 
+    let startX = 0;
+    let startY = 0;
     const clearPress = () => { clearTimeout(longPressTimer); longPressTimer = null; };
-    const startPress = trigger => {
+    const startPress = (trigger, x, y) => {
       clearPress();
+      startX = x || 0;
+      startY = y || 0;
       longPressFiredUntil = 0;
       longPressTimer = setTimeout(() => {
         longPressFiredUntil = Date.now() + 700;
@@ -236,9 +240,16 @@
 
     document.addEventListener('touchstart', e => {
       const t = resolveTrigger(e.target);
-      if (t) startPress(t);
+      const pt = e.touches && e.touches[0];
+      if (t) startPress(t, pt?.clientX, pt?.clientY);
     }, { passive: true });
-    ['touchmove', 'touchend', 'touchcancel'].forEach(ev =>
+    document.addEventListener('touchmove', e => {
+      if (!longPressTimer) return;
+      const pt = e.touches && e.touches[0];
+      if (!pt) { clearPress(); return; }
+      if (Math.abs(pt.clientX - startX) > 10 || Math.abs(pt.clientY - startY) > 10) clearPress();
+    }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(ev =>
       document.addEventListener(ev, clearPress, { passive: true })
     );
 
@@ -246,7 +257,7 @@
       const t = resolveTrigger(e.target);
       if (!t) return;
       if (e.button === 2) return;
-      startPress(t);
+      startPress(t, e.clientX, e.clientY);
     });
     ['mouseup', 'mouseleave'].forEach(ev => document.addEventListener(ev, clearPress, { passive: true }));
 
