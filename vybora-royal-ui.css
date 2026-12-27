@@ -43,6 +43,11 @@ body.vy-royal-ui {
   color: var(--vy-text);
   background-attachment: fixed;
 }
+@media (max-width: 900px) {
+  body.vy-royal-ui {
+    background-attachment: scroll !important;
+  }
+}
 body.vy-royal-ui:not(.dark) {
   --bg: #0c061b;
   --surface: rgba(27, 15, 58, 0.86);

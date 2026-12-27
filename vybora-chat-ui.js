@@ -345,10 +345,11 @@
         body.vy-chat-open .topbar{display:none!important}
         #chatView.vy-chat-room{
           position:fixed!important;inset:0!important;z-index:55!important;
-          width:100vw!important;max-width:100vw!important;
+          width:100%!important;max-width:100%!important;
           height:var(--vy-vvh, 100dvh)!important;max-height:var(--vy-vvh, 100dvh)!important;
           border-radius:0!important;border:0!important;margin:0!important;
         }
+        .vy-ch-head{padding-top:max(10px,env(safe-area-inset-top,0px))!important;padding-inline:max(10px,env(safe-area-inset-right,0px))!important}
       }
 
       /* 1. Chat Header */
@@ -1034,14 +1035,20 @@
         const mems = memByConv.get(c.id) || [];
         const myMem = myMemMap.get(c.id) || null;
         const lastMsg = lastMsgByConv.get(c.id) || null;
-        const group = isGroupConv(c, mems);
+        const isStageConv = c.identity_kind === 'stage' || c.identity_kind === 'stage_dm' || !!c.stage_id;
+        const stageMeta = c.settings || {};
+        const group = !isStageConv && isGroupConv(c, mems);
         const otherMem = !group ? mems.find(x => x.user_id !== me().id) : null;
         const otherProf = otherMem ? state.profiles.get(otherMem.user_id) : null;
         const nick = (otherMem && otherMem.nickname) || c.settings?.nicknames?.[otherMem?.user_id] || getConvPrefs(c.id).nicknames?.[otherMem?.user_id];
-        const title = group
-          ? (c.title || T('groupChat'))
-          : (nick || otherProf?.full_name || c.title || T('messenger'));
-        const avatar = group ? (c.avatar_url || '') : (otherProf?.avatar_url || '');
+        const title = isStageConv
+          ? (nick || stageMeta.stage_name || c.title || 'VYBORA Stage')
+          : group
+            ? (c.title || T('groupChat'))
+            : (nick || otherProf?.full_name || c.title || T('messenger'));
+        const avatar = isStageConv
+          ? (stageMeta.stage_avatar || c.avatar_url || otherProf?.avatar_url || '')
+          : group ? (c.avatar_url || '') : (otherProf?.avatar_url || '');
         const lastAt = lastMsg?.created_at || c.last_message_at || c.created_at;
         const lastRead = myMem?.last_read_at || getConvPrefs(c.id).lastReadAt;
         const lastReadTs = lastRead ? new Date(lastRead).getTime() : 0;
@@ -1066,7 +1073,7 @@
         const seenMini = !!(myLastOut && myLastOut.created_at && otherReadTs && new Date(myLastOut.created_at).getTime() <= otherReadTs);
         const _draft = getDraft(c.id);
         return {
-          conv: c, mems, myMem, otherProf, group, title, avatar,
+          conv: c, mems, myMem, otherProf, group, isStage: isStageConv, identityKind: isStageConv ? (c.identity_kind || 'stage') : (group ? 'group' : 'personal'), title, avatar,
           online: !group && isOnline(otherProf),
           verified: !group && BR.vyIsVerifiedRow?.(otherProf),
           preview: _draft ? (T('draft') + ': ' + _draft) : (restricted ? T('restricted') : (lastMsg ? msgPreviewText(lastMsg) : (c.last_message || ''))),
@@ -1104,11 +1111,11 @@
       return;
     }
     box.innerHTML = list.map(x => `
-      <div class="vy-chat-item ${x.conv.id === state.convId ? 'active' : ''} ${x.unread ? 'unread' : ''}" data-cid="${esc(x.conv.id)}">
+      <div class="vy-chat-item ${x.conv.id === state.convId ? 'active' : ''} ${x.unread ? 'unread' : ''}" data-cid="${esc(x.conv.id)}" data-um-kind="${esc(x.identityKind || 'personal')}">
         ${avatarNode(x.avatar, x.title, x.online)}
         <div class="vy-ci-body">
           <div class="vy-ci-row1">
-            <span class="vy-ci-name">${x.group ? '<span class="vy-ci-ic" title="' + esc(T('groupChat')) + '" style="margin-inline-end:4px">' + SVGI('group', 14) + '</span>' : ''}${esc(x.title)}${x.verified ? BR.vyBadgeHTML() : ''}</span>
+            <span class="vy-ci-name">${x.group ? '<span class="vy-ci-ic" title="' + esc(T('groupChat')) + '" style="margin-inline-end:4px">' + SVGI('group', 14) + '</span>' : ''}${esc(x.title)}${x.isStage ? '<span class="vy-um-stage-pill">STAGE</span>' : ''}${x.verified ? BR.vyBadgeHTML() : ''}</span>
             <span class="vy-ci-time">${esc(fmtRelativeShort(x.lastAt))}</span>
           </div>
           <div class="vy-ci-row2">

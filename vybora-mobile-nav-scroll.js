@@ -22,25 +22,36 @@
     const st = document.createElement('style');
     st.id = 'vyMobScrollStyles';
     st.textContent = `
-      /* Root viewport must always be scrollable vertically without double-scrollport traps. */
+      /* Root viewport must always be scrollable vertically without double-scrollport traps,
+         while keeping horizontal overflow strictly clipped to avoid RTL/LTR viewport shifting. */
       html {
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
         overflow-y: auto !important;
         min-height: 100% !important;
         height: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-y !important;
       }
       body {
-        overflow: visible !important;
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
+        overflow-y: visible !important;
         min-height: 100% !important;
         height: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
         -webkit-overflow-scrolling: touch !important;
         touch-action: pan-y !important;
       }
       #appView {
         min-height: 100% !important;
-        overflow: visible !important;
+        overflow-x: clip !important;
+        overflow-y: visible !important;
         height: auto !important;
+        max-width: 100% !important;
       }
       /* Every active page must scroll naturally to the very bottom. */
       .page.active {
@@ -91,9 +102,12 @@
   function watchBodyOverflow() {
     const fullscreenActive = () =>
       document.body.classList.contains('vy-chat-open') ||
+      document.body.classList.contains('vy-composer-open') ||
+      document.body.classList.contains('vy-overlay-open') ||
+      !!(document.getElementById('modalRoot')?.children.length) ||
       !!document.getElementById('vxgFullscreen') ||
       !!document.getElementById('vx3dHost') ||
-      !!document.querySelector('[data-vy-fullscreen="1"]');
+      !!document.querySelector('[data-vy-fullscreen="1"], .vysm56, .vy-v55-sheet-back, #vyV55ProfMoreBack, .vy-lr-drawer-back, .vy-cm-sheet-back, #vyRxPage, .vy-pdrawer.open, .vys-drawer.open, #vyOfficialSignup, #vyOtpBox, #vyRecoveryBox');
 
     const reset = () => {
       if (!fullscreenActive()) {
@@ -207,6 +221,18 @@
         if (backBtn) backBtn.click();
         else if (su) su.remove();
         if (isOfficialSignupOpen()) pushModalState('signup');
+        return;
+      }
+      // (0b2) Close full-screen comment reactions page if open.
+      if (window.VYBORA_COMMENT_REACTIONS_PAGE?.isOpen?.()) {
+        window.VYBORA_COMMENT_REACTIONS_PAGE.close(false);
+        restoreState();
+        return;
+      }
+      // (0c) Close comment action / edit / report sheet if open.
+      if (document.querySelector('.vy-cm-sheet-back')) {
+        try { window.VYBORA_COMMENTS_V2?.close?.(); } catch { document.querySelectorAll('.vy-cm-sheet-back').forEach(el => el.remove()); }
+        restoreState();
         return;
       }
       // (1) Close the topmost modal first.

@@ -1325,7 +1325,7 @@
     back.innerHTML = `<div class="vy-v55-sheet" role="dialog" aria-modal="true">
       <div class="vy-v55-sheet-head"><h3>${esc(L('التعليقات', 'Comments'))}</h3><button type="button" class="vy-v55-sheet-close" data-close>✕</button></div>
       <div id="vyV55CmtList" class="small muted">${esc(L('جارٍ التحميل…', 'Loading…'))}</div>
-      <div style="display:flex;gap:8px"><input id="vyV55CmtInput" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(168,85,247,.35);background:rgba(12,6,28,.8);color:#fff" placeholder="${esc(L('اكتب تعليقاً…', 'Write a comment…'))}"><button type="button" class="vy-v55-primary" id="vyV55CmtSend" style="width:auto;padding:0 18px">➤</button></div>
+      <div style="display:flex;gap:8px;min-width:0"><input id="vyV55CmtInput" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(168,85,247,.35);background:rgba(12,6,28,.8);color:#fff" placeholder="${esc(L('اكتب تعليقاً…', 'Write a comment…'))}"><button type="button" class="vy-v55-primary" id="vyV55CmtSend" style="width:auto;flex:0 0 auto;padding:0 18px">➤</button></div>
     </div>`;
     document.body.appendChild(back);
     const close = () => back.remove();

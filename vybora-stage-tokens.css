@@ -336,8 +336,10 @@ body.dark {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms ease;
   backdrop-filter: blur(20px);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* LTR: open from left */
@@ -358,13 +360,15 @@ html[dir="rtl"] .vys-drawer {
 
 .vys-drawer.open {
   transform: translateX(0) !important;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .vys-drawer-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 16px 14px;
   border-bottom: 1px solid var(--vys-border);
 }
 

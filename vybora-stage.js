@@ -613,8 +613,8 @@
       .vys-manage-open{display:none!important}
       .vys-drawer-overlay{position:fixed;inset:0;background:rgba(5,4,12,.55);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s ease}
       .vys-drawer-overlay.open{opacity:1;pointer-events:auto}
-      .vys-drawer{position:fixed;top:0;right:0;bottom:0;width:min(330px,92vw);z-index:81;background:var(--surface);border-inline-start:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.28);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;min-height:0}
-      .vys-drawer.open{transform:none}
+      .vys-drawer{position:fixed;top:0;right:0;bottom:0;width:min(330px,92vw);z-index:81;background:var(--surface);border-inline-start:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.28);transform:translateX(105%);transition:transform .22s ease,visibility .22s ease;display:flex;flex-direction:column;min-height:0;visibility:hidden;pointer-events:none}
+      .vys-drawer.open{transform:none;visibility:visible;pointer-events:auto}
       .vys-drawer-body{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;gap:4px;align-content:start;overscroll-behavior:contain}
       .vys-mobile-nav{display:none}
       @media(max-width:899px){

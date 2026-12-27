@@ -35,6 +35,12 @@
     background-color:var(--bg);
     color:var(--text);
   }
+  @media (max-width: 900px) {
+    html.${CLASS} body,
+    html.${CLASS} body.dark {
+      background-attachment: scroll !important;
+    }
+  }
   html.${CLASS} body.dark{
     --bg:#0d0e22;
     --surface:rgba(32,36,68,.58);

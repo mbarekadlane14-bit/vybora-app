@@ -153,11 +153,13 @@
 
 @media(max-width:860px){
   .vysm56{padding:0}
-  .vysm56 .vysm56-shell{height:100dvh;border-radius:0;border:0}
+  .vysm56 .vysm56-shell{width:100%;height:var(--vy-vvh,100dvh);max-height:var(--vy-vvh,100dvh);border-radius:0;border:0}
+  .vysm56 .vysm56-head{height:calc(64px + env(safe-area-inset-top,0px));flex:0 0 calc(64px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+  .vysm56 .vysm56-chat-head{height:calc(62px + env(safe-area-inset-top,0px));flex:0 0 calc(62px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
   .vysm56 .vysm56-body{grid-template-columns:1fr}
   .vysm56 .vysm56-list-pane{border-inline-end:0}
   .vysm56.has-conv .vysm56-list-pane{display:none}
-  .vysm56 .vysm56-drawer{inset:64px 0 0 0;width:100%;z-index:8}
+  .vysm56 .vysm56-drawer{inset:calc(64px + env(safe-area-inset-top,0px)) 0 0 0;width:100%;z-index:8}
   .vysm56 .vysm56-personal-btn span{display:none}
   .vysm56 .vysm56-personal-btn{padding:0 9px}
   .vysm56 .vysm56-msg{max-width:88%}

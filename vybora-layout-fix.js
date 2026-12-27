@@ -58,9 +58,9 @@
           align-items: center !important;
           justify-content: space-between !important;
           gap: 8px !important;
-          padding: 0 10px !important;
-          height: 58px !important;
-          padding-top: env(safe-area-inset-top, 0px) !important;
+          padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px)) !important;
+          height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+          min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
         }
         .top-left { min-width: 0 !important; flex: 0 0 auto !important; overflow: hidden !important; }
         .top-left .brand-name { display: none !important; }
@@ -136,31 +136,61 @@
         #chatView .chat-compose #recordVoice { order: 3 !important; }
         #chatView .chat-compose #sendMessage { order: 4 !important; }
       }
-      /* Unblock vertical scrolling on mobile across #appView, Settings, Profile, and Menus */
+      /* Unblock vertical scrolling on mobile across #appView, Settings, Profile, and Menus
+         while strictly clipping horizontal overflow so RTL/LTR viewports never shift sideways. */
       html {
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
         overflow-y: auto !important;
         height: auto !important;
         min-height: 100%;
+        width: 100%;
+        max-width: 100%;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
       }
       body {
-        overflow: visible !important;
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
+        overflow-y: visible !important;
         height: auto !important;
         min-height: 100%;
+        width: 100%;
+        max-width: 100%;
+        position: relative;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
       }
-      body.vy-chat-open {
+      body.vy-chat-open,
+      body.vy-composer-open,
+      body.vy-overlay-open {
         overflow: hidden !important;
+        overscroll-behavior: none !important;
       }
       #appView, .layout, .main, .page.active,
       #settingsPage, #profilePage, #morePage, #friendsPage, #notificationsPage {
         overflow-y: visible !important;
+        overflow-x: clip !important;
         height: auto !important;
         max-height: none !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
         touch-action: pan-y;
         -webkit-overflow-scrolling: touch;
+      }
+      /* Prevent flex/grid children from forcing horizontal scroll on mobile */
+      .post, .card, .panel, .comment, .comment-area, .comment-form, .comment-bubble,
+      .post-head, .post-head .meta, .post-stats, .post-actions,
+      .profile-info, .profile-info .details, .vys-stage-layout, .vys-workspace {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .comment-form input, .vy-inline-reply input, .composer textarea {
+        min-width: 0 !important;
+      }
+      .comment-bubble, .post-content {
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
       @media (max-width: 900px) {
         .main { padding-bottom: calc(108px + env(safe-area-inset-bottom)) !important; }
@@ -251,13 +281,60 @@
         pointer-events: none;
       }
       .modal {
-        max-height: 90dvh;
+        max-height: calc(var(--vy-vvh, 100dvh) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
       }
       @keyframes vyPubSlide { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
     `;
     document.head.appendChild(style);
+  }
+
+  function bindGlobalVisualViewport() {
+    if (window._vyGlobalViewportBound) return;
+    window._vyGlobalViewportBound = true;
+    const sync = () => {
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      const w = vv ? vv.width : window.innerWidth;
+      const kb = Math.max(0, window.innerHeight - h - (vv ? vv.offsetTop : 0));
+      const root = document.documentElement.style;
+      root.setProperty('--vy-vvh', Math.round(h) + 'px');
+      root.setProperty('--vy-vvw', Math.round(w) + 'px');
+      root.setProperty('--vy-kb-h', Math.round(kb) + 'px');
+      document.body?.classList.toggle('vy-kb-open', kb > 120);
+      // Prevent accidental horizontal viewport pan in Android WebView / RTL.
+      if (window.scrollX !== 0 || document.documentElement.scrollLeft !== 0) {
+        window.scrollTo(0, window.scrollY);
+      }
+    };
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', sync, { passive: true });
+      window.visualViewport.addEventListener('scroll', sync, { passive: true });
+    }
+    window.addEventListener('resize', sync, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(sync, 120), { passive: true });
+    sync();
+  }
+
+  function bindOverlayScrollLock() {
+    if (window._vyOverlayLockBound) return;
+    window._vyOverlayLockBound = true;
+    const check = () => {
+      const modalOpen = !!(document.getElementById('modalRoot')?.children.length);
+      const anyOverlay = modalOpen ||
+        document.body.classList.contains('vy-chat-open') ||
+        document.body.classList.contains('vy-composer-open') ||
+        !!document.querySelector('.vysm56, .vy-v55-sheet-back, #vyV55ProfMoreBack, .vy-lr-drawer-back, .vy-cm-sheet-back, #vyRxPage, .vy-pdrawer.open, .vys-drawer.open, #vyOfficialSignup, #vyOtpBox, #vyRecoveryBox');
+      document.body.classList.toggle('vy-overlay-open', anyOverlay);
+    };
+    const mo = new MutationObserver(check);
+    const start = () => {
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      check();
+    };
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start);
   }
 
   function removeDuplicateAiIcons() {
@@ -269,6 +346,8 @@
 
   function applyFixes() {
     injectLayoutStyles();
+    bindGlobalVisualViewport();
+    bindOverlayScrollLock();
     removeDuplicateAiIcons();
   }
 

@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#7257e8">
 <title>VYBORA — Social Network</title>
-<link rel="stylesheet" href="./vybora-stage-tokens.css?v=63">
-<link rel="stylesheet" href="./vybora-royal-ui.css?v=63">
-<link rel="stylesheet" href="./vybora-stage-messaging-v56.css?v=63">
+<link rel="stylesheet" href="./vybora-stage-tokens.css?v=67">
+<link rel="stylesheet" href="./vybora-royal-ui.css?v=67">
+<link rel="stylesheet" href="./vybora-stage-messaging-v56.css?v=67">
 <style>
 :root{--accent:#7257e8;--accent-rgb:114,87,232;--bg:#f4f5f9;--surface:#fff;--surface2:#f0eff8;--text:#202033;--muted:#77798b;--line:#e7e7ef;--danger:#dc4660;--shadow:0 8px 30px rgba(25,20,60,.07);--radius:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;transition:background .2s,color .2s;touch-action:pan-y}body.dark{--bg:#11121a;--surface:#1b1d29;--surface2:#262838;--text:#f2f2f8;--muted:#a4a6b8;--line:#303244;--shadow:0 8px 30px rgba(0,0,0,.22)}
@@ -93,11 +93,19 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 
 <style>
   *, *::before, *::after { box-sizing: border-box; }
-  html, body { max-width: 100%; overflow-x: hidden; }
+  html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
   .vy-su-email-row input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 12px; direction: ltr; text-align: left; }
   .vy-su-email-row button { width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: #10b981; color: #fff; font-weight: 700; cursor: pointer; }
   #otpBoxes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; direction: ltr; margin-bottom: 10px; width: 100%; }
   .otp-digit { width: 100%; min-width: 0; height: 46px; font-size: 20px; font-weight: 700; text-align: center; border: 2px solid #7557e8; border-radius: 10px; outline: none; padding: 0; background: #fff; color: #111; }
+  .post-head .meta, .comment-bubble, .profile-info .details, .vy-search-groups .person .meta { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+  .comment-form { min-width: 0; max-width: 100%; }
+  .comment-form input { min-width: 0; }
+  .comment-bubble audio { max-width: 100%; }
+  .modal-back { padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); overscroll-behavior: contain; }
+  .modal { max-height: calc(var(--vy-vvh, 100dvh) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+  #langSelectView { max-height: var(--vy-vvh, 100dvh); padding-top: max(22px, env(safe-area-inset-top, 0px)); padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
+  .auth-wrap { min-height: var(--vy-vvh, 100dvh); padding-top: max(22px, env(safe-area-inset-top, 0px)); padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)); }
   @media (max-width: 768px) {
     .topbar { display: flex !important; align-items: center !important; justify-content: space-between !important; padding: 0 10px !important; gap: 8px !important; height: 58px !important; }
     .top-left { min-width: 0 !important; flex: 0 0 auto !important; gap: 6px !important; }
@@ -796,43 +804,46 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <nav class="mobile-nav" id="mobileNav"></nav>
 </div>
 <div id="modalRoot"></div><div id="toast" class="toast"></div><div id="vy-pull-ind" class="vy-pull-ind" aria-hidden="true"><span>↓</span></div>
-<script src="./vybora-i18n.js?v=63"></script>
-<script src="./vybora-icons.js?v=63"></script>
-<script src="./vybora-layout-fix.js?v=63"></script>
-<script src="./vybora-search.js?v=63"></script>
-<script src="./games.js?v=63"></script>
-<script src="./social-profile-settings.js?v=63"></script>
-<script src="./vybora-settings-dashboard.js?v=63"></script>
-<script src="./ai.js?v=63"></script>
-<script src="./chat-calls-handwriting.js?v=63"></script>
-<script src="./vybora-chat-ui.js?v=63"></script>
-<script src="./vybora-chat-details.js?v=63"></script>
-<script src="./vybora-message-interactions.js?v=63"></script>
-<script src="./vybora-chat-search.js?v=63"></script>
-<script src="./vybora-messaging-settings.js?v=63"></script>
-<script src="./vybora-stickers.js?v=63"></script>
-<script src="./vybora-messaging-extras.js?v=63"></script>
-<script src="./vybora-mobile-nav-scroll.js?v=63"></script>
-<script src="./camera-filters.js?v=63"></script>
-<script src="./wallpapers.js?v=63"></script>
-<script src="./vybora-sounds.js?v=63"></script>
-<script src="./vybora-crystal-theme.js?v=63"></script>
-<script src="./vybora-reactions.js?v=63"></script>
-<script src="./vybora-auth-recovery.js?v=63"></script>
-<script src="./vybora-home-redesign.js?v=63"></script>
-<script src="./vybora-verified-badge.js?v=63"></script>
-<script src="./vybora-live-reactions.js?v=63"></script>
-<script src="./vybora-stage-live.js?v=63"></script>
-<script src="./vybora-stage.js?v=63"></script>
-<script src="./vybora-stage-social.js?v=63"></script>
-<script src="./vybora-stage-ai.js?v=63"></script>
-<script src="./vybora-stage-messaging-v56.js?v=63"></script>
-<script src="./vybora-platform-core.js?v=63"></script>
-<script src="./vybora-royal-ui.js?v=63"></script>
-<script src="./vybora-post-composer.js?v=63"></script>
-<script src="./vybora-v55-ux.js?v=63"></script>
-<script src="./vybora-publish.js?v=63"></script>
-<script src="./vybora-smart-suggest.js?v=63"></script>
+<script src="./vybora-i18n.js?v=67"></script>
+<script src="./vybora-icons.js?v=67"></script>
+<script src="./vybora-layout-fix.js?v=67"></script>
+<script src="./vybora-search.js?v=67"></script>
+<script src="./games.js?v=67"></script>
+<script src="./social-profile-settings.js?v=67"></script>
+<script src="./vybora-settings-dashboard.js?v=67"></script>
+<script src="./ai.js?v=67"></script>
+<script src="./chat-calls-handwriting.js?v=67"></script>
+<script src="./vybora-chat-ui.js?v=67"></script>
+<script src="./vybora-chat-details.js?v=67"></script>
+<script src="./vybora-message-interactions.js?v=67"></script>
+<script src="./vybora-chat-search.js?v=67"></script>
+<script src="./vybora-messaging-settings.js?v=67"></script>
+<script src="./vybora-stickers.js?v=67"></script>
+<script src="./vybora-messaging-extras.js?v=67"></script>
+<script src="./vybora-mobile-nav-scroll.js?v=67"></script>
+<script src="./camera-filters.js?v=67"></script>
+<script src="./wallpapers.js?v=67"></script>
+<script src="./vybora-sounds.js?v=67"></script>
+<script src="./vybora-crystal-theme.js?v=67"></script>
+<script src="./vybora-reactions.js?v=67"></script>
+<script src="./vybora-auth-recovery.js?v=67"></script>
+<script src="./vybora-home-redesign.js?v=67"></script>
+<script src="./vybora-verified-badge.js?v=67"></script>
+<script src="./vybora-live-reactions.js?v=67"></script>
+<script src="./vybora-stage-live.js?v=67"></script>
+<script src="./vybora-stage.js?v=67"></script>
+<script src="./vybora-stage-social.js?v=67"></script>
+<script src="./vybora-stage-ai.js?v=67"></script>
+<script src="./vybora-stage-messaging-v56.js?v=67"></script>
+<script src="./vybora-platform-core.js?v=67"></script>
+<script src="./vybora-royal-ui.js?v=67"></script>
+<script src="./vybora-post-composer.js?v=67"></script>
+<script src="./vybora-v55-ux.js?v=67"></script>
+<script src="./vybora-publish.js?v=67"></script>
+<script src="./vybora-smart-suggest.js?v=67"></script>
+<script src="./vybora-comments-v2.js?v=67"></script>
+<script src="./vybora-comment-reactions-page.js?v=67"></script>
+<script src="./vybora-unified-messaging.js?v=67"></script>
 <script>
 (()=> {
 'use strict';
@@ -2389,6 +2400,8 @@ if(window.VYBORA_LAYOUT)window.VYBORA_LAYOUT.applyFixes();
 if(window.VYBORA_V55_UX)window.VYBORA_V55_UX.install(bridge);
 if(window.VYBORA_STAGE_MESSAGING_V56)window.VYBORA_STAGE_MESSAGING_V56.install(bridge);
 if(window.VYBORA_SMART_SUGGEST)window.VYBORA_SMART_SUGGEST.install(bridge);
+if(window.VYBORA_COMMENTS_V2)window.VYBORA_COMMENTS_V2.install(bridge);
+if(window.VYBORA_UNIFIED_MESSAGING)window.VYBORA_UNIFIED_MESSAGING.install(bridge);
 document.addEventListener('DOMContentLoaded',()=>{setupPages();navBuild();if(state.user)addMascot();window.VYBORA_LAYOUT?.applyFixes();window.VYBORA_STAGE?.refresh&&window.VYBORA_STAGE.refresh()});
 setupPages();navBuild();if(state.user)addMascot();
 })();

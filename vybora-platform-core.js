@@ -123,14 +123,17 @@
         display: flex;
         flex-direction: column;
         box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
-        transition: transform .24s cubic-bezier(.22, .61, .36, 1);
+        transition: transform .24s cubic-bezier(.22, .61, .36, 1), visibility .24s ease;
         overflow-y: auto;
-        padding: 14px;
+        overscroll-behavior: contain;
+        padding: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px));
         gap: 10px;
+        visibility: hidden;
+        pointer-events: none;
       }
       html[dir="ltr"] .vy-pdrawer, html:not([dir="rtl"]) .vy-pdrawer { left: 0; transform: translateX(-105%); }
       html[dir="rtl"] .vy-pdrawer { right: 0; transform: translateX(105%); }
-      .vy-pdrawer.open { transform: translateX(0) !important; }
+      .vy-pdrawer.open { transform: translateX(0) !important; visibility: visible; pointer-events: auto; }
       .vy-pdrawer-head {
         display: flex;
         align-items: center;
