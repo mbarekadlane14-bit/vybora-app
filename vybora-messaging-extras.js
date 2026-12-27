@@ -341,12 +341,15 @@
       const body = document.getElementById('vyXSchedBody').value.trim();
       const when = document.getElementById('vyXSchedAt').value;
       if (!body || !when) return;
-      const uid = me()?.id;
       try {
-        await write('vy_scheduled_messages', 'POST', '', {
-          user_id: uid, conversation_id: cid, body, message_type: 'text',
-          send_at: new Date(when).toISOString()
-        }, 'return=minimal');
+        await api('/rest/v1/rpc/vybora_schedule_message', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_conversation_id: cid,
+            p_payload: { body, content: body, message_type: 'text' },
+            p_send_at: new Date(when).toISOString()
+          })
+        });
         toast(T('scheduled'));
         const inp = document.getElementById('chatInput'); if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); }
         clearDraftLocal(cid);
@@ -355,24 +358,34 @@
     };
   }
 
+  let dispatchScheduledBusy = false;
   async function dispatchScheduled() {
-    const uid = me()?.id; if (!uid) return;
+    const uid = me()?.id; if (!uid || dispatchScheduledBusy) return;
+    dispatchScheduledBusy = true;
     /* vybora_dispatch_due_scheduled_messages is service_role-only by design,
-       so it cannot be called from the browser. Dispatch our own due messages. */
+       so it cannot be called from the browser. Dispatch our own due messages
+       using the real schema: sender_id / payload / send_at / status. */
     try {
-      const rows = await api(`/rest/v1/vy_scheduled_messages?user_id=eq.${encodeURIComponent(uid)}&status=eq.pending&send_at=lte.${encodeURIComponent(new Date().toISOString())}&select=*`);
+      const rows = await api(`/rest/v1/vy_scheduled_messages?sender_id=eq.${encodeURIComponent(uid)}&status=eq.pending&send_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,conversation_id,payload,send_at,status`);
       for (const r of (rows || [])) {
         try {
+          const payload = (r.payload && typeof r.payload === 'object') ? r.payload : {};
+          const body = String(payload.body ?? payload.content ?? '');
+          const messageType = String(payload.message_type || 'text');
           await write('messages', 'POST', '', {
-            conversation_id: r.conversation_id, sender_id: uid, body: r.body || '',
-            message_type: r.message_type || 'text', metadata: { scheduled: true }
+            conversation_id: r.conversation_id, sender_id: uid, body,
+            message_type: messageType, metadata: { ...(payload.metadata || {}), scheduled: true }
           }, 'return=minimal');
-          await api(`/rest/v1/vy_scheduled_messages?id=eq.${encodeURIComponent(r.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'sent' }) }).catch(() => { });
+          await api(`/rest/v1/vy_scheduled_messages?id=eq.${encodeURIComponent(r.id)}`, {
+            method: 'PATCH', headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: 'sent', sent_at: new Date().toISOString() })
+          }).catch(() => { });
           const e = EXT();
           if (e && e.state && String(e.state.convId) === String(r.conversation_id) && e.loadMessages) e.loadMessages(true);
         } catch { }
       }
     } catch { }
+    finally { dispatchScheduledBusy = false; }
   }
 
   /* ------------------------------------------------------------------ */
@@ -799,13 +812,17 @@
       <div class="vy-x-list" id="vyXSchedList"><div class="vy-x-empty">…</div></div>`);
     const box = document.getElementById('vyXSchedList');
     try {
-      const rows = await api(`/rest/v1/vy_scheduled_messages?user_id=eq.${encodeURIComponent(uid)}&status=eq.pending&select=id,body,send_at&order=send_at.asc`);
+      const rows = await api(`/rest/v1/vy_scheduled_messages?sender_id=eq.${encodeURIComponent(uid)}&status=eq.pending&select=id,payload,send_at&order=send_at.asc`);
       if (!rows || !rows.length) { box.innerHTML = `<div class="vy-x-empty">${esc(T('scheduledEmpty'))}</div>`; return; }
-      box.innerHTML = rows.map(r => `<div class="vy-x-card"><span class="vy-x-ic">${ICO('calendar', 17)}</span>
-        <div class="vy-x-meta"><b>${esc(String(r.body || '').slice(0, 90))}</b><small>${esc(new Date(r.send_at).toLocaleString())}</small></div>
-        <button class="vy-x-btn danger" data-sdel="${esc(r.id)}">${ICO('trash', 15)}</button></div>`).join('');
+      box.innerHTML = rows.map(r => {
+        const payload = (r.payload && typeof r.payload === 'object') ? r.payload : {};
+        const body = String(payload.body ?? payload.content ?? '');
+        return `<div class="vy-x-card"><span class="vy-x-ic">${ICO('calendar', 17)}</span>
+          <div class="vy-x-meta"><b>${esc(body.slice(0, 90))}</b><small>${esc(new Date(r.send_at).toLocaleString())}</small></div>
+          <button class="vy-x-btn danger" data-sdel="${esc(r.id)}">${ICO('trash', 15)}</button></div>`;
+      }).join('');
       box.querySelectorAll('[data-sdel]').forEach(b => b.onclick = async () => {
-        try { await api(`/rest/v1/vy_scheduled_messages?id=eq.${encodeURIComponent(b.dataset.sdel)}&user_id=eq.${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch { }
+        try { await api(`/rest/v1/vy_scheduled_messages?id=eq.${encodeURIComponent(b.dataset.sdel)}&sender_id=eq.${encodeURIComponent(uid)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch { }
         openScheduledList();
       });
     } catch { box.innerHTML = `<div class="vy-x-empty">${esc(T('scheduledEmpty'))}</div>`; }
@@ -912,9 +929,13 @@
     /* Secret-conversation click guard. */
     document.addEventListener('click', guardSecretClick, true);
 
-    /* Dispatchers. */
-    dispatchScheduled(); dispatchReminders();
-    setInterval(() => { dispatchScheduled().catch(() => { }); dispatchReminders().catch(() => { }); }, 60000);
+    /* Dispatchers — single guarded poller across reloads / re-installs. */
+    if (!window.__VYX_SCHED_POLL__) {
+      window.__VYX_SCHED_POLL__ = true;
+      dispatchScheduled().catch(() => { });
+      dispatchReminders().catch(() => { });
+      setInterval(() => { dispatchScheduled().catch(() => { }); dispatchReminders().catch(() => { }); }, 60000);
+    }
 
     /* Repaint folders/secret when preferences such as language change. */
     document.addEventListener('vybora:msgprefs', () => { try { renderFolderBar(); decorateSecretRows(); } catch { } });

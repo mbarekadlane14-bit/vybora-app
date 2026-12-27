@@ -81,8 +81,10 @@
       .comment .comment-menu {
         display: none !important;
       }
-      .comment .vy-creact-wrap .vy-creact[data-has-count="0"],
-      .comment .vy-creact-wrap .vy-creact:not(.active):not([data-has-count="1"]) {
+      .comment .vy-creact.vy-cm-react-trigger {
+        display: inline-flex !important;
+      }
+      .comment .vy-creact.vy-cm-react-badge[data-has-count="0"] {
         display: none !important;
       }
       .comment-bubble {
@@ -822,6 +824,10 @@
     const content = String(c.content || '');
     const audio = c.audio_url ? `<audio controls preload="none" src="${esc(c.audio_url)}"></audio>` : '';
     const ico = window.VYBORA_REACTIONS ? window.VYBORA_REACTIONS.renderIcon('like', 'sm') : '👍';
+    const reactLabel = T('تفاعل', 'React', 'Réagir', 'Tepki ver');
+    const timeHtml = c.created_at
+      ? `<div class="vy-cm-time" data-vy-time="${esc(c.created_at)}" datetime="${esc(c.created_at)}">${esc(window.VYBORA_TIME ? window.VYBORA_TIME.format(c.created_at) : new Date(c.created_at).toLocaleString())}</div>`
+      : '';
 
     return `
       <div class="comment${isChild ? ' vy-child-comment' : ''}" data-comment="${esc(c.id)}" data-owner="${esc(c.user_id)}" data-raw-text="${esc(content)}">
@@ -833,9 +839,14 @@
           </div>
           ${content ? `<div class="vy-cm-body">${esc(content)}</div>` : ''}
           ${audio}
+          ${timeHtml}
           <div class="vy-reply-actions">
+            <button type="button" class="vy-creact vy-cm-react-trigger" data-react-trigger="1" data-cid="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(reactLabel)}">
+              <span class="vy-creact-ico">${ico}</span>
+              <span class="vy-creact-label">${esc(reactLabel)}</span>
+            </button>
             <span class="vy-creact-wrap">
-              <button type="button" class="vy-creact vy-cm-react-badge" data-cid="${esc(c.id)}" data-has-count="0" aria-label="${esc(T('تفاعل', 'Reaction'))}">
+              <button type="button" class="vy-creact vy-cm-react-badge" data-cid="${esc(c.id)}" data-has-count="0" aria-label="${esc(T('عرض التفاعلات', 'View reactions', 'Voir les réactions', 'Tepkileri gör'))}">
                 <span class="vy-creact-ico">${ico}</span>
                 <span class="vy-creact-n">0</span>
               </button>
@@ -948,9 +959,11 @@
       });
 
       list.querySelectorAll('.comment').forEach(row => bindTapToInteract(row, card, id));
+      window.VYBORA_TIME?.refreshAll();
 
-      // Bind clickable reaction summary badges (only shown when count > 0) -> opens dedicated full-screen Reactions page
-      list.querySelectorAll('.vy-creact').forEach(b => {
+      // Reaction summary badges (only shown when count > 0) -> dedicated full-screen Reactions page.
+      // The permanent "تفاعل" trigger is handled by the unified picker in vybora-engagement-v69.js.
+      list.querySelectorAll('.vy-cm-react-badge').forEach(b => {
         b.addEventListener('click', e => {
           e.stopPropagation();
           const cid = b.dataset.cid;
@@ -971,6 +984,9 @@
 
   async function syncReactionVisibility(list, ids) {
     if (!list || !ids?.length) return;
+    if (window.VYBORA_COMMENT_REACTIONS?.sync) {
+      return window.VYBORA_COMMENT_REACTIONS.sync(list, ids);
+    }
     try {
       const clean = [...new Set(ids.map(v => String(v || '').trim()).filter(Boolean))];
       if (!clean.length) return;
