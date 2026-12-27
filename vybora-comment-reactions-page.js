@@ -1,28 +1,34 @@
 /* ==========================================================================
- * VYBORA — BATCH 3: Dedicated Full-Screen Comment Reactions Page
+ * VYBORA — Unified Reactors List (posts, comments, photo/video/reel)
  * --------------------------------------------------------------------------
- * Full-screen Facebook-inspired reactions interface styled with VYBORA's
- * purple/slate identity and Crystal Mode support.
- *
- * Features:
- *  - Right-side back arrow in RTL (left-side in LTR)
- *  - Title: Reactions / التفاعلات
- *  - Horizontal filter tabs: All, Like, Love, Haha, Wow, Sad, Angry with real counts
- *  - Paginated user list with avatar, display name, @username, reaction icon
- *  - Profile interaction on row click
- *  - Realtime updates via Supabase Realtime WebSocket (public.comment_reactions)
- *  - Respects blocked_users privacy
- *  - Preserves original comment & scroll position on return
+ * Single reusable, full-screen "التفاعلات" list. It is shared by:
+ *  - Post reactions (post, photo, video, reel targets use the likes table)
+ *  - Comment reactions and comment replies (comment/reply targets use the
+ *    comment_reactions table)
+ * The interface, filters, rows, pagination and row navigation are identical
+ * for every target. Each row contains ONLY the reactor's profile avatar
+ * and display name, and clicking a row opens that exact user's Personal
+ * Profile (never a Stage owner or any unrelated profile).
  * ========================================================================== */
 (() => {
   'use strict';
-  if (window.__VYBORA_COMMENT_REACTIONS_PAGE__) return;
-  window.__VYBORA_COMMENT_REACTIONS_PAGE__ = true;
+  if (window.__VYBORA_UNIFIED_REACTORS__) return;
+  window.__VYBORA_UNIFIED_REACTORS__ = true;
 
   const SUPABASE_URL = 'https://' + 'wruceyzbwfntqzguskgb' + '.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_ikg_nMcRJU1QgG0PwvZqnw_Tmg8aUdT';
   const PAGE_SIZE = 25;
   const TYPES = ['like', 'love', 'haha', 'wow', 'sad', 'angry'];
+  // comment / reply targets read comment_reactions; every other publication
+  // type (post, photo, video, reel, ...) reads the likes table.
+  const TARGET_TABLE = {
+    comment: 'comment_reactions',
+    reply: 'comment_reactions'
+  };
+  const TARGET_COL = {
+    comment: 'comment_id',
+    reply: 'comment_id'
+  };
 
   const $ = id => document.getElementById(id);
   const BR = () => window.VYBORA_BRIDGE || null;
@@ -38,19 +44,22 @@
     return l === 'ar' ? ar : l === 'fr' ? (fr || en) : l === 'tr' ? (tr || en) : en;
   };
   const LABEL = {
-    all: () => T('الكل', 'All', 'Tous', 'Tümü'),
-    like: () => T('أعجبني', 'Like', 'J’aime', 'Beğen'),
-    love: () => T('أحببته', 'Love', 'J’adore', 'Harika'),
-    haha: () => T('أضحكني', 'Haha', 'Haha', 'Haha'),
-    wow: () => T('أدهشني', 'Wow', 'Wouah', 'İnanılmaz'),
-    sad: () => T('أحزنني', 'Sad', 'Triste', 'Üzgün'),
-    angry: () => T('أغضبني', 'Angry', 'Grrr', 'Kızgın')
+    all: () => 'الكل',
+    like: () => 'أعجبني',
+    love: () => 'أحببته',
+    haha: () => 'أضحكني',
+    wow: () => 'أدهشني',
+    sad: () => 'أحزنني',
+    angry: () => 'أغضبني'
   };
   const EMOJI = { like: '👍', love: '❤️', haha: '😂', wow: '😮', sad: '😢', angry: '😡' };
+  // The unified list is always titled "التفاعلات" and filtered with "الكل"
+  // plus the six reaction emojis, as required by the design.
+  const LIST_TITLE = 'التفاعلات';
 
   function renderIcon(type, size = 'sm') {
     if (window.VYBORA_REACTIONS?.renderIcon) {
-      return window.VYBORA_REACTIONS.renderIcon(type || 'like', size);
+      try { return window.VYBORA_REACTIONS.renderIcon(type || 'like', size); } catch {}
     }
     return `<span>${EMOJI[type] || '👍'}</span>`;
   }
@@ -69,16 +78,54 @@
     });
   }
 
+  /* ------------------------------------------------------- target utils */
+  const TARGET_TYPES = ['comment', 'reply', 'post', 'photo', 'video', 'reel'];
+
+  function resolveTarget(target, opts) {
+    let type = null;
+    let id = null;
+    if (typeof target === 'string') {
+      type = (opts && opts.type) || 'comment';
+      id = target;
+    } else if (target && typeof target === 'object') {
+      type = target.type || (opts && opts.type) || 'comment';
+      id = (target.id != null) ? target.id : target.comment_id;
+    } else if (opts && opts.id != null) {
+      type = opts.type || 'comment';
+      id = opts.id;
+    } else {
+      return null;
+    }
+    if (id == null || id === '') return null;
+    if (!TARGET_TYPES.includes(type)) type = 'comment';
+    return { type, id: String(id) };
+  }
+
+  function tableFor(type) {
+    return TARGET_TABLE[type] || 'likes';
+  }
+
+  function colFor(type) {
+    return TARGET_COL[type] || 'post_id';
+  }
+
+  function normalizeReaction(r) {
+    return String(r.reaction_type || r.reaction || 'like').toLowerCase();
+  }
+
+  /* ---------------------------------------------------------------- state */
   let pageEl = null;
-  let activeCommentId = null;
+  let targetId = null;
+  let targetType = 'comment';
   let activeFilter = 'all';
   let counts = { all: 0, like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 };
-  let rows = [];
-  let offset = 0;
+  let allRows = [];   // deduped, non-blocked reaction rows for the target
+  let rows = [];      // rows that have a resolvable profile (display list)
+  let visibleCount = PAGE_SIZE;
   let hasMore = false;
   let loading = false;
   let savedScrollY = 0;
-  let originCommentEl = null;
+  let originEl = null;
   let blockedSet = new Set();
   let rtWs = null;
   let rtHeartbeat = null;
@@ -89,6 +136,11 @@
     const style = document.createElement('style');
     style.id = 'vyRxPageCss';
     style.textContent = `
+      .vy-rxp-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483349;
+      }
       #vyRxPage {
         position: fixed;
         inset: 0;
@@ -207,6 +259,7 @@
         max-width: 720px;
         margin: 0 auto;
       }
+      /* Unified row: ONLY the reactor avatar and display name. */
       .vy-rxp-row {
         display: flex;
         align-items: center;
@@ -225,7 +278,6 @@
         background: var(--surface2, rgba(44, 24, 90, 0.8));
       }
       .vy-rxp-av-wrap {
-        position: relative;
         flex: 0 0 44px;
         width: 44px;
         height: 44px;
@@ -246,23 +298,6 @@
         height: 100%;
         object-fit: cover;
       }
-      .vy-rxp-av-badge {
-        position: absolute;
-        bottom: -2px;
-        inset-inline-end: -2px;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: var(--surface, #1b1d29);
-        border: 2px solid var(--bg, #0c061b);
-        display: grid;
-        place-items: center;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-      }
-      .vy-rxp-av-badge .vy-rx-ico.sm {
-        width: 13px;
-        height: 13px;
-      }
       .vy-rxp-meta {
         flex: 1;
         min-width: 0;
@@ -272,27 +307,9 @@
       .vy-rxp-name {
         font-size: 14px;
         font-weight: 800;
-        display: flex;
-        align-items: center;
-        gap: 5px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      .vy-rxp-handle {
-        font-size: 12px;
-        color: var(--muted, #b6aad6);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        direction: ltr;
-        text-align: start;
-      }
-      .vy-rxp-trailing {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
       }
       .vy-rxp-empty {
         text-align: center;
@@ -313,6 +330,7 @@
     document.head.appendChild(style);
   }
 
+  /* --------------------------------------------------------------- data */
   async function loadBlockedSet() {
     const me = uid();
     blockedSet = new Set();
@@ -327,23 +345,81 @@
     } catch {}
   }
 
-  async function loadCounts() {
-    if (!activeCommentId) return;
-    const next = { all: 0, like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 };
-    try {
-      const allRows = await api(`/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(activeCommentId)}&select=user_id,reaction_type&limit=1000`);
-      (allRows || []).forEach(r => {
-        if (blockedSet.has(String(r.user_id))) return;
-        const t = String(r.reaction_type || 'like').toLowerCase();
-        if (TYPES.includes(t)) {
-          next[t] += 1;
-          next.all += 1;
-        }
-      });
-    } catch {}
-    counts = next;
-    renderTabs();
+  // Load every reaction row for the target, dedupe by user (never show the
+  // same user twice in the result set), then drop blocked users.
+  async function fetchAllReactionRows() {
+    const table = tableFor(targetType);
+    const col = colFor(targetType);
+    const out = [];
+    let offset = 0;
+    for (;;) {
+      const path = `/rest/v1/${table}?${col}=eq.${encodeURIComponent(targetId)}&select=user_id,reaction_type,reaction&limit=500&offset=${offset}`;
+      const data = await api(path).catch(() => []);
+      if (!Array.isArray(data) || !data.length) break;
+      out.push(...data);
+      if (data.length < 500) break;
+      offset += data.length;
+    }
+    const byUser = new Map();
+    out.forEach(r => {
+      const k = String(r.user_id);
+      if (!byUser.has(k)) byUser.set(k, r);
+    });
+    return [...byUser.values()];
   }
+
+  async function loadProfilesForUserIds(ids) {
+    const clean = [...new Set((ids || []).map(v => String(v)).filter(Boolean))];
+    if (!clean.length) return new Map();
+    const q = clean.map(encodeURIComponent).join(',');
+    try {
+      const ps = await api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`)
+        .catch(() => api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name`));
+      return new Map((ps || []).map(p => [String(p.id), p]));
+    } catch {
+      return new Map();
+    }
+  }
+
+  async function loadData() {
+    await loadBlockedSet();
+    const raw = await fetchAllReactionRows();
+    const visible = raw.filter(r => !blockedSet.has(String(r.user_id)));
+    // Dedupe by user again (defensive) and normalize reaction types.
+    const byUser = new Map();
+    visible.forEach(r => {
+      const k = String(r.user_id);
+      if (!byUser.has(k)) byUser.set(k, { user_id: k, reaction_type: normalizeReaction(r) });
+    });
+    allRows = [...byUser.values()].filter(r => TYPES.includes(r.reaction_type));
+    // Real counts (from the database rows, never fabricated).
+    const next = { all: 0, like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 };
+    allRows.forEach(r => {
+      next.all += 1;
+      if (TYPES.includes(r.reaction_type)) next[r.reaction_type] += 1;
+    });
+    counts = next;
+    // Resolve profiles; rows with a missing/unavailable profile are skipped
+    // safely (no fake users, no private data shown).
+    const pMap = await loadProfilesForUserIds(allRows.map(r => r.user_id));
+    rows = allRows.filter(r => pMap.has(r.user_id));
+    profileCache = pMap;
+    applyFilterAndRender();
+  }
+
+  function applyFilterAndRender() {
+    if (activeFilter === 'all') rows = allRows.filter(r => true);
+    else rows = allRows.filter(r => r.reaction_type === activeFilter);
+    // Re-apply the profile availability filter after filtering.
+    const pMap = profileCache;
+    rows = rows.filter(r => pMap && pMap.has(r.user_id));
+    visibleCount = PAGE_SIZE;
+    hasMore = rows.length > visibleCount;
+    renderTabs();
+    renderList();
+  }
+
+  let profileCache = new Map();
 
   function renderTabs() {
     const tabsEl = pageEl?.querySelector('#vyRxpTabs');
@@ -362,54 +438,9 @@
         const next = btn.dataset.rxTab;
         if (next === activeFilter) return;
         activeFilter = next;
-        renderTabs();
-        loadPage(true);
+        applyFilterAndRender();
       };
     });
-  }
-
-  async function loadProfiles(list) {
-    const ids = [...new Set(list.map(r => r.user_id).filter(Boolean))];
-    if (!ids.length) return new Map();
-    const q = ids.map(encodeURIComponent).join(',');
-    try {
-      const ps = await api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,username,avatar_url,is_verified`)
-        .catch(() => api(`/rest/v1/profiles?id=in.(${q})&select=id,full_name,avatar_url`));
-      return new Map((ps || []).map(p => [String(p.id), p]));
-    } catch {
-      return new Map();
-    }
-  }
-
-  async function loadPage(reset = false) {
-    if (!pageEl || !activeCommentId || loading) return;
-    loading = true;
-    const body = pageEl.querySelector('#vyRxpBody');
-    if (reset) {
-      rows = [];
-      offset = 0;
-      hasMore = false;
-      if (body) body.innerHTML = `<div class="vy-rxp-empty">${esc(T('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Yükleniyor…'))}</div>`;
-    }
-    try {
-      const filter = activeFilter !== 'all' ? `&reaction_type=eq.${encodeURIComponent(activeFilter)}` : '';
-      const data = await api(
-        `/rest/v1/comment_reactions?comment_id=eq.${encodeURIComponent(activeCommentId)}${filter}&select=id,user_id,reaction_type,created_at&order=created_at.desc&limit=${PAGE_SIZE}&offset=${offset}`
-      );
-      const batch = (Array.isArray(data) ? data : []).filter(r => !blockedSet.has(String(r.user_id)));
-      const pMap = await loadProfiles(batch);
-      const enriched = batch.map(r => ({ ...r, profile: pMap.get(String(r.user_id)) || null }));
-      rows = reset ? enriched : rows.concat(enriched);
-      offset += Array.isArray(data) ? data.length : 0;
-      hasMore = Array.isArray(data) && data.length === PAGE_SIZE;
-      renderList();
-    } catch (err) {
-      if (body) {
-        body.innerHTML = `<div class="vy-rxp-empty">${esc(T('تعذّر تحميل التفاعلات: ', 'Failed to load reactions: ') + (err?.message || err))}</div>`;
-      }
-    } finally {
-      loading = false;
-    }
   }
 
   function renderList() {
@@ -419,67 +450,64 @@
       body.innerHTML = `<div class="vy-rxp-empty">${esc(T('لا توجد تفاعلات بعد', 'No reactions yet', 'Aucune réaction pour le moment', 'Henüz tepki yok'))}</div>`;
       return;
     }
-    const itemsHtml = rows.map(r => {
-      const p = r.profile || {};
+    const shown = rows.slice(0, visibleCount);
+    const itemsHtml = shown.map(r => {
+      const p = profileCache.get(r.user_id) || {};
       const name = p.full_name || T('عضو VYBORA', 'VYBORA member');
-      const handle = p.username ? '@' + String(p.username).replace(/^@+/, '') : '';
-      const badge = BR()?.vyBadgeIf ? BR().vyBadgeIf(p) : '';
-      const rt = String(r.reaction_type || 'like').toLowerCase();
       const av = p.avatar_url
         ? `<div class="avatar"><img src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()"></div>`
-        : `<div class="avatar">${esc(name.charAt(0).toUpperCase() || 'V')}</div>`;
+        : `<div class="avatar">${esc((name || 'V').charAt(0).toUpperCase())}</div>`;
       return `
         <button type="button" class="vy-rxp-row" data-rx-user="${esc(r.user_id)}">
-          <div class="vy-rxp-av-wrap">
-            ${av}
-            <span class="vy-rxp-av-badge">${renderIcon(rt, 'sm')}</span>
-          </div>
-          <div class="vy-rxp-meta">
-            <div class="vy-rxp-name">${esc(name)}${badge}</div>
-            ${handle ? `<div class="vy-rxp-handle">${esc(handle)}</div>` : ''}
-          </div>
-          <div class="vy-rxp-trailing">${renderIcon(rt, 'sm')}</div>
+          <div class="vy-rxp-av-wrap">${av}</div>
+          <div class="vy-rxp-meta"><div class="vy-rxp-name">${esc(name)}</div></div>
         </button>`;
     }).join('');
-
     const moreHtml = hasMore
       ? `<button type="button" class="btn secondary vy-rxp-more" id="vyRxpMoreBtn">${esc(T('عرض المزيد', 'Load more', 'Charger plus', 'Daha fazla'))}</button>`
       : '';
-
     body.innerHTML = itemsHtml + moreHtml;
 
     body.querySelectorAll('[data-rx-user]').forEach(btn => {
-      btn.onclick = () => {
-        const targetUid = btn.dataset.rxUser;
-        close(true);
-        document.querySelectorAll('.vy-v55-sheet-back').forEach(x => x.remove());
-        if (targetUid && uid() && String(targetUid) === String(uid())) {
-          BR()?.navigate?.('profile');
-          return;
-        }
-        // Trigger existing profile view delegation
-        const proxy = document.createElement('a');
-        proxy.setAttribute('data-profile-id', targetUid);
-        document.body.appendChild(proxy);
-        proxy.click();
-        proxy.remove();
-      };
+      btn.onclick = () => openReactorProfile(btn.dataset.rxUser);
     });
-
     const moreBtn = body.querySelector('#vyRxpMoreBtn');
     if (moreBtn) {
       moreBtn.onclick = () => {
-        moreBtn.disabled = true;
-        moreBtn.textContent = T('جارٍ التحميل…', 'Loading…');
-        loadPage(false);
+        visibleCount += PAGE_SIZE;
+        hasMore = visibleCount < rows.length;
+        renderList();
       };
     }
   }
 
+  // Row navigation: open the exact reactor user's Personal Profile via the
+  // existing [data-profile-id] profile navigation system.
+  function openReactorProfile(userId) {
+    if (userId == null) return;
+    // Close the list (restoring the previous screen/scroll) before opening
+    // the target user's Personal Profile.
+    close();
+    // Close any stage overlay that might be open.
+    document.querySelectorAll('.vy-v55-sheet-back').forEach(x => x.remove());
+    if (String(userId) === String(uid())) {
+      if (typeof window.navigate === 'function') window.navigate('profile');
+      else if (BR()?.navigate) BR().navigate('profile');
+      return;
+    }
+    const proxy = document.createElement('a');
+    proxy.setAttribute('data-profile-id', String(userId));
+    document.body.appendChild(proxy);
+    proxy.click();
+    proxy.remove();
+  }
+
+  /* ------------------------------------------------------------ realtime */
   function startRealtime() {
     stopRealtime();
+    if (!uid() || !targetId) return;
     const token = st().session?.access_token;
-    if (!token || !activeCommentId) return;
+    if (!token) return;
     const base = BR()?.supabaseUrl || SUPABASE_URL;
     const key = BR()?.supabaseKey || SUPABASE_KEY;
     const wsUrl = base.replace(/^https/i, 'wss') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(key) + '&vsn=1.0.0';
@@ -490,7 +518,7 @@
     rtWs.onopen = () => {
       try {
         rtWs.send(JSON.stringify({
-          topic: 'realtime:public:comment_reactions:' + activeCommentId,
+          topic: 'realtime:public:' + tableFor(targetType) + ':' + targetId,
           event: 'phx_join',
           payload: {
             config: {
@@ -499,8 +527,8 @@
               postgres_changes: [{
                 event: '*',
                 schema: 'public',
-                table: 'comment_reactions',
-                filter: 'comment_id=eq.' + activeCommentId
+                table: tableFor(targetType),
+                filter: colFor(targetType) + '=eq.' + targetId
               }]
             },
             access_token: token
@@ -510,7 +538,9 @@
       } catch {}
       rtHeartbeat = setInterval(() => {
         if (rtWs && rtWs.readyState === 1) {
-          try { rtWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++rtRef) })); } catch {}
+          try {
+            rtWs.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++rtRef) }));
+          } catch {}
         }
       }, 28000);
     };
@@ -518,9 +548,9 @@
     rtWs.onmessage = ev => {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.event === 'postgres_changes' && pageEl) {
-          loadCounts();
-          loadPage(true);
+        if (msg.event === 'postgres_changes') {
+          // Reload from the real database (source of truth).
+          loadData();
         }
       } catch {}
     };
@@ -535,15 +565,57 @@
     }
   }
 
-  async function open(commentId, opts = {}) {
-    if (!commentId) return;
+  /* ---------------------------------------------------------------- open */
+  function close(silent = false) {
+    stopRealtime();
+    if (pageEl) {
+      pageEl.remove();
+      pageEl = null;
+    }
+    document.querySelectorAll('.vy-rxp-backdrop').forEach(x => x.remove());
+    const y = savedScrollY;
+    const el = originEl;
+    targetId = null;
+    targetType = 'comment';
+    activeFilter = 'all';
+    originEl = null;
+    if (!silent) {
+      requestAnimationFrame(() => {
+        if (y) window.scrollTo(0, y);
+      });
+    }
+  }
+
+  function isOpen() {
+    return !!pageEl;
+  }
+
+  function closeAllOverlays() {
+    if (typeof window.closeModal === 'function') {
+      try { window.closeModal(); } catch {}
+    }
+    if (window.VYBORA_COMMENTS_V2?.close) {
+      try { window.VYBORA_COMMENTS_V2.close(); } catch {}
+    }
+    if (window.VYBORA_COMMENT_REACTIONS?.closePicker) {
+      try { window.VYBORA_COMMENT_REACTIONS.closePicker(); } catch {}
+    }
+  }
+
+  function open(target, opts = {}) {
+    const t = resolveTarget(target, opts);
+    if (!t) return;
     injectCSS();
     close(true);
+    closeAllOverlays();
 
     savedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-    originCommentEl = opts.commentEl || document.querySelector(`.comment[data-comment="${CSS.escape(String(commentId))}"]`);
-    activeCommentId = String(commentId);
-    activeFilter = opts.filter && TYPES.includes(opts.filter) ? opts.filter : 'all';
+    originEl = (opts && (opts.originEl || opts.commentEl))
+      || document.querySelector(`.comment[data-comment="${CSS.escape(t.id)}"]`)
+      || document.querySelector(`.post[data-post="${CSS.escape(t.id)}"]`);
+    targetId = t.id;
+    targetType = t.type;
+    activeFilter = (opts && opts.filter && TYPES.includes(opts.filter)) ? opts.filter : 'all';
 
     pageEl = document.createElement('section');
     pageEl.id = 'vyRxPage';
@@ -556,59 +628,59 @@
         <button type="button" class="vy-rxp-back" id="vyRxpBack" aria-label="${esc(T('رجوع', 'Back', 'Retour', 'Geri'))}">
           <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <h2 class="vy-rxp-title">${esc(T('التفاعلات', 'Reactions', 'Réactions', 'Tepkiler'))}</h2>
+        <h2 class="vy-rxp-title">${esc(LIST_TITLE)}</h2>
       </header>
       <div class="vy-rxp-tabs" id="vyRxpTabs"></div>
       <div class="vy-rxp-body" id="vyRxpBody">
-        <div class="vy-rxp-empty">${esc(T('جارٍ التحميل…', 'Loading…'))}</div>
+        <div class="vy-rxp-empty">${esc(T('جارٍ التحميل…', 'Loading…', 'Chargement…', 'Yükleniyor…'))}</div>
       </div>
     `;
     pageEl.querySelector('#vyRxpBack').onclick = () => close(false);
+    // Backdrop (below the page) closes the list when clicked outside.
+    const back = document.createElement('div');
+    back.className = 'vy-rxp-backdrop';
+    back.setAttribute('data-vy-fullscreen', '1');
+    document.body.appendChild(back);
+    back.onclick = () => close(false);
     document.body.appendChild(pageEl);
     document.body.classList.add('vy-overlay-open');
 
-    // Infinite scroll pagination inside the dedicated list
+    // Infinite scroll / load more support inside the list body.
     const body = pageEl.querySelector('#vyRxpBody');
     body.addEventListener('scroll', () => {
       if (hasMore && !loading && (body.scrollHeight - body.scrollTop - body.clientHeight < 140)) {
-        loadPage(false);
+        loadMore();
       }
     }, { passive: true });
 
-    await loadBlockedSet();
-    renderTabs();
-    await Promise.all([loadCounts(), loadPage(true)]);
-    startRealtime();
+    loadData().then(() => {
+      startRealtime();
+    });
   }
 
-  function close(silent = false) {
-    stopRealtime();
-    if (pageEl) {
-      pageEl.remove();
-      pageEl = null;
-    }
-    const y = savedScrollY;
-    const el = originCommentEl;
-    activeCommentId = null;
-    originCommentEl = null;
-    if (!silent) {
-      requestAnimationFrame(() => {
-        if (y) window.scrollTo(0, y);
-        if (el && el.isConnected) {
-          el.classList.add('vy-cm-selected');
-          setTimeout(() => el.classList.remove('vy-cm-selected'), 900);
-        }
-      });
-    }
+  function loadMore() {
+    if (!hasMore) return;
+    // Rows are already loaded; just reveal more.
+    visibleCount += PAGE_SIZE;
+    hasMore = visibleCount < rows.length;
+    renderList();
   }
 
-  function isOpen() {
-    return !!pageEl;
-  }
+  // Compatibility alias + unified API.
+  window.VYBORA_REACTORS_LIST = {
+    open,
+    close,
+    isOpen,
+    refreshTarget(id) {
+      if (targetId && String(targetId) === String(id) && pageEl) {
+        loadData();
+      }
+    }
+  };
+  // Legacy entry point keeps working (string id => comment target).
+  window.VYBORA_COMMENT_REACTIONS_PAGE = { open, close, isOpen };
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && pageEl) close(false);
   });
-
-  window.VYBORA_COMMENT_REACTIONS_PAGE = { open, close, isOpen };
 })();

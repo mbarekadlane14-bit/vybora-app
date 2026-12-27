@@ -156,7 +156,7 @@
     picker.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
     picker.innerHTML = KEYS.map(k => `
       <button type="button" role="menuitem" data-vy-react="${k}"
-        title="${esc(labelOf(k))}" aria-label="${esc(labelOf(k))}">${icon(k, 'lg')}</button>
+        title="${esc(labelOf(k))}" aria-label="${esc(labelOf(k))}">${icon(k, 'lg')} <span>${esc(labelOf(k))}</span></button>
     `).join('');
     document.body.appendChild(picker);
     pickerEl = picker;
@@ -204,6 +204,12 @@
     return t || null;
   }
 
+  // The Facebook-style "لايك" action button (data-vy-like-action).
+  function isLikeActionTrigger(el) {
+    if (!el) return false;
+    return !!(el.dataset.vyLikeAction || (el.hasAttribute && el.hasAttribute('data-vy-like-action')));
+  }
+
   function triggerPicker(trigger) {
     const cid = trigger.dataset.cid || trigger.closest('[data-cid]')?.dataset.cid;
     if (!cid) return;
@@ -221,6 +227,7 @@
     const clearPress = () => { clearTimeout(longPressTimer); longPressTimer = null; };
     const startPress = trigger => {
       clearPress();
+      longPressFiredUntil = 0;
       longPressTimer = setTimeout(() => {
         longPressFiredUntil = Date.now() + 700;
         triggerPicker(trigger);
@@ -261,12 +268,31 @@
       }
       e.stopPropagation();
       if (Date.now() < longPressFiredUntil) { e.preventDefault(); return; }
+      if (isLikeActionTrigger(t)) {
+        // Normal tap/click on the "لايك" action: toggle the default Like
+        // (add 👍 if none, remove 👍 if already liked, switch to 👍 if the
+        // user has a different reaction).
+        try { toggle(t, { chosenType: 'like' }); } catch {}
+        return;
+      }
       triggerPicker(t);
     });
 
     document.addEventListener('keydown', e => {
       const t = resolveTrigger(e.target);
       if (!t) return;
+      if (isLikeActionTrigger(t)) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          try { toggle(t, { chosenType: 'like' }); } catch {}
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerPicker(t);
+        }
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
         e.preventDefault();
         e.stopPropagation();
@@ -300,13 +326,19 @@
       el.dataset.current = mine || '';
       el.classList.toggle('active', !!mine);
       if (isTrigger) {
-        const ico = el.querySelector('.vy-creact-ico');
-        if (ico) ico.innerHTML = icon(mine || 'like', 'sm');
+        // Facebook-style like action: the visible label is always "لايك"
+        // and no emoji is displayed next to it. Only the color (the active
+        // class) changes when the current user has reacted.
         const label = el.querySelector('.vy-creact-label');
-        if (label) label.textContent = mine ? labelOf(mine) : T('تفاعل', 'React', 'Réagir', 'Tepki ver');
-        el.setAttribute('aria-label', mine
-          ? T(`تفاعلك: ${labelOf(mine)} · تغيير التفاعل`, `Reacted: ${labelOf(mine)} · Change reaction`, `Réaction : ${labelOf(mine)} · Modifier`, `Tepkiniz: ${labelOf(mine)}`)
-          : T('تفاعل', 'React', 'Réagir', 'Tepki ver'));
+        if (el.dataset.vyLikeAction || el.hasAttribute('data-vy-like-action')) {
+          if (label) label.textContent = 'لايك';
+          el.setAttribute('aria-label', 'لايك');
+        } else {
+          if (label) label.textContent = mine ? labelOf(mine) : T('تفاعل', 'React', 'Réagir', 'Tepki ver');
+          el.setAttribute('aria-label', mine
+            ? T(`تفاعلك: ${labelOf(mine)} · تغيير التفاعل`, `Reacted: ${labelOf(mine)} · Change reaction`, `Réaction : ${labelOf(mine)} · Modifier`, `Tepkiniz: ${labelOf(mine)}`)
+            : T('تفاعل', 'React', 'Réagir', 'Tepki ver'));
+        }
       } else {
         const n = el.querySelector('.vy-creact-n');
         if (n) n.textContent = String(total);
@@ -380,6 +412,12 @@
           { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: JSON.stringify({ comment_id: cidNum, user_id: me, reaction_type: chosenType }) });
         try { window.VYBORA_REACTIONS?.burst(btn, chosenType); window.vySnd?.('reaction'); } catch {}
+      }
+      // Re-read the real database state for this comment and repaint.
+      await fetchRows([cid]).catch(() => {});
+      // Keep the unified reactors list (if open) in sync.
+      if (typeof window.VYBORA_REACTORS_LIST?.refreshTarget === 'function') {
+        try { window.VYBORA_REACTORS_LIST.refreshTarget(cid); } catch {}
       }
       Engagement.invalidate();
       Engagement.refreshVisible();
@@ -581,9 +619,10 @@
       .vy-v69-picker{position:fixed!important;inset:auto!important;z-index:2147483450!important}
       .vy-creact.vy-cm-react-trigger{display:inline-flex!important;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
         background:rgba(var(--accent-rgb,139,92,246),.08);border:1px solid var(--line,rgba(168,85,247,.28));
-        color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;touch-action:manipulation}
+        color:var(--muted,#b6aad6);font-size:11.5px;font-weight:700;cursor:pointer;touch-action:manipulation}
       .vy-creact.vy-cm-react-trigger.active{color:var(--accent,#a78bfa);border-color:var(--accent,#8b5cf6);
         background:rgba(var(--accent-rgb,139,92,246),.16)}
+      .vy-creact.vy-cm-react-trigger .vy-creact-ico{display:none !important}
       .vy-creact.vy-cm-react-trigger:focus-visible,.vy-creact-pop button:focus-visible{outline:2px solid var(--accent,#8b5cf6);outline-offset:2px}
       .vy-creact.vy-cm-react-badge[data-has-count="0"]{display:none}
       .vy-cm-time{display:block;font-size:10.5px;color:var(--muted,#94a3b8);margin-top:4px;line-height:1.3}

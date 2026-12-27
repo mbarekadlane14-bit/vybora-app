@@ -3028,6 +3028,16 @@
     root.querySelectorAll('[data-stage-post-more]').forEach(b => { b.onclick = () => { const p = byId(b.dataset.stagePostMore); if (p) openStagePostMenu(stage, p); }; });
     root.querySelectorAll('[data-stage-media-post]').forEach(el => { el.onclick = () => { const p = byId(el.dataset.stageMediaPost); if (p) openStageMediaViewer(stage, p); }; });
     root.querySelectorAll('[data-rail-video]').forEach(el => { el.onclick = () => { const p = byId(el.dataset.railVideo); if (p) openStageMediaViewer(stage, p); }; });
+    // Stage post like counts open the unified reactors list (same interface
+    // as posts/comments).
+    root.querySelectorAll('[data-like-count]').forEach(el => {
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const pid = el.dataset.likeCount;
+        if (window.VYBORA_REACTORS_LIST?.open) window.VYBORA_REACTORS_LIST.open({ type: 'post', id: pid });
+      });
+    });
   }
 
   function bindStageComposer(stage, root) {

@@ -389,10 +389,22 @@
       activeSheet = null;
     }
     document.querySelectorAll('.vy-cm-sheet-back').forEach(el => el.remove());
+    // Also close any open reaction picker or unified reactors list so only
+    // one overlay can be active at a time.
+    if (window.VYBORA_COMMENT_REACTIONS?.closePicker) {
+      try { window.VYBORA_COMMENT_REACTIONS.closePicker(); } catch {}
+    }
+    if (window.VYBORA_REACTORS_LIST?.close) {
+      try { window.VYBORA_REACTORS_LIST.close(); } catch {}
+    }
   }
 
   function openSheet(html, row) {
     closeActiveSheet();
+    // Close any other overlay (legacy modal, reactors list, reaction picker).
+    if (typeof window.closeModal === 'function') {
+      try { window.closeModal(); } catch {}
+    }
     const back = document.createElement('div');
     back.className = 'vy-cm-sheet-back';
     back.setAttribute('data-vy-fullscreen', '1');
@@ -784,6 +796,8 @@
 
     back.querySelectorAll('[data-cm-act]').forEach(btn => {
       btn.onclick = () => {
+        // Close the action panel when an action is selected.
+        closeActiveSheet();
         const act = btn.dataset.cmAct;
         if (act === 'edit') {
           openEditDialog(row, card, postId);
@@ -824,7 +838,10 @@
     const content = String(c.content || '');
     const audio = c.audio_url ? `<audio controls preload="none" src="${esc(c.audio_url)}"></audio>` : '';
     const ico = window.VYBORA_REACTIONS ? window.VYBORA_REACTIONS.renderIcon('like', 'sm') : '👍';
-    const reactLabel = T('تفاعل', 'React', 'Réagir', 'Tepki ver');
+    // Facebook-style like action: the visible label is always "لايك" and no
+    // emoji is displayed next to it. The reaction color changes to the VYBORA
+    // theme when the current user has reacted.
+    const reactLabel = 'لايك';
     const timeHtml = c.created_at
       ? `<div class="vy-cm-time" data-vy-time="${esc(c.created_at)}" datetime="${esc(c.created_at)}">${esc(window.VYBORA_TIME ? window.VYBORA_TIME.format(c.created_at) : new Date(c.created_at).toLocaleString())}</div>`
       : '';
@@ -841,8 +858,7 @@
           ${audio}
           ${timeHtml}
           <div class="vy-reply-actions">
-            <button type="button" class="vy-creact vy-cm-react-trigger" data-react-trigger="1" data-cid="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(reactLabel)}">
-              <span class="vy-creact-ico">${ico}</span>
+            <button type="button" class="vy-creact vy-cm-react-trigger" data-react-trigger="1" data-vy-like-action="1" data-cid="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(reactLabel)}">
               <span class="vy-creact-label">${esc(reactLabel)}</span>
             </button>
             <span class="vy-creact-wrap">
@@ -856,6 +872,13 @@
           </div>
         </div>
       </div>`;
+  }
+
+  // Targets that are existing interactive controls inside a comment must not
+  // trigger the comment action panel when pressed.
+  function cmIsInteractiveTarget(target) {
+    if (!target || !target.closest) return false;
+    return !!target.closest('button, input, textarea, select, label, audio, video, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, .vy-cm-react-opt, .comment-menu, [data-profile-id], [data-open-stage], [data-cm-act], [data-cm-react]');
   }
 
   function bindTapToInteract(row, card, postId) {
@@ -872,32 +895,29 @@
 
     let lpTimer = null;
     let lpFired = false;
+    const cancelPress = () => { clearTimeout(lpTimer); lpTimer = null; };
     bubble.addEventListener('pointerdown', e => {
-      if (e.button === 2) return;
-      if (e.target.closest('a, audio, video, button, input, textarea, select, label, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, [data-profile-id], [data-open-stage]')) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      if (cmIsInteractiveTarget(e.target)) return;
       lpFired = false;
+      cancelPress();
       lpTimer = setTimeout(() => {
         lpFired = true;
         openMenu();
       }, 420);
     });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bubble.addEventListener(ev, () => clearTimeout(lpTimer)));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bubble.addEventListener(ev, cancelPress));
     bubble.addEventListener('contextmenu', e => {
-      if (e.target.closest('a, audio, video, button, input, textarea, select, label')) return;
+      if (cmIsInteractiveTarget(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
+      cancelPress();
       openMenu();
     });
 
     bubble.addEventListener('click', e => {
       if (lpFired) { lpFired = false; e.stopPropagation(); return; }
-      if (e.target.closest('a, audio, video, button, input, textarea, select, label, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, [data-profile-id], [data-open-stage]')) {
-        return;
-      }
-      // Do not trigger if the user is actively selecting text to copy manually
-      const sel = window.getSelection?.();
-      if (sel && sel.toString().trim().length > 0) return;
-
+      if (cmIsInteractiveTarget(e.target)) return;
       e.stopPropagation();
       openMenu();
     });

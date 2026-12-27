@@ -1270,6 +1270,16 @@
         active?.play?.().catch(() => {});
       };
       slide.querySelector('.vy-v55-like').onclick = (e) => toggleReelLike(slide, e.currentTarget);
+      // The reel like count opens the unified reactors list (same interface
+      // as posts/comments). Clicking the heart itself still toggles like.
+      const likeCountEl = slide.querySelector('.vy-v55-like small');
+      if (likeCountEl) {
+        likeCountEl.style.cursor = 'pointer';
+        likeCountEl.addEventListener('click', e => {
+          e.stopPropagation();
+          if (window.VYBORA_REACTORS_LIST?.open) window.VYBORA_REACTORS_LIST.open({ type: 'reel', id: String(slide.dataset.post) });
+        });
+      }
       slide.querySelector('.vy-v55-cmt').onclick = (e) => { e.stopPropagation(); openReelComments(slide); };
       slide.querySelector('.vy-v55-share').onclick = (e) => {
         e.stopPropagation();
