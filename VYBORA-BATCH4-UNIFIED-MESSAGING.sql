@@ -71,7 +71,7 @@ begin
         if v_uid is null then
           raise exception 'Authentication required';
         end if;
-        select coalesce(owner_user_id, owner_id)
+        select owner_user_id
           into v_owner
           from public.vy_stages
          where id = p_stage_id;
@@ -228,7 +228,7 @@ begin
   if p_stage_id is null or p_user_id is null then
     return false;
   end if;
-  select coalesce(owner_user_id, owner_id)
+  select owner_user_id
     into v_owner
     from public.vy_stages
    where id = p_stage_id;
@@ -309,7 +309,7 @@ begin
     raise exception 'Stage ID is required';
   end if;
 
-  select id, name, avatar_url, handle, coalesce(owner_user_id, owner_id) as owner_id
+  select id, name, avatar_url, handle, owner_user_id
     into v_stage
     from public.vy_stages
    where id = p_stage_id;
@@ -318,14 +318,14 @@ begin
     raise exception 'Stage not found';
   end if;
 
-  v_owner := v_stage.owner_id;
+  v_owner := v_stage.owner_user_id;
 
   -- Validate actor Stage permission if acting as a Stage
   if p_actor_stage_id is not null then
     if not public.vy_can_act_as_stage(p_actor_stage_id, v_uid) then
       raise exception 'Not authorized to message as this Stage';
     end if;
-    select id, name, avatar_url, handle, coalesce(owner_user_id, owner_id) as owner_id
+    select id, name, avatar_url, handle, owner_user_id
       into v_actor_stage
       from public.vy_stages
      where id = p_actor_stage_id;

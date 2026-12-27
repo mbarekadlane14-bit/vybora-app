@@ -532,11 +532,27 @@
     };
   }
 
+  function isContentOwner(card) {
+    const me = uid();
+    if (!me || !card) return false;
+    if (String(card.dataset.owner || '') === String(me)) return true;
+    const postStageId = card.dataset.stageId || '';
+    if (postStageId) {
+      try {
+        const activeStageId = window.VYBORA_STAGE?.getActive?.()?.stageId;
+        if (window.VYBORA_STAGE?.isActingAsStage?.() && activeStageId && String(activeStageId) === String(postStageId)) {
+          return true;
+        }
+      } catch {}
+    }
+    return false;
+  }
+
   function openDeleteConfirm(row, card, postId) {
     const me = uid();
     const meta = getCommentMeta(row);
     const isOwner = me && String(meta.ownerId) === String(me);
-    const isPostOwner = me && String(card?.dataset?.owner || '') === String(me);
+    const isPostOwner = isContentOwner(card);
     if (!isOwner && !isPostOwner) {
       toast(T('ليست لديك صلاحية حذف هذا التعليق', 'You do not have permission to delete this comment', 'Vous n’avez pas la permission de supprimer ce commentaire', 'Bu yorumu silme izniniz yok'));
       return;
@@ -835,7 +851,35 @@
     const bubble = row.querySelector(':scope > .comment-bubble');
     if (!bubble || bubble.dataset.vyCmBound) return;
     bubble.dataset.vyCmBound = '1';
+
+    const openMenu = () => {
+      const me = uid();
+      const isMine = !!(me && String(row.dataset.owner) === String(me));
+      const isPostOwner = isContentOwner(card);
+      openCommentActionSheet(row, card, postId, isMine, isPostOwner);
+    };
+
+    let lpTimer = null;
+    let lpFired = false;
+    bubble.addEventListener('pointerdown', e => {
+      if (e.button === 2) return;
+      if (e.target.closest('a, audio, video, button, input, textarea, select, label, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, [data-profile-id], [data-open-stage]')) return;
+      lpFired = false;
+      lpTimer = setTimeout(() => {
+        lpFired = true;
+        openMenu();
+      }, 420);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bubble.addEventListener(ev, () => clearTimeout(lpTimer)));
+    bubble.addEventListener('contextmenu', e => {
+      if (e.target.closest('a, audio, video, button, input, textarea, select, label')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openMenu();
+    });
+
     bubble.addEventListener('click', e => {
+      if (lpFired) { lpFired = false; e.stopPropagation(); return; }
       if (e.target.closest('a, audio, video, button, input, textarea, select, label, .vy-inline-reply, .vy-reply-btn, .vy-show-replies, .vy-creact, [data-profile-id], [data-open-stage]')) {
         return;
       }
@@ -844,10 +888,7 @@
       if (sel && sel.toString().trim().length > 0) return;
 
       e.stopPropagation();
-      const me = uid();
-      const isMine = !!(me && String(row.dataset.owner) === String(me));
-      const isPostOwner = !!(me && String(card?.dataset?.owner || '') === String(me));
-      openCommentActionSheet(row, card, postId, isMine, isPostOwner);
+      openMenu();
     });
   }
 

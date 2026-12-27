@@ -451,7 +451,8 @@
     body.querySelectorAll('[data-rx-user]').forEach(btn => {
       btn.onclick = () => {
         const targetUid = btn.dataset.rxUser;
-        close();
+        close(true);
+        document.querySelectorAll('.vy-v55-sheet-back').forEach(x => x.remove());
         if (targetUid && uid() && String(targetUid) === String(uid())) {
           BR()?.navigate?.('profile');
           return;

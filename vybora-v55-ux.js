@@ -1322,16 +1322,24 @@
     document.querySelectorAll('.vy-v55-sheet-back').forEach(x => x.remove());
     const back = document.createElement('div');
     back.className = 'vy-v55-sheet-back';
-    back.innerHTML = `<div class="vy-v55-sheet" role="dialog" aria-modal="true">
+    back.innerHTML = `<div class="vy-v55-sheet post" role="dialog" aria-modal="true" data-post="${esc(postId)}" data-owner="${esc(slide.dataset.owner || '')}" data-stage-id="${esc(slide.dataset.stageId || '')}">
       <div class="vy-v55-sheet-head"><h3>${esc(L('التعليقات', 'Comments'))}</h3><button type="button" class="vy-v55-sheet-close" data-close>✕</button></div>
-      <div id="vyV55CmtList" class="small muted">${esc(L('جارٍ التحميل…', 'Loading…'))}</div>
-      <div style="display:flex;gap:8px;min-width:0"><input id="vyV55CmtInput" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(168,85,247,.35);background:rgba(12,6,28,.8);color:#fff" placeholder="${esc(L('اكتب تعليقاً…', 'Write a comment…'))}"><button type="button" class="vy-v55-primary" id="vyV55CmtSend" style="width:auto;flex:0 0 auto;padding:0 18px">➤</button></div>
+      <div id="vyV55CmtList" class="comment-list" style="max-height:56dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0">${esc(L('جارٍ التحميل…', 'Loading…'))}</div>
+      <div style="display:flex;gap:8px;min-width:0"><input id="vyV55CmtInput" class="comment-input" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(168,85,247,.35);background:rgba(12,6,28,.8);color:#fff" placeholder="${esc(L('اكتب تعليقاً…', 'Write a comment…'))}"><button type="button" class="vy-v55-primary" id="vyV55CmtSend" style="width:auto;flex:0 0 auto;padding:0 18px">➤</button></div>
     </div>`;
     document.body.appendChild(back);
+    const sheetCard = back.querySelector('.vy-v55-sheet');
     const close = () => back.remove();
     back.onclick = e => { if (e.target === back || e.target.closest('[data-close]')) close(); };
-    const list = back.querySelector('#vyV55CmtList');
     const load = async () => {
+      // Reuse the unified Facebook-style comments system (vybora-comments-v2.js):
+      // tap/long-press 6-emoji reaction bar + Edit/Copy/Reply/Report/Delete (author OR Reel owner in Personal/Stage Mode)
+      // + clickable reaction count badge opening the full-screen Reactions breakdown page!
+      if (typeof window.loadComments === 'function') {
+        await window.loadComments(sheetCard, postId);
+        return;
+      }
+      const list = back.querySelector('#vyV55CmtList');
       try {
         const rows = await api(`/rest/v1/comments?post_id=eq.${encodeURIComponent(postId)}&select=*&order=created_at.asc&limit=80`).catch(() => []);
         const ids = [...new Set((rows || []).map(r => r.user_id).filter(Boolean))];
@@ -1349,7 +1357,7 @@
       const content = inp.value.trim();
       if (!content || !uid()) return;
       try {
-        await api('/rest/v1/comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ post_id: Number(postId), user_id: uid(), content }) });
+        await api('/rest/v1/comments', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ post_id: Number(postId), user_id: uid(), content, parent_id: null }) });
         inp.value = '';
         await load();
         const cnt = slide.querySelector('.vy-v55-cmt small');

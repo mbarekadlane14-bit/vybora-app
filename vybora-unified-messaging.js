@@ -51,11 +51,26 @@
     const style = document.createElement('style');
     style.id = 'vyUnifiedMsgCss';
     style.textContent = `
-      /* Enforce ONE unified Messages page — hide separate floating Stage inbox entry */
-      .vysm56-stage-entry {
+      /* In Personal Mode: hide separate floating Stage inbox button (ONE unified inbox).
+         In Stage Mode: show Stage Messages icon prominently for incoming Stage messages & AI/auto-reply settings! */
+      body:not(.vy-stage-mode) .vysm56-stage-entry {
         display: none !important;
         visibility: hidden !important;
         pointer-events: none !important;
+      }
+      body.vy-stage-mode .vysm56-stage-entry {
+        display: grid !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        place-items: center !important;
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+        border-radius: 12px !important;
+        background: rgba(139, 92, 246, 0.24) !important;
+        border: 1px solid rgba(192, 132, 252, 0.5) !important;
+        color: #f6f3ff !important;
+        position: relative !important;
       }
       /* Subtle Stage identity pill inside the standard Messages list & chat header */
       .vy-um-stage-pill {
@@ -211,10 +226,15 @@
         fallbackV56: origStartDM ? () => origStartDM(stageOrId) : null
       });
 
-    V56.messageMyStage = stageId =>
-      openStageConversationUnified(stageId, {
+    V56.messageMyStage = stageId => {
+      // Stage Owner viewing/managing their own Stage inbox opens Stage inbox with all Stage settings & AI rules
+      if (document.body.classList.contains('vy-stage-mode') && typeof origMsgMyStage === 'function') {
+        return origMsgMyStage(stageId);
+      }
+      return openStageConversationUnified(stageId, {
         fallbackV56: origMsgMyStage ? () => origMsgMyStage(stageId) : null
       });
+    };
   }
 
   function installUnifiedFilters() {
