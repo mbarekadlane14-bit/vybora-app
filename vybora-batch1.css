@@ -1,0 +1,266 @@
+/* VYBORA Batch 1 — Batch 1 CSS (vybora-batch1.css?v=72)
+ * .b1* prefixed classes, purple theme with fallbacks, dark mode,
+ * RTL-safe logical properties, min-width:0, flex-wrap:wrap,
+ * overflow-wrap:anywhere, bottom-sheet modals/popovers on small screens.
+ */
+:root {
+  --b1-accent: var(--accent, #7257e8);
+  --b1-accent-rgb: var(--accent-rgb, 114, 87, 232);
+  --b1-bg: var(--bg, #f4f5f9);
+  --b1-surface: var(--surface, #ffffff);
+  --b1-surface2: var(--surface2, #f0eff8);
+  --b1-text: var(--text, #202033);
+  --b1-muted: var(--muted, #77798b);
+  --b1-line: var(--line, #e7e7ef);
+  --b1-danger: var(--danger, #dc4660);
+  --b1-radius: var(--radius, 18px);
+  --b1-shadow: 0 8px 30px rgba(25, 20, 60, .07);
+}
+body.dark,
+body[data-theme="dark"] {
+  --b1-bg: #11121a;
+  --b1-surface: #1b1d29;
+  --b1-surface2: #262838;
+  --b1-text: #f2f2f8;
+  --b1-muted: #a4a6b8;
+  --b1-line: #303244;
+  --b1-shadow: 0 8px 30px rgba(0, 0, 0, .22);
+}
+.b1-notif-center, .b1-friends, .b1-stage-rels, .b1-modal-card, .b1-notif-pop, .b1-modal {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.b1-notif-center, .b1-friends, .b1-stage-rels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.b1-notif-head, .b1-notif-chips, .b1-notif-tabs, .b1-notif-toolbar,
+.b1-friends-search, .b1-friends-tabs, .b1-stage-rels-head,
+.b1-stage-rels-subtabs, .b1-stage-follow-bar, .b1-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.b1-notif-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+.b1-chip, .b1-tab, .b1-ftab, .b1-stab, .b1-fact, .b1-notif-menu-btn, .b1-notif-bell {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--b1-surface2);
+  color: var(--b1-text);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  touch-action: manipulation;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.b1-chip:hover, .b1-tab:hover, .b1-ftab:hover, .b1-stab:hover, .b1-fact:hover, .b1-notif-menu-btn:hover {
+  border-color: rgba(var(--b1-accent-rgb), .35);
+}
+.b1-chip.active, .b1-tab.active, .b1-ftab.active, .b1-stab.active, .b1-primary-btn {
+  background: rgba(var(--b1-accent-rgb), .14);
+  color: var(--b1-accent);
+  border-color: rgba(var(--b1-accent-rgb), .3);
+}
+.b1-danger-btn {
+  color: var(--b1-danger) !important;
+}
+.b1-notif-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.b1-bell-count, .b1-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--b1-surface);
+  color: var(--b1-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.b1-bell-count {
+  background: var(--b1-danger);
+  color: #fff;
+}
+.b1-notif-row, .b1-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--b1-line);
+  border-radius: var(--b1-radius);
+  background: var(--b1-surface);
+  margin-block: 6px;
+  flex-wrap: wrap;
+}
+.b1-notif-row-main, .b1-row-main {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+.b1-notif-row-main span, .b1-row-main span {
+  font-size: 13px;
+  color: var(--b1-muted);
+}
+.b1-notif-row.unread {
+  border-inline-start: 4px solid var(--b1-accent);
+  background: rgba(var(--b1-accent-rgb), .04);
+}
+.b1-avatar {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--b1-surface2);
+  color: var(--b1-accent);
+  font-weight: 800;
+}
+.b1-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.b1-notif-menu, .b1-modal-back, .b1-notif-pop {
+  position: fixed;
+  z-index: 10050;
+}
+.b1-notif-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--b1-surface);
+  color: var(--b1-text);
+  border: 1px solid var(--b1-line);
+  border-radius: 14px;
+  box-shadow: var(--b1-shadow);
+}
+.b1-notif-menu button {
+  width: 100%;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--b1-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.b1-notif-menu button:hover {
+  background: var(--b1-surface2);
+}
+.b1-modal-back {
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.b1-modal, .b1-notif-pop {
+  background: var(--b1-surface);
+  color: var(--b1-text);
+  border: 1px solid var(--b1-line);
+  border-radius: var(--b1-radius);
+  box-shadow: var(--b1-shadow);
+  padding: 16px;
+  max-width: min(480px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+}
+.b1-modal-head {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.b1-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.b1-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.b1-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.b1-modal-actions .btn, .b1-modal-actions button {
+  min-height: 36px;
+}
+.b1-form-select, .b1-notif-search, .b1-friends-search input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--b1-line);
+  border-radius: 12px;
+  background: var(--b1-surface2);
+  color: var(--b1-text);
+  outline: none;
+}
+.b1-modal textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 90px;
+  padding: 10px 12px;
+  border: 1px solid var(--b1-line);
+  border-radius: 12px;
+  background: var(--b1-surface2);
+  color: var(--b1-text);
+  resize: vertical;
+  outline: none;
+}
+.b1-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--b1-muted);
+  border: 1px dashed var(--b1-line);
+  border-radius: var(--b1-radius);
+}
+.b1-blocked, .b1-subhead {
+  margin-top: 8px;
+}
+.b1-blocked h4, .b1-subhead {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--b1-muted);
+}
+@media (max-width: 600px) {
+  .b1-modal, .b1-notif-pop {
+    position: fixed;
+    inset-inline: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 70vh;
+  }
+  .b1-chip, .b1-tab, .b1-ftab, .b1-stab, .b1-fact, .b1-notif-menu-btn, .b1-modal-actions button {
+    min-height: 44px;
+  }
+}

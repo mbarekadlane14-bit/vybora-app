@@ -139,7 +139,7 @@
     } else if (feedFilter === 'following') {
       let followedStageIds = new Set();
       if (uid()) {
-        const fs = await api(`/rest/v1/vy_stage_followers?user_id=eq.${encodeURIComponent(uid())}&status=eq.active&select=stage_id`).catch(() => []);
+        const fs = await api(`/rest/v1/vy_stage_followers?user_id=eq.${encodeURIComponent(uid())}&status=eq.active&follower_stage_id=is.null&select=stage_id`).catch(() => []);
         (fs || []).forEach(x => followedStageIds.add(String(x.stage_id)));
       }
       const fset = friendIds instanceof Set ? friendIds : new Set(friendIds || []);

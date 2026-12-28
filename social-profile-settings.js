@@ -571,6 +571,16 @@
   async function openDM(uid, name) {
     if (!uid) return;
     try {
+      const r = await BR.api('/rest/v1/rpc/vy_b1_open_personal_dm', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ p_target_user_id: uid }) });
+      if (r && r.ok !== false) {
+        const cid = r.cid || r.conversation_id || r.id || null;
+        if (cid) {
+          if (window.VYBORA_B1_NOTIFICATIONS && typeof window.VYBORA_B1_NOTIFICATIONS.exitStageModeClean === 'function') window.VYBORA_B1_NOTIFICATIONS.exitStageModeClean();
+          BR.navigate('messages');
+          openChatCompat(cid, name);
+          return;
+        }
+      }
       const mine = await BR.api(`/rest/v1/conversation_members?user_id=eq.${encodeURIComponent(ME())}&select=conversation_id`);
       for (const m of mine) {
         const cid = m.conversation_id;
@@ -579,7 +589,7 @@
         const ids = members.map(x => x.user_id);
         if (ids.includes(uid) && ids.length <= 2) { BR.navigate('messages'); openChatCompat(cid, name); return; }
       }
-      const created = await BR.api('/rest/v1/conversations', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ title: name || 'DM' }) });
+      const created = await BR.api('/rest/v1/conversations', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ title: name || 'DM', identity_kind: 'personal', created_by: ME(), created_by_identity: 'personal' }) });
       const conv = Array.isArray(created) ? created[0] : created;
       const cid = conv && conv.id;
       if (!cid) throw new Error('Could not start conversation');
