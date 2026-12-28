@@ -1166,6 +1166,7 @@
       ['videos', 'videos', T('الفيديوهات','Videos','Vidéos','Videolar')],
       ['photos', 'photos', T('الصور','Photos','Photos','Fotoğraflar')],
       ['live', 'live', T('البث المباشر','Live','Live','Canlı')],
+      ['messages', 'message', T('رسائل المسرح','Stage Messages','Messages de la Stage','Stage Mesajları')],
       ['notifications', 'bell', T('الإشعارات','Notifications','Notifications','Bildirimler')],
       ['about', 'about', T('حول المسرح','About the Stage','À propos de la stage','Stage hakkında')],
       ['search', 'search', T('البحث','Search','Rechercher','Ara')]
@@ -1208,7 +1209,15 @@
   function goStageSocial(stage, dest) {
     if (!stage || !dest) return;
     if (dest === 'create') return openStageComposer(stage);
-    if (dest === 'search') state.stageTab = 'stage-search';
+    if (dest === 'messages') {
+      if (window.VYBORA_STAGE_MESSAGING_V56?.openStageInbox) return window.VYBORA_STAGE_MESSAGING_V56.openStageInbox(stage);
+      if (window.VYBORA_STAGE_MESSAGING?.openStageInbox) return window.VYBORA_STAGE_MESSAGING.openStageInbox(stage);
+      return BR?.navigate?.('messages');
+    }
+    if (dest === 'search') {
+      if (window.VYBORA_ROYAL_UI?.openSearch) return window.VYBORA_ROYAL_UI.openSearch();
+      state.stageTab = 'stage-search';
+    }
     else if (dest === 'notifications') state.stageTab = 'stage-notifications';
     else {
       state.stageTab = 'overview';
@@ -2989,14 +2998,13 @@
     return `<div class="vys-compose-card" id="vyStageComposerCard">
       <div class="vys-compose-top">
         ${stageAvatarHTML(stage, 'vys-avatar')}
-        <textarea id="vyInlineStageText" class="vys-compose-input" rows="1" placeholder="${esc(T('أنشئ منشورًا للمسرح...','Create a post for the Stage...','Créez une publication pour la stage...','Stage için gönderi oluştur...'))}" style="cursor:text;resize:vertical;min-height:42px;text-align:start"></textarea>
+        <button type="button" id="vyStageComposerPrompt" class="vys-compose-input" style="cursor:pointer;text-align:start;min-height:42px;display:flex;align-items:center">${esc(T('بم تفكر؟ أنشئ منشوراً للمسرح...','What’s on your mind? Create a Stage post...','Exprimez-vous sur la Stage...','Stage için bir gönderi oluştur...'))}</button>
       </div>
       <div class="vys-compose-tools">
-        <button type="button" class="vys-compose-tool photo" data-vy-compose="photo">📷 ${esc(T('صورة/كاميرا','Photo / Camera','Photo / Caméra','Fotoğraf / Kamera'))}</button>
-        <button type="button" class="vys-compose-tool photo" data-vy-compose="camera">📸 ${esc(T('كاميرا','Camera','Caméra','Kamera'))}</button>
+        <button type="button" class="vys-compose-tool photo" data-vy-compose="photo">🖼 ${esc(T('صورة/فيديو','Photo / Video','Photo / Vidéo','Fotoğraf / Video'))}</button>
+        <button type="button" class="vys-compose-tool" data-vy-compose="smart">✦ ${esc(T('اقتراح ذكي','Smart suggestion','Suggestion intelligente','Akıllı öneri'))}</button>
         <button type="button" class="vys-compose-tool live" data-vy-compose="live">🔴 ${esc(T('بث مباشر','Live','Live','Canlı'))}</button>
         <button type="button" class="vys-compose-tool story" data-vy-compose="story">⏱ ${esc(T('قصة 24 ساعة','24h story','Story 24 h','24 saatlik hikâye'))}</button>
-        <button type="button" class="vys-compose-tool" data-vy-compose="publish" style="margin-inline-start:auto;color:var(--accent)">➤ ${esc(T('نشر','Publish','Publier','Yayınla'))}</button>
       </div>
     </div>`;
   }
@@ -3027,6 +3035,8 @@
   function bindStageComposer(stage, root) {
     const card = root.querySelector('#vyStageComposerCard');
     if (!card) return;
+    const promptBtn = card.querySelector('#vyStageComposerPrompt');
+    if (promptBtn) promptBtn.onclick = () => openStageComposer(stage);
     const pick = (capture) => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -3042,12 +3052,11 @@
       return input;
     };
     const galleryInput = pick(false);
-    const cameraInput = pick(true);
     card.querySelectorAll('[data-vy-compose]').forEach(b => {
       b.onclick = async () => {
         const k = b.dataset.vyCompose;
         if (k === 'photo') return galleryInput.click();
-        if (k === 'camera') return cameraInput.click();
+        if (k === 'smart') return openStageComposer(stage);
         if (k === 'story') return openStageStoryComposer(stage);
         if (k === 'live') return openLiveEditor(stage);
         if (k === 'publish') return publishInlineStagePost(stage);

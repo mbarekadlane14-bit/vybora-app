@@ -604,6 +604,10 @@
   /* Profile action buttons (Add Friend / Follow / Message)              */
   /* ------------------------------------------------------------------ */
   async function renderProfileActions(profile) {
+    if (window.VYBORA_V55_UX && window.VYBORA_V55_UX.installed) {
+      $('vyProfileActions')?.remove();
+      return;
+    }
     const page = $('profilePage');
     if (!page || !profile) return;
     const info = page.querySelector('.profile-info');

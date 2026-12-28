@@ -23,6 +23,17 @@
       else console.log(m);
     } catch (e) { console.log(m); }
   };
+  const lang = () => {
+    const b = BR();
+    return String((b && b.state && b.state.lang) || document.documentElement.lang || 'ar').slice(0, 2).toLowerCase();
+  };
+  const L = (ar, en, fr, tr) => {
+    const l = lang();
+    if (l === 'ar') return ar;
+    if (l === 'fr') return fr || en;
+    if (l === 'tr') return tr || en;
+    return en;
+  };
   const t = (k) => {
     try { if (window.VYBORA_I18N && typeof window.VYBORA_I18N.t === 'function') return window.VYBORA_I18N.t(k); } catch (e) {}
     return k;
@@ -198,22 +209,22 @@
     }).join('');
     return `<div class="b1-notif-center">
       <div class="b1-notif-head">
-        <div class="b1-notif-title">${esc(t('Notifications'))}</div>
+        <div class="b1-notif-title">${esc(L('الإشعارات', 'Notifications', 'Notifications', 'Bildirimler'))}</div>
         <div class="b1-notif-chips">
-          <button type="button" class="b1-chip ${state.scopeType === 'personal' ? 'active' : ''}" data-b1-scope="personal">Personal</button>
+          <button type="button" class="b1-chip ${state.scopeType === 'personal' ? 'active' : ''}" data-b1-scope="personal">${esc(L('شخصي', 'Personal', 'Personnel', 'Kişisel'))}</button>
           ${stageChips}
         </div>
         <div class="b1-notif-tabs">
-          <button type="button" class="b1-tab ${state.filter === 'all' ? 'active' : ''}" data-b1-ftab="all">All</button>
-          <button type="button" class="b1-tab ${state.filter === 'unread' ? 'active' : ''}" data-b1-ftab="unread">Unread</button>
+          <button type="button" class="b1-tab ${state.filter === 'all' ? 'active' : ''}" data-b1-ftab="all">${esc(L('الكل', 'All', 'Tout', 'Tümü'))}</button>
+          <button type="button" class="b1-tab ${state.filter === 'unread' ? 'active' : ''}" data-b1-ftab="unread">${esc(L('غير مقروءة', 'Unread', 'Non lues', 'Okunmamış'))}</button>
         </div>
-        <input type="text" class="b1-notif-search" id="b1NotifSearch" value="${esc(state.search)}" placeholder="Search…" autocomplete="off">
+        <input type="text" class="b1-notif-search" id="b1NotifSearch" value="${esc(state.search)}" placeholder="${esc(L('ابحث في الإشعارات…', 'Search notifications…', 'Rechercher…', 'Ara…'))}" autocomplete="off">
         <div class="b1-notif-toolbar">
-          <button type="button" class="btn" id="b1NotifMarkAllRead" data-b1-action="markAllRead">Mark all read</button>
-          <button type="button" class="btn secondary" id="b1NotifMarkAllUnread" data-b1-action="markAllUnread">Mark all unread</button>
-          <button type="button" class="btn secondary" id="b1NotifRefreshBtn" data-b1-action="refresh">Refresh</button>
-          <button type="button" class="btn secondary" id="b1NotifLoadMoreBtn" data-b1-action="loadMore" style="${state.hasMore ? '' : 'display:none'}">Load more</button>
-          <button type="button" id="b1NotifBell" class="b1-notif-bell" data-b1-bell="1" title="Notifications">•••<span class="b1-bell-count hidden">0</span></button>
+          <button type="button" class="btn" id="b1NotifMarkAllRead" data-b1-action="markAllRead">${esc(L('تحديد الكل كمقروء', 'Mark all read', 'Tout marquer comme lu', 'Tümünü okundu say'))}</button>
+          <button type="button" class="btn secondary" id="b1NotifMarkAllUnread" data-b1-action="markAllUnread">${esc(L('تحديد الكل كغير مقروء', 'Mark all unread', 'Tout marquer non lu', 'Tümünü okunmamış say'))}</button>
+          <button type="button" class="btn secondary" id="b1NotifRefreshBtn" data-b1-action="refresh">${esc(L('تحديث', 'Refresh', 'Actualiser', 'Yenile'))}</button>
+          <button type="button" class="btn secondary" id="b1NotifLoadMoreBtn" data-b1-action="loadMore" style="${state.hasMore ? '' : 'display:none'}">${esc(L('تحميل المزيد', 'Load more', 'Charger plus', 'Daha fazla'))}</button>
+          <button type="button" id="b1NotifBell" class="b1-notif-bell" data-b1-bell="1" title="${esc(L('الإشعارات', 'Notifications', 'Notifications', 'Bildirimler'))}">•••<span class="b1-bell-count hidden">0</span></button>
         </div>
       </div>
       <div id="b1NotifList" class="b1-notif-list"></div>
@@ -226,7 +237,7 @@
       if (state.centerHost && state.activeCenter) {
         const chipsHost = state.centerHost.querySelector('.b1-notif-chips');
         if (chipsHost) {
-          chipsHost.innerHTML = `<button type="button" class="b1-chip ${state.scopeType === 'personal' ? 'active' : ''}" data-b1-scope="personal">Personal</button>`
+          chipsHost.innerHTML = `<button type="button" class="b1-chip ${state.scopeType === 'personal' ? 'active' : ''}" data-b1-scope="personal">${esc(L('شخصي', 'Personal', 'Personnel', 'Kişisel'))}</button>`
             + state.stages.map(s => {
               const active = state.scopeType === 'stage' && String(state.stageId) === String(s.id);
               return `<button type="button" class="b1-chip ${active ? 'active' : ''}" data-b1-scope="stage" data-b1-stage-id="${esc(s.id)}">${esc(s.name || s.handle || 'Stage')}</button>`;
@@ -297,12 +308,21 @@
   }
 
   function notifTitle(n) {
-    if (isStageNotif(n)) return t('Stage notification');
-    return t('Notification');
+    if (isStageNotif(n)) return L('إشعار المسرح', 'Stage notification', 'Notification de Stage', 'Stage bildirimi');
+    return L('إشعار', 'Notification', 'Notification', 'Bildirim');
   }
 
   function notifText(n) {
-    return String(n.message || n.content || n.notification_type || '');
+    const raw = String(n.message || n.content || n.notification_type || '');
+    const map = {
+      friend_request: L('طلب صداقة جديد', 'New friend request', 'Nouvelle demande d’ami', 'Yeni arkadaşlık isteği'),
+      friend_accepted: L('تم قبول طلب الصداقة', 'Friend request accepted', 'Demande d’ami acceptée', 'Arkadaşlık isteği kabul edildi'),
+      stage_follow: L('متابعة جديدة للمسرح', 'New Stage follower', 'Nouvel abonné Stage', 'Yeni Stage takipçisi'),
+      stage_follow_request: L('طلب متابعة للمسرح', 'New Stage follow request', 'Demande d’abonnement Stage', 'Stage takip isteği'),
+      comment: L('تعليق جديد', 'New comment', 'Nouveau commentaire', 'Yeni yorum'),
+      like: L('تفاعل جديد', 'New reaction', 'Nouvelle réaction', 'Yeni tepki')
+    };
+    return map[raw] || raw;
   }
 
   function rowHTML(n) {
@@ -314,13 +334,13 @@
         <span>${esc(notifText(n))}</span>
         ${time ? `<small class="muted">${esc(time)}</small>` : ''}
       </div>
-      <button type="button" class="b1-notif-menu-btn" aria-label="Notification actions" data-b1-notif-menu="${esc(n.id)}">•••</button>
+      <button type="button" class="b1-notif-menu-btn" aria-label="${esc(L('خيارات الإشعار', 'Notification actions', 'Actions', 'İşlemler'))}" data-b1-notif-menu="${esc(n.id)}">•••</button>
     </div>`;
   }
 
   function renderList() {
     const items = applyFilters();
-    const html = items.map(rowHTML).join('') || '<div class="b1-empty">No notifications.</div>';
+    const html = items.map(rowHTML).join('') || `<div class="b1-empty">${esc(L('لا توجد إشعارات بعد.', 'No notifications yet.', 'Aucune notification.', 'Henüz bildirim yok.'))}</div>`;
     const list = $('b1NotifList');
     if (list) list.innerHTML = html;
     const popList = $('b1NotifPopList');
@@ -349,12 +369,12 @@
     }
     state.itemMenuNotifId = String(notif.id);
     menu.innerHTML = `
-      <button type="button" data-b1-notif-action="open_source" data-b1-notif-id="${esc(notif.id)}">Open original source</button>
+      <button type="button" data-b1-notif-action="open_source" data-b1-notif-id="${esc(notif.id)}">${esc(L('فتح المصدر الأصلي', 'Open original source', 'Ouvrir la source', 'Kaynağı aç'))}</button>
       ${notif.is_read
-        ? `<button type="button" data-b1-notif-action="mark_unread" data-b1-notif-id="${esc(notif.id)}">Mark unread</button>`
-        : `<button type="button" data-b1-notif-action="mark_read" data-b1-notif-id="${esc(notif.id)}">Mark read</button>`}
-      <button type="button" data-b1-notif-action="report" data-b1-notif-id="${esc(notif.id)}">Report</button>
-      <button type="button" class="b1-danger-btn" data-b1-notif-action="delete" data-b1-notif-id="${esc(notif.id)}">Delete</button>
+        ? `<button type="button" data-b1-notif-action="mark_unread" data-b1-notif-id="${esc(notif.id)}">${esc(L('تحديد كغير مقروء', 'Mark unread', 'Marquer non lu', 'Okunmamış say'))}</button>`
+        : `<button type="button" data-b1-notif-action="mark_read" data-b1-notif-id="${esc(notif.id)}">${esc(L('تحديد كمقروء', 'Mark read', 'Marquer lu', 'Okundu say'))}</button>`}
+      <button type="button" data-b1-notif-action="report" data-b1-notif-id="${esc(notif.id)}">${esc(L('إبلاغ', 'Report', 'Signaler', 'Bildir'))}</button>
+      <button type="button" class="b1-danger-btn" data-b1-notif-action="delete" data-b1-notif-id="${esc(notif.id)}">${esc(L('حذف', 'Delete', 'Supprimer', 'Sil'))}</button>
     `;
     menu.style.display = 'block';
     const r = anchor.getBoundingClientRect();
@@ -394,7 +414,7 @@
   }
 
   async function deleteNotification(n) {
-    if (!window.confirm('Delete this notification? Only the notification will be deleted.')) return;
+    if (!window.confirm(L('حذف هذا الإشعار؟ سيتم حذف الإشعار فقط ولن يتأثر المحتوى الأصلي.', 'Delete this notification? Only the notification will be deleted.', 'Supprimer cette notification ?', 'Bu bildirim silinsin mi?'))) return;
     const snapshot = state.items.slice();
     const idx = state.items.indexOf(n);
     if (idx >= 0) state.items.splice(idx, 1);
@@ -414,31 +434,31 @@
     const overlay = document.createElement('div');
     overlay.className = 'b1-modal-back';
     overlay.innerHTML = `<div class="b1-modal b1-modal-card">
-      <div class="b1-modal-head">Report notification</div>
+      <div class="b1-modal-head">${esc(L('الإبلاغ عن إشعار', 'Report notification', 'Signaler la notification', 'Bildirimi şikayet et'))}</div>
       <div class="b1-modal-body">
-        <label class="b1-field">Reason
+        <label class="b1-field">${esc(L('السبب', 'Reason', 'Raison', 'Neden'))}
           <select id="b1ReportReason" class="b1-form-select">
-            <option value="spam">spam</option>
-            <option value="abuse">abuse</option>
-            <option value="misinformation">misinformation</option>
-            <option value="other">other</option>
+            <option value="spam">${esc(L('محتوى مزعج', 'Spam', 'Spam', 'Spam'))}</option>
+            <option value="abuse">${esc(L('إساءة', 'Abuse', 'Abus', 'Kötüye kullanım'))}</option>
+            <option value="misinformation">${esc(L('معلومات مضللة', 'Misinformation', 'Désinformation', 'Yanlış bilgi'))}</option>
+            <option value="other">${esc(L('أخرى', 'Other', 'Autre', 'Diğer'))}</option>
           </select>
         </label>
-        <label class="b1-field">Category
+        <label class="b1-field">${esc(L('الفئة', 'Category', 'Catégorie', 'Kategori'))}
           <select id="b1ReportCategory" class="b1-form-select">
-            <option value="spam">spam</option>
-            <option value="abuse">abuse</option>
-            <option value="misinformation">misinformation</option>
-            <option value="other">other</option>
+            <option value="spam">${esc(L('محتوى مزعج', 'Spam', 'Spam', 'Spam'))}</option>
+            <option value="abuse">${esc(L('إساءة', 'Abuse', 'Abus', 'Kötüye kullanım'))}</option>
+            <option value="misinformation">${esc(L('معلومات مضللة', 'Misinformation', 'Désinformation', 'Yanlış bilgi'))}</option>
+            <option value="other">${esc(L('أخرى', 'Other', 'Autre', 'Diğer'))}</option>
           </select>
         </label>
-        <label class="b1-field">Details
-          <textarea id="b1ReportDetails" rows="3" placeholder="Optional details…"></textarea>
+        <label class="b1-field">${esc(L('التفاصيل', 'Details', 'Détails', 'Detaylar'))}
+          <textarea id="b1ReportDetails" rows="3" placeholder="${esc(L('تفاصيل إضافية (اختياري)…', 'Optional details…', 'Détails (optionnel)…', 'Detaylar…'))}"></textarea>
         </label>
       </div>
       <div class="b1-modal-actions">
-        <button type="button" class="btn secondary" id="b1ReportCancel">Cancel</button>
-        <button type="button" class="btn" id="b1ReportSubmit">Send</button>
+        <button type="button" class="btn secondary" id="b1ReportCancel">${esc(L('إلغاء', 'Cancel', 'Annuler', 'İptal'))}</button>
+        <button type="button" class="btn" id="b1ReportSubmit">${esc(L('إرسال', 'Send', 'Envoyer', 'Gönder'))}</button>
       </div>
     </div>`;
     document.body.appendChild(overlay);
@@ -669,7 +689,7 @@
   function rebuildNotificationsPage() {
     const page = $('notificationsPage');
     if (!page) return;
-    page.innerHTML = '<div class="page-head"><h2>Notifications</h2><button type="button" class="btn secondary" id="refreshNotifs" data-b1-action="refreshNotifs">Refresh</button></div><div id="b1NotifCenter"></div><div id="notificationList" style="display:none!important" aria-hidden="true"></div>';
+    page.innerHTML = `<div class="page-head"><h2>${esc(L('الإشعارات', 'Notifications', 'Notifications', 'Bildirimler'))}</h2><button type="button" class="btn secondary" id="refreshNotifs" data-b1-action="refreshNotifs">${esc(L('تحديث', 'Refresh', 'Actualiser', 'Yenile'))}</button></div><div id="b1NotifCenter"></div><div id="notificationList" style="display:none!important" aria-hidden="true"></div>`;
     if (state.activeCenter || state.scopeType) {
       openCenter(state.scopeType === 'personal' ? null : state.stageId, $('b1NotifCenter'));
     }

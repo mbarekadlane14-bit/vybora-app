@@ -1387,8 +1387,8 @@
     const cover = $('profileCover');
     const av = $('profileAvatar');
 
-    // Remove standalone decorate button & duplicate ⋮ (keep #profileOptions for toolbar)
-    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn').forEach(x => x.remove());
+    // Remove standalone decorate button, legacy social bar & duplicate ⋮ (keep #profileOptions for toolbar)
+    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn, #vyProfileActions').forEach(x => x.remove());
     // Hide any raw numerical stats counters on profiles
     $('vyRoyalProfileStats')?.remove();
 
@@ -1406,8 +1406,9 @@
       return;
     }
 
-    // OWNER MODE: Remove visitor actions and show owner controls
+    // OWNER MODE: Remove visitor actions and any misplaced "back to own profile" button
     $('vyVisitorActions')?.remove();
+    $('vyBackToOwnProfile')?.remove();
 
     if (cover) {
       cover.querySelectorAll('.vy-cover-edit, .btn').forEach(b => {
@@ -1446,9 +1447,12 @@
         ownBox = document.createElement('div');
         ownBox.id = 'vyProfileOwnActions';
         ownBox.className = 'vy-profile-own-actions';
-        edit.parentNode.insertBefore(ownBox, edit);
-        ownBox.appendChild(edit);
       }
+      // Place clean Facebook Lite horizontal owner action row directly under name & bio
+      if (ownBox.previousElementSibling !== info) {
+        info.insertAdjacentElement('afterend', ownBox);
+      }
+      if (edit.parentNode !== ownBox) ownBox.appendChild(edit);
       ownBox.classList.remove('hidden');
       edit.style.display = '';
       edit.textContent = L('تعديل الملف', 'Edit profile', 'Modifier le profil', 'Profili düzenle');

@@ -61,6 +61,10 @@
   }
 
   function ensureConvTabs() {
+    if (window.__VYBORA_UNIFIED_MESSAGING__) {
+      $('vyConvFilterTabs')?.remove();
+      return;
+    }
     const list = $('chatList');
     if (!list || $('vyConvFilterTabs')) return;
     const tabs = document.createElement('div');

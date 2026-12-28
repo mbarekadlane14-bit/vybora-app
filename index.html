@@ -821,7 +821,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
     <div class="profile-toolbar" style="position:sticky;top:0;background:var(--surface);z-index:10;padding:8px 12px;margin:-12px -12px 0;">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%">
         <!-- Search icon -->
-        <button type="button" id="vyProfileSearchBtn" class="iconbtn vy-profile-search-btn" aria-label="Search in VYBORA" title="Search in VYBORA" onclick="window.VYBORA_BRIDGE?.navigate?.('search')">
+        <button type="button" id="vyProfileSearchBtn" class="iconbtn vy-profile-search-btn" aria-label="Search in VYBORA" title="Search in VYBORA" onclick="window.VYBORA_ROYAL_UI?.openSearch?.() || window.VYBORA_BRIDGE?.navigate?.('search')">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         </button>
         <!-- Three-dot menu -->
@@ -902,14 +902,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-layout-fix.js?v=71"></script>
 <script src="./vybora-search.js?v=71"></script>
 <script src="./games.js?v=71"></script>
-<script src="./social-profile-settings.js?v=72"></script>
+<script src="./social-profile-settings.js?v=81"></script>
 <script src="./vybora-settings-dashboard.js?v=71"></script>
 <script src="./ai.js?v=71"></script>
 <script src="./chat-calls-handwriting.js?v=71"></script>
 <script src="./vybora-chat-ui.js?v=71"></script>
 <script src="./vybora-chat-details.js?v=71"></script>
 <script src="./vybora-message-interactions.js?v=71"></script>
-<script src="./vybora-chat-search.js?v=71"></script>
+<script src="./vybora-chat-search.js?v=81"></script>
 <script src="./vybora-messaging-settings.js?v=71"></script>
 <script src="./vybora-stickers.js?v=71"></script>
 <script src="./vybora-messaging-extras.js?v=71"></script>
@@ -924,19 +924,19 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-verified-badge.js?v=71"></script>
 <script src="./vybora-live-reactions.js?v=71"></script>
 <script src="./vybora-stage-live.js?v=71"></script>
-<script src="./vybora-stage.js?v=76"></script>
+<script src="./vybora-stage.js?v=81"></script>
 <script src="./vybora-stage-social.js?v=72"></script>
 <script src="./vybora-stage-ai.js?v=71"></script>
 <script src="./vybora-stage-messaging-v56.js?v=71"></script>
 <script src="./vybora-platform-core.js?v=71"></script>
-<script src="./vybora-royal-ui.js?v=80"></script>
+<script src="./vybora-royal-ui.js?v=81"></script>
 <script src="./vybora-post-composer.js?v=71"></script>
-<script src="./vybora-v55-ux.js?v=80"></script>
+<script src="./vybora-v55-ux.js?v=81"></script>
 <script src="./vybora-publish.js?v=71"></script>
 <script src="./vybora-smart-suggest.js?v=71"></script>
 <script src="./vybora-comments-v2.js?v=71"></script>
 <script src="./vybora-comment-reactions-page.js?v=71"></script>
-<script src="./vybora-unified-messaging.js?v=71"></script>
+<script src="./vybora-unified-messaging.js?v=81"></script>
 <script>
 (()=> {
 'use strict';
@@ -1991,7 +1991,7 @@ $('topAvatar').onclick=()=>{state.viewingProfile=null;navigate('profile');vyRend
 
 // Restore owner-only profile controls whenever the signed-in user's own profile is opened.
 const vyNavigateBeforeOwnProfile=navigate;
-navigate=function(page){vyNavigateBeforeOwnProfile(page);if(page==='profile'&&!state.viewingProfile){['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.classList.add('hidden');if(state.profile)vyRenderOwnProfilePatch()}};
+navigate=function(page){vyNavigateBeforeOwnProfile(page);if(page==='profile'&&!state.viewingProfile){['editProfile','profileOptions','vyAvatarEdit'].forEach(id=>$(id)?.classList.remove('hidden'));$('vyBackToOwnProfile')?.remove();if(state.profile)vyRenderOwnProfilePatch()}};
 
 
 /* VYBORA incremental repair pack — preserves the existing application */
@@ -2654,7 +2654,7 @@ init();
 })();
 </script>
 <script src="./vybora-engagement-v69.js?v=71"></script>
-<script src="./vybora-batch1-notifications.js?v=79"></script>
+<script src="./vybora-batch1-notifications.js?v=81"></script>
 <script src="./vybora-batch1-relationships.js?v=79"></script>
 </body>
 </html>

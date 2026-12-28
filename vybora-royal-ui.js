@@ -88,27 +88,44 @@
     btn.setAttribute('aria-label', L('بحث', 'Search', 'Rechercher', 'Ara'));
     btn.title = L('بحث', 'Search', 'Rechercher', 'Ara');
     btn.innerHTML = svg(ICONS.search);
-    btn.onclick = () => {
-      BR?.navigate?.('search');
-      ensureSearchPageHero();
-      setTimeout(() => $('vyFullSearchInput')?.focus(), 80);
-    };
+    btn.onclick = () => openSearch();
     const menuBtn = $('vyPersonalDrawerBtn');
     if (menuBtn) actions.insertBefore(btn, menuBtn);
     else actions.appendChild(btn);
   }
 
-  const LS_RECENT_SEARCH = 'vy_recent_searches_v1';
+  const LS_RECENT_SEARCH = 'vy_recent_searches_v2';
   function getRecentSearches() {
-    try { return JSON.parse(localStorage.getItem(LS_RECENT_SEARCH) || '[]'); } catch { return []; }
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_RECENT_SEARCH) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map(x => typeof x === 'string' ? { q: x, ts: 0 } : x)
+        .filter(x => x && typeof x.q === 'string' && x.q.trim().length >= 2)
+        .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+    } catch { return []; }
   }
   function pushRecentSearch(q) {
     const clean = String(q || '').trim();
     if (clean.length < 2) return;
     try {
-      const arr = [clean, ...getRecentSearches().filter(x => x !== clean)].slice(0, 8);
+      const arr = [{ q: clean, ts: Date.now() }, ...getRecentSearches().filter(x => x.q !== clean)].slice(0, 12);
       localStorage.setItem(LS_RECENT_SEARCH, JSON.stringify(arr));
     } catch {}
+  }
+  function removeRecentSearch(q) {
+    try {
+      const arr = getRecentSearches().filter(x => x.q !== q);
+      localStorage.setItem(LS_RECENT_SEARCH, JSON.stringify(arr));
+    } catch {}
+  }
+  function clearRecentSearches() {
+    try { localStorage.removeItem(LS_RECENT_SEARCH); } catch {}
+  }
+  function openSearch() {
+    BR?.navigate?.('search');
+    ensureSearchPageHero();
+    setTimeout(() => $('vyFullSearchInput')?.focus(), 80);
   }
 
   function ensureSearchPageHero() {
@@ -145,7 +162,10 @@
         } else if (typeof window.vyRunGlobalSearch === 'function') {
           window.vyRunGlobalSearch(val);
         }
-        if (val.trim().length >= 2) pushRecentSearch(val.trim());
+        if (val.trim().length >= 2) {
+          pushRecentSearch(val.trim());
+          renderRecent();
+        }
       };
       inp.addEventListener('input', () => {
         clearTimeout(deb);
@@ -161,16 +181,34 @@
       if (!box) return;
       const list = getRecentSearches();
       if (!list.length) { box.innerHTML = ''; return; }
-      box.innerHTML = list.map(t => `<button type="button" class="vy-recent-chip" data-rq="${esc(t)}">${esc(t)}</button>`).join('');
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px">
+          <b style="font-size:12.5px;color:#d6ccff">${esc(L('عمليات البحث الأخيرة', 'Recent searches', 'Recherches récentes', 'Son aramalar'))}</b>
+          <button type="button" id="vyClearAllRecent" style="background:transparent;border:0;color:#a78bfa;font-size:12px;font-weight:700;cursor:pointer">${esc(L('مسح الكل', 'Clear all', 'Tout effacer', 'Tümünü temizle'))}</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;width:100%">
+          ${list.map(item => `
+            <div class="vy-recent-row" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(41,22,84,.55);border:1px solid rgba(168,85,247,.2)">
+              <button type="button" class="vy-recent-chip" data-rq="${esc(item.q)}" style="flex:1;min-width:0;text-align:start;background:transparent;border:0;color:#f4eeff;display:flex;flex-direction:column;gap:2px;padding:0;cursor:pointer">
+                <b style="font-size:13px">${esc(item.q)}</b>
+                ${item.ts ? `<small style="font-size:10.5px;color:#b9add9">${esc(new Date(item.ts).toLocaleString())}</small>` : ''}
+              </button>
+              <button type="button" data-del-rq="${esc(item.q)}" aria-label="Remove" style="background:transparent;border:0;color:#b9add9;font-size:16px;padding:4px 6px;cursor:pointer">×</button>
+            </div>`).join('')}
+        </div>
+      `;
+      box.querySelector('#vyClearAllRecent')?.addEventListener('click', () => { clearRecentSearches(); renderRecent(); });
       box.querySelectorAll('[data-rq]').forEach(c => {
         c.onclick = () => {
           const inp = $('vyFullSearchInput');
           if (inp) { inp.value = c.dataset.rq; inp.dispatchEvent(new Event('input', { bubbles: true })); }
         };
       });
+      box.querySelectorAll('[data-del-rq]').forEach(c => {
+        c.onclick = (e) => { e.stopPropagation(); removeRecentSearch(c.dataset.delRq); renderRecent(); };
+      });
     };
     renderRecent();
-    // Keep synced if user typed in desktop searchbox
     const gs = $('globalSearch');
     const inp = $('vyFullSearchInput');
     if (gs && inp && gs.value && !inp.value) inp.value = gs.value;
@@ -467,6 +505,7 @@
     syncStoriesLiveHeader,
     ensureTopSearchIcon,
     ensureSearchPageHero,
+    openSearch,
     openProfileMoreSheet
   };
 })();

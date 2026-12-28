@@ -251,6 +251,7 @@
     if (!listCard || $('vyUmFilterBar')) return;
     const chatList = $('chatList');
     if (!chatList) return;
+    $('vyConvFilterTabs')?.remove();
     const bar = document.createElement('div');
     bar.id = 'vyUmFilterBar';
     bar.className = 'vy-um-filter-bar';
@@ -258,7 +259,9 @@
       { key: 'all', label: T('الكل', 'All', 'Tous', 'Tümü') },
       { key: 'unread', label: T('غير مقروءة', 'Unread', 'Non lus', 'Okunmamış') },
       { key: 'personal', label: T('شخصية', 'Personal', 'Personnel', 'Kişisel') },
-      { key: 'stages', label: T('ستيج', 'Stages', 'Stages', 'Stage') },
+      { key: 'stages', label: T('مسرح', 'Stages', 'Stages', 'Stage') },
+      { key: 'pinned', label: T('المثبتة', 'Pinned', 'Épinglées', 'Sabitlenen') },
+      { key: 'groups', label: T('المجموعات', 'Groups', 'Groupes', 'Gruplar') },
       { key: 'archived', label: T('المؤرشفة', 'Archived', 'Archivés', 'Arşiv') }
     ];
     bar.innerHTML = filters.map((f, i) =>
@@ -270,20 +273,20 @@
       btn.onclick = () => {
         const key = btn.dataset.umFilter;
         bar.querySelectorAll('[data-um-filter]').forEach(b => b.classList.toggle('active', b === btn));
-        // Apply client-side filter cleanly on rendered standard chat items
+        if (['all', 'unread', 'pinned', 'groups', 'archived'].includes(key)) {
+          window.VYBORA_CHAT_UI?.setFilter?.(key);
+        } else {
+          window.VYBORA_CHAT_UI?.setFilter?.('all');
+        }
         const rows = chatList.querySelectorAll('.vy-chat-item');
         rows.forEach(row => {
           const isStage = !!row.querySelector('.vy-um-stage-pill') || row.dataset.umKind === 'stage' || row.dataset.umKind === 'stage_dm';
           const isUnread = row.classList.contains('unread');
-          if (key === 'all') row.style.display = '';
-          else if (key === 'unread') row.style.display = isUnread ? '' : 'none';
-          else if (key === 'stages') row.style.display = isStage ? '' : 'none';
+          if (key === 'stages') row.style.display = isStage ? '' : 'none';
           else if (key === 'personal') row.style.display = !isStage ? '' : 'none';
-          else if (key === 'archived') row.style.display = '';
+          else if (key === 'unread') row.style.display = isUnread ? '' : 'none';
+          else row.style.display = '';
         });
-        if (key === 'archived' || key === 'unread' || key === 'all') {
-          window.VYBORA_CHAT_UI?.setFilter?.(key === 'archived' ? 'archived' : key === 'unread' ? 'unread' : 'all');
-        }
       };
     });
   }
