@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#7257e8">
 <title>VYBORA — Social Network</title>
 <link rel="stylesheet" href="./vybora-stage-tokens.css?v=71">
-<link rel="stylesheet" href="./vybora-royal-ui.css?v=80">
+<link rel="stylesheet" href="./vybora-royal-ui.css?v=83">
 <link rel="stylesheet" href="./vybora-stage-messaging-v56.css?v=71">
 <link rel="stylesheet" href="./vybora-batch1.css?v=72">
 <style>
@@ -879,6 +879,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
   <div id="vyAboutPanel" class="tab-panel hidden"></div>
   <div id="vyFriendsPanel" class="tab-panel hidden"></div>
   </div>
+  </section>
   
   <script>(function(){
   // Remove any numerical counters from profile tabs
@@ -912,7 +913,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-chat-search.js?v=81"></script>
 <script src="./vybora-messaging-settings.js?v=71"></script>
 <script src="./vybora-stickers.js?v=71"></script>
-<script src="./vybora-messaging-extras.js?v=71"></script>
+<script src="./vybora-messaging-extras.js?v=83"></script>
 <script src="./vybora-mobile-nav-scroll.js?v=71"></script>
 <script src="./camera-filters.js?v=71"></script>
 <script src="./wallpapers.js?v=71"></script>
@@ -924,14 +925,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-verified-badge.js?v=71"></script>
 <script src="./vybora-live-reactions.js?v=71"></script>
 <script src="./vybora-stage-live.js?v=71"></script>
-<script src="./vybora-stage.js?v=81"></script>
+<script src="./vybora-stage.js?v=83"></script>
 <script src="./vybora-stage-social.js?v=72"></script>
 <script src="./vybora-stage-ai.js?v=71"></script>
 <script src="./vybora-stage-messaging-v56.js?v=71"></script>
 <script src="./vybora-platform-core.js?v=82"></script>
-<script src="./vybora-royal-ui.js?v=82"></script>
+<script src="./vybora-royal-ui.js?v=83"></script>
 <script src="./vybora-post-composer.js?v=71"></script>
-<script src="./vybora-v55-ux.js?v=82"></script>
+<script src="./vybora-v55-ux.js?v=83"></script>
 <script src="./vybora-publish.js?v=71"></script>
 <script src="./vybora-smart-suggest.js?v=71"></script>
 <script src="./vybora-comments-v2.js?v=71"></script>
@@ -2322,14 +2323,17 @@ function vyReplyToComment(card,postId,parentId,row){
  const targetUid=row.dataset?.owner||null;
  const wrap=document.createElement('div');wrap.className='vy-inline-reply';
  wrap.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:8px';
- wrap.innerHTML=`${targetName?`<div class="small" style="color:var(--accent,#a78bfa);font-weight:700">↩ ${safe(state.lang==='ar'?'رد على':'Replying to')} ${safe(targetName)}</div>`:''}<div style="display:flex;gap:6px;align-items:center"><input class="comment-input" placeholder="${safe(targetName?(state.lang==='ar'?`اكتب رداً لـ ${targetName}…`:`Reply to ${targetName}…`):(window.VYBORA_COMMENT_REACTIONS?window.VYBORA_COMMENT_REACTIONS.placeholder():vyT('comment')))}" data-vy-comment-input="1" style="flex:1;min-width:0"><button type="button" class="btn vy-send-reply">➤</button></div>`;
+ wrap.innerHTML=`${targetName?`<div class="vy-reply-tag"><span>↩</span><span>${safe(targetName)}</span></div>`:''}<div style="display:flex;gap:6px;align-items:center"><input class="comment-input" placeholder="${safe(targetName?(state.lang==='ar'?`اكتب رداً لـ ${targetName}…`:`Reply to ${targetName}…`):(window.VYBORA_COMMENT_REACTIONS?window.VYBORA_COMMENT_REACTIONS.placeholder():vyT('comment')))}" data-vy-comment-input="1" style="flex:1;min-width:0"><button type="button" class="btn vy-send-reply">➤</button></div>`;
  row.querySelector('.comment-bubble').append(wrap);
  const input=wrap.querySelector('input');
+ const btn=wrap.querySelector('button');
  const send=async()=>{
+  if(btn.disabled)return;
   const raw=input.value.trim();if(!raw)return;
   const pid=Number(postId),par=Number(parentId);
   if(!Number.isFinite(pid)||pid<=0||!Number.isFinite(par)){toast(tExtra('replyFailed'));return}
   const content=targetName&&!raw.startsWith('@')?`@${targetName} ${raw}`:raw;
+  btn.disabled=true;
   try{
    await api('/rest/v1/comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:pid,user_id:state.user.id,content,parent_id:par})});
    if(targetUid&&String(targetUid)!==String(state.user.id)){
@@ -2341,8 +2345,9 @@ function vyReplyToComment(card,postId,parentId,row){
    const parentRow=card.querySelector(`.comment[data-comment="${CSS.escape(String(par))}"]`);
    parentRow?.querySelector('.vy-replies')?.classList.remove('hidden');
   }catch(e){toast(tExtra('replyFailed')+e.message)}
+  finally{btn.disabled=false}
  };
- wrap.querySelector('button').onclick=send;input.onkeydown=e=>{if(e.key==='Enter')send()};input.focus();
+ btn.onclick=send;input.onkeydown=e=>{if(e.key==='Enter')send()};input.focus();
 }
 sendComment=async function(card,id){
  const input=card.querySelector('.comment-input'),content=input.value.trim();if(!content)return;
@@ -2673,7 +2678,7 @@ setupPages();navBuild();if(state.user)addMascot();
 init();
 })();
 </script>
-<script src="./vybora-engagement-v69.js?v=71"></script>
+<script src="./vybora-engagement-v69.js?v=83"></script>
 <script src="./vybora-batch1-notifications.js?v=81"></script>
 <script src="./vybora-batch1-relationships.js?v=82"></script>
 </body>

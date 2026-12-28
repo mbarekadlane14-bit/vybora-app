@@ -2017,12 +2017,14 @@
         <div class="vys-hero-v3">
           <div class="vys-cover">${cover}
             <div class="vys-cover-topbar">
-              <div style="display:flex;align-items:center;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0">
                 ${isStageModeActive() ? '' : `<button type="button" class="vys-icon-pill" id="vyStageBackBtn" aria-label="${esc(T('رجوع','Back','Retour','Geri'))}">${vysIcon('back', 18)}</button>`}
-                <span class="vys-cover-brand-tag"><span class="dot"></span><span>VYBORA STAGE</span></span>
+                <span class="vys-cover-brand-tag"><span class="dot"></span><span>${esc(stage.name)}</span></span>
               </div>
               <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" class="vys-icon-pill" id="vyStageTopSearchBtn" aria-label="${esc(T('بحث','Search','Rechercher','Ara'))}">${vysIcon('search', 17)}</button>
                 ${canSettings ? `<button type="button" class="vys-icon-pill" id="vyStageCoverCam" aria-label="${esc(T('تغيير الغلاف','Change cover','Changer la couverture','Kapak değiştir'))}">${vysIcon('camera', 17)}</button>` : ''}
+                <button type="button" class="vys-icon-pill" id="vyStageMoreHeaderBtn" aria-label="${esc(T('خيارات','Options','Options','Seçenekler'))}">⋮</button>
                 ${canManage ? `<button type="button" class="vys-icon-pill" id="vyStageManageBtn" aria-label="${esc(T('قائمة إدارة المسرح','Open Stage management drawer','Ouvrir le menu de gestion','Stage yönetim menüsü'))}">${vysIcon('menu', 19)}</button>` : ''}
               </div>
             </div>
@@ -2049,10 +2051,15 @@
                 <div class="vys-count"><b>${esc(fmtNum(counts?.posts))}</b><span>${esc(T('منشورات','Posts','Publications','Gönderi'))}</span></div>
               </div>
             </div>
-            <div class="vys-hero-v3-actions">
-              ${myRole ? `
-                <button type="button" class="vys-btn vys-btn-live" id="vyStageLiveBtn">${vysIcon('live', 16)} ${esc(T('بث مباشر','Go Live','En direct','Canlı'))}</button>
-                <button type="button" class="vys-btn ghost" id="vyStageShareBtn">${vysIcon('share', 15)} ${esc(T('مشاركة','Share','Partager','Paylaş'))}</button>
+            <div class="vys-hero-v3-actions vys-stage-fb-actions">
+              ${canManage ? `
+                <button type="button" class="vys-btn vys-stage-dash-btn" id="vyStageDashboardBtn">📊 ${esc(T('لوحة معلومات المسرح','Stage Dashboard','Tableau de bord','Stage Paneli'))}</button>
+                <button type="button" class="vys-btn vys-stage-story-btn" id="vyStageStoryBtn">➕ ${esc(T('إضافة إلى القصة','Add to story','Ajouter à la story','Hikâyeye ekle'))}</button>
+                <div style="display:flex;gap:8px;width:100%">
+                  <button type="button" class="vys-btn ghost" id="vyStageEditBtn" style="flex:1">✏️ ${esc(T('تعديل المسرح','Edit Stage','Modifier la Stage','Stage’i düzenle'))}</button>
+                  <button type="button" class="vys-btn vys-btn-live" id="vyStageLiveBtn">${vysIcon('live', 16)} ${esc(T('بث مباشر','Go Live','En direct','Canlı'))}</button>
+                  <button type="button" class="vys-btn ghost" id="vyStageShareBtn">${vysIcon('share', 15)}</button>
+                </div>
               ` : `
                 ${actualRole ? `<button type="button" class="vys-btn primary" id="vyStageUseIdentity">${esc(T('الدخول لإدارة المسرح','Switch to Stage to manage','Basculer vers la Stage','Yönetmek için Stage’e geç'))}</button>` : ''}
                 <button type="button" class="vys-btn ${isFollowing?'ghost':'primary'}" id="vyStageFollowBtn">${esc(isFollowing?T('إلغاء المتابعة','Unfollow','Se désabonner','Takibi bırak'):isPending?T('طلب معلق','Request pending','Demande en attente','İstek bekliyor'):T('متابعة','Follow','Suivre','Takip et'))}</button>
@@ -2130,6 +2137,14 @@
     };
     const editBtn = byId('vyStageEditBtn');
     if (editBtn) editBtn.onclick = () => openEditStage(stage);
+    const dashBtn = byId('vyStageDashboardBtn');
+    if (dashBtn) dashBtn.onclick = () => selectStageSection(stage, 'insights');
+    const storyBtn = byId('vyStageStoryBtn');
+    if (storyBtn) storyBtn.onclick = () => openStageStoryComposer(stage);
+    const topSearchBtn = byId('vyStageTopSearchBtn');
+    if (topSearchBtn) topSearchBtn.onclick = () => window.VYBORA_ROYAL_UI?.openSearch?.() || goStageSocial(stage, 'search');
+    const moreHdrBtn = byId('vyStageMoreHeaderBtn');
+    if (moreHdrBtn) moreHdrBtn.onclick = () => openStageMoreMenu(stage, myRole);
     const coverBtn = byId('vyStageCoverCam');
     if (coverBtn) coverBtn.onclick = () => uploadStageImage(stage, 'cover_url');
     const avatarBtn = byId('vyStageAvatarCam');

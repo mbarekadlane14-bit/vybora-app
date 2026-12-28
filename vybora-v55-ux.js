@@ -647,17 +647,49 @@
   body.vy-v55-ux #profilePage #profileOptions {
     display: none !important;
   }
-  body.vy-v55-ux #vyProfileOwnActions {
+  body.vy-v55-ux #profilePage .profile-info {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    margin-top: -54px !important;
+    padding: 0 16px 12px !important;
+    gap: 10px !important;
+  }
+  body.vy-v55-ux #profilePage .profile-info .details {
     width: 100% !important;
     display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+  body.vy-v55-ux #profilePage #vyProfileOwnActions {
+    width: 100% !important;
+    padding: 0 16px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    margin-top: 4px !important;
+  }
+  body.vy-v55-ux #profilePage #vyProfileOwnActions .vy-own-secondary-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  body.vy-v55-ux #vyAddStoryProfileBtn {
+    width: 100% !important;
+    min-height: 44px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(135deg, #2563eb, #7257e8) !important;
+    color: #fff !important;
+    font-weight: 800 !important;
+    font-size: 14.5px !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     gap: 8px !important;
-    margin-top: 10px !important;
   }
-  body.vy-v55-ux #vyProfileOwnActions > button { flex: 0 0 auto !important; }
   body.vy-v55-ux #editProfile {
     display: inline-flex !important;
     visibility: visible !important;
@@ -1449,11 +1481,33 @@
         ownBox.id = 'vyProfileOwnActions';
         ownBox.className = 'vy-profile-own-actions';
       }
-      // Place clean Facebook Lite horizontal owner action row directly under name & bio
       if (ownBox.previousElementSibling !== info) {
         info.insertAdjacentElement('afterend', ownBox);
       }
-      if (edit.parentNode !== ownBox) ownBox.appendChild(edit);
+
+      let storyBtn = $('vyAddStoryProfileBtn');
+      if (!storyBtn) {
+        storyBtn = document.createElement('button');
+        storyBtn.type = 'button';
+        storyBtn.id = 'vyAddStoryProfileBtn';
+        storyBtn.className = 'btn';
+        ownBox.prepend(storyBtn);
+      }
+      storyBtn.style.display = '';
+      storyBtn.textContent = '➕ ' + L('إضافة إلى القصة', 'Add to story', 'Ajouter à la story', 'Hikâyeye ekle');
+      storyBtn.onclick = () => {
+        if (typeof BR?.vyOpenStory === 'function') BR.vyOpenStory();
+        else $('addStory')?.click();
+      };
+
+      let secRow = ownBox.querySelector('.vy-own-secondary-row');
+      if (!secRow) {
+        secRow = document.createElement('div');
+        secRow.className = 'vy-own-secondary-row';
+        ownBox.appendChild(secRow);
+      }
+
+      if (edit.parentNode !== secRow) secRow.appendChild(edit);
       ownBox.classList.remove('hidden');
       edit.style.display = '';
       edit.textContent = '✏️ ' + L('تعديل الملف الشخصي', 'Edit profile', 'Modifier le profil', 'Profili düzenle');
@@ -1465,8 +1519,8 @@
         live.type = 'button';
         live.id = 'vyPersonalLiveBtn';
         live.className = 'btn vy-personal-live-btn';
-        ownBox.appendChild(live);
       }
+      if (live.parentNode !== secRow) secRow.appendChild(live);
       live.style.display = '';
       live.textContent = L('بث مباشر', 'Live', 'En direct', 'Canlı');
       live.onclick = () => {
@@ -1480,8 +1534,8 @@
         more = document.createElement('button');
         more.type = 'button';
         more.id = 'vyProfileMoreBtn';
-        ownBox.appendChild(more);
       }
+      if (more.parentNode !== secRow) secRow.appendChild(more);
       more.style.display = '';
       more.textContent = '⋮';
       more.title = L('المزيد', 'More');

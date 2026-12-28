@@ -261,6 +261,32 @@
     });
     ['mouseup', 'mouseleave'].forEach(ev => document.addEventListener(ev, clearPress, { passive: true }));
 
+    // Desktop hover: reveal 6-reaction picker above the Like action
+    let hoverOpenTimer = null;
+    let hoverCloseTimer = null;
+    document.addEventListener('mouseover', e => {
+      if (e.target.closest?.('#vyV69ReactPicker')) { clearTimeout(hoverCloseTimer); return; }
+      const t = resolveTrigger(e.target);
+      if (!t || !isLikeActionTrigger(t)) return;
+      clearTimeout(hoverCloseTimer);
+      if (pickerEl && pickerTrigger === t) return;
+      clearTimeout(hoverOpenTimer);
+      hoverOpenTimer = setTimeout(() => {
+        if (t.isConnected) triggerPicker(t);
+      }, 320);
+    });
+    document.addEventListener('mouseout', e => {
+      const fromPicker = e.target.closest?.('#vyV69ReactPicker');
+      const fromTrig = resolveTrigger(e.target);
+      if (!fromPicker && !fromTrig) return;
+      clearTimeout(hoverOpenTimer);
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = setTimeout(() => {
+        const hovered = document.querySelector('#vyV69ReactPicker:hover, [data-vy-like-action]:hover');
+        if (!hovered && pickerEl) closePicker();
+      }, 260);
+    });
+
     document.addEventListener('contextmenu', e => {
       const t = resolveTrigger(e.target);
       if (!t) return;

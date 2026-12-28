@@ -28,6 +28,7 @@
 
   const ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/>',
+    friends: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     media: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/>',
     chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.9-5.1A8.5 8.5 0 1 1 21 11.5Z"/>',
     bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
@@ -43,10 +44,11 @@
     if (!nav) return;
     nav.classList.add('vy-royal-bottom-nav');
     const items = [
-      { key: 'home',          icon: ICONS.home,  label: L('الرئيسية', 'Home', 'Accueil', 'Ana sayfa'), page: 'home' },
-      { key: 'media',         icon: ICONS.media, label: L('ريلز', 'Reels', 'Reels', 'Reels'), page: 'reels' },
-      { key: 'chat',          icon: ICONS.chat,  label: L('الرسائل', 'Messages', 'Messages', 'Mesajlar'), page: 'messages' },
-      { key: 'notifications', icon: ICONS.bell,  label: L('الإشعارات', 'Alerts', 'Alertes', 'Bildirim'), page: 'notifications' }
+      { key: 'home',          icon: ICONS.home,    label: L('الرئيسية', 'Home', 'Accueil', 'Ana sayfa'), page: 'home' },
+      { key: 'friends',       icon: ICONS.friends, label: L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'), page: 'friends' },
+      { key: 'media',         icon: ICONS.media,   label: L('ريلز', 'Reels', 'Reels', 'Reels'), page: 'reels' },
+      { key: 'chat',          icon: ICONS.chat,    label: L('الرسائل', 'Messages', 'Messages', 'Mesajlar'), page: 'messages' },
+      { key: 'notifications', icon: ICONS.bell,    label: L('الإشعارات', 'Alerts', 'Alertes', 'Bildirim'), page: 'notifications' }
     ];
     nav.innerHTML = '';
     const activePage = BR?.state?.page || 'home';
@@ -95,27 +97,36 @@
   }
 
   const LS_RECENT_SEARCH = 'vy_recent_searches_v2';
+  let recentExpanded = false;
   function getRecentSearches() {
     try {
       const raw = JSON.parse(localStorage.getItem(LS_RECENT_SEARCH) || '[]');
       if (!Array.isArray(raw)) return [];
       return raw
-        .map(x => typeof x === 'string' ? { q: x, ts: 0 } : x)
-        .filter(x => x && typeof x.q === 'string' && x.q.trim().length >= 2)
+        .map(x => typeof x === 'string' ? { q: x, type: 'query', ts: 0 } : x)
+        .filter(x => x && typeof x.q === 'string' && x.q.trim().length >= 1)
         .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
     } catch { return []; }
   }
-  function pushRecentSearch(q) {
+  function pushRecentSearch(q, meta) {
     const clean = String(q || '').trim();
-    if (clean.length < 2) return;
+    if (clean.length < 2 && !(meta && meta.id)) return;
     try {
-      const arr = [{ q: clean, ts: Date.now() }, ...getRecentSearches().filter(x => x.q !== clean)].slice(0, 12);
+      const entry = {
+        q: clean,
+        type: (meta && meta.type) || 'query',
+        id: (meta && meta.id) || null,
+        avatar: (meta && meta.avatar) || '',
+        is_verified: !!(meta && meta.is_verified),
+        ts: Date.now()
+      };
+      const arr = [entry, ...getRecentSearches().filter(x => !(x.q === clean && x.type === entry.type && x.id === entry.id))].slice(0, 20);
       localStorage.setItem(LS_RECENT_SEARCH, JSON.stringify(arr));
     } catch {}
   }
-  function removeRecentSearch(q) {
+  function removeRecentSearch(q, ts) {
     try {
-      const arr = getRecentSearches().filter(x => x.q !== q);
+      const arr = getRecentSearches().filter(x => !(x.q === q && (!ts || String(x.ts) === String(ts))));
       localStorage.setItem(LS_RECENT_SEARCH, JSON.stringify(arr));
     } catch {}
   }
@@ -140,7 +151,7 @@
           <button type="button" class="vy-sh-back" id="vySearchBackBtn" aria-label="${esc(L('رجوع', 'Back', 'Retour', 'Geri'))}">${svg(ICONS.back)}</button>
           <div class="vy-sh-input-wrap">
             <span style="opacity:.75;display:inline-flex">${svg(ICONS.search)}</span>
-            <input id="vyFullSearchInput" type="search" autocomplete="off" placeholder="${esc(L('ابحث عن أشخاص، مسارح، منشورات...', 'Search people, stages, posts...', 'Rechercher...', 'Ara...'))}">
+            <input id="vyFullSearchInput" type="search" autocomplete="off" placeholder="${esc(L('بحث في فيبورا', 'Search in VYBORA', 'Rechercher dans VYBORA', 'VYBORA’da ara'))}">
             <button type="button" id="vySearchClearBtn" style="background:transparent;color:#c4b5fd;font-size:16px;padding:0 4px" aria-label="Clear">×</button>
           </div>
         </div>
@@ -179,33 +190,53 @@
     const renderRecent = () => {
       const box = $('vyRecentSearches');
       if (!box) return;
-      const list = getRecentSearches();
-      if (!list.length) { box.innerHTML = ''; return; }
+      const all = getRecentSearches();
+      if (!all.length) { box.innerHTML = ''; return; }
+      const list = recentExpanded ? all : all.slice(0, 6);
       box.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px">
-          <b style="font-size:12.5px;color:#d6ccff">${esc(L('عمليات البحث الأخيرة', 'Recent searches', 'Recherches récentes', 'Son aramalar'))}</b>
-          <button type="button" id="vyClearAllRecent" style="background:transparent;border:0;color:#a78bfa;font-size:12px;font-weight:700;cursor:pointer">${esc(L('مسح الكل', 'Clear all', 'Tout effacer', 'Tümünü temizle'))}</button>
+          <b style="font-size:13.5px;color:#f4eeff">${esc(L('الأحدث', 'Recent', 'Récent', 'Son aramalar'))}</b>
+          <div style="display:flex;gap:10px;align-items:center">
+            ${all.length > 6 ? `<button type="button" id="vyShowAllRecent" style="background:transparent;border:0;color:#60a5fa;font-size:12px;font-weight:700;cursor:pointer">${esc(recentExpanded ? L('عرض أقل', 'Show less', 'Voir moins', 'Daha az') : L('عرض الكل', 'See all', 'Tout voir', 'Tümünü gör'))}</button>` : ''}
+            <button type="button" id="vyClearAllRecent" style="background:transparent;border:0;color:#a78bfa;font-size:12px;font-weight:700;cursor:pointer">${esc(L('مسح الكل', 'Clear all', 'Tout effacer', 'Temizle'))}</button>
+          </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;width:100%">
-          ${list.map(item => `
-            <div class="vy-recent-row" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(41,22,84,.55);border:1px solid rgba(168,85,247,.2)">
-              <button type="button" class="vy-recent-chip" data-rq="${esc(item.q)}" style="flex:1;min-width:0;text-align:start;background:transparent;border:0;color:#f4eeff;display:flex;flex-direction:column;gap:2px;padding:0;cursor:pointer">
-                <b style="font-size:13px">${esc(item.q)}</b>
-                ${item.ts ? `<small style="font-size:10.5px;color:#b9add9">${esc(new Date(item.ts).toLocaleString())}</small>` : ''}
+          ${list.map(item => {
+            const isEntity = (item.type === 'profile' || item.type === 'stage') && item.id;
+            const avHtml = isEntity
+              ? (item.avatar ? `<img src="${esc(item.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 36px">` : `<span style="width:36px;height:36px;border-radius:50%;background:rgba(139,92,246,.3);display:grid;place-items:center;font-weight:800;flex:0 0 36px">${esc((item.q||'?')[0].toUpperCase())}</span>`)
+              : `<span style="width:36px;height:36px;border-radius:50%;background:rgba(139,92,246,.16);display:grid;place-items:center;flex:0 0 36px">🕒</span>`;
+            const vBadge = item.is_verified ? ' <span class="vx-verified" style="display:inline-block;width:13px;height:13px;vertical-align:middle"></span>' : '';
+            return `<div class="vy-recent-row" style="display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(41,22,84,.55);border:1px solid rgba(168,85,247,.2)">
+              <button type="button" class="vy-recent-chip" data-rq="${esc(item.q)}" data-rtype="${esc(item.type||'query')}" data-rid="${esc(item.id||'')}" style="flex:1;min-width:0;text-align:start;background:transparent;border:0;color:#f4eeff;display:flex;align-items:center;gap:10px;padding:0;cursor:pointer">
+                ${avHtml}
+                <span style="min-width:0;display:flex;flex-direction:column;gap:1px">
+                  <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.q)}${vBadge}</b>
+                  ${item.ts ? `<small style="font-size:10.5px;color:#b9add9">${esc(new Date(item.ts).toLocaleString())}</small>` : ''}
+                </span>
               </button>
-              <button type="button" data-del-rq="${esc(item.q)}" aria-label="Remove" style="background:transparent;border:0;color:#b9add9;font-size:16px;padding:4px 6px;cursor:pointer">×</button>
-            </div>`).join('')}
+              <button type="button" data-del-rq="${esc(item.q)}" data-del-ts="${esc(item.ts||'')}" aria-label="Remove" style="background:transparent;border:0;color:#b9add9;font-size:16px;padding:4px 6px;cursor:pointer">×</button>
+            </div>`;
+          }).join('')}
         </div>
+        ${!recentExpanded && all.length > 6 ? `<button type="button" id="vyMoreRecentBtn" style="margin-top:8px;width:100%;padding:8px;border-radius:10px;background:rgba(139,92,246,.18);border:1px solid rgba(168,85,247,.3);color:#e9d5ff;font-weight:700;cursor:pointer">${esc(L('عرض المزيد', 'See more', 'Voir plus', 'Daha fazla'))}</button>` : ''}
       `;
       box.querySelector('#vyClearAllRecent')?.addEventListener('click', () => { clearRecentSearches(); renderRecent(); });
+      box.querySelector('#vyShowAllRecent')?.addEventListener('click', () => { recentExpanded = !recentExpanded; renderRecent(); });
+      box.querySelector('#vyMoreRecentBtn')?.addEventListener('click', () => { recentExpanded = true; renderRecent(); });
       box.querySelectorAll('[data-rq]').forEach(c => {
         c.onclick = () => {
+          const rtype = c.dataset.rtype;
+          const rid = c.dataset.rid;
+          if (rtype === 'stage' && rid && window.VYBORA_STAGE?.openStage) { window.VYBORA_STAGE.openStage(rid); return; }
+          if (rtype === 'profile' && rid && BR?.vyOpenProfile) { BR.vyOpenProfile(rid); return; }
           const inp = $('vyFullSearchInput');
           if (inp) { inp.value = c.dataset.rq; inp.dispatchEvent(new Event('input', { bubbles: true })); }
         };
       });
       box.querySelectorAll('[data-del-rq]').forEach(c => {
-        c.onclick = (e) => { e.stopPropagation(); removeRecentSearch(c.dataset.delRq); renderRecent(); };
+        c.onclick = (e) => { e.stopPropagation(); removeRecentSearch(c.dataset.delRq, c.dataset.delTs); renderRecent(); };
       });
     };
     renderRecent();
@@ -506,6 +537,7 @@
     ensureTopSearchIcon,
     ensureSearchPageHero,
     openSearch,
+    pushRecentSearch,
     openProfileMoreSheet
   };
 })();

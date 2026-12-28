@@ -513,7 +513,10 @@
   function renderFolderBar() {
     const bar = document.getElementById('vyFoldersBar');
     if (!bar) return;
-    const chips = [`<button type="button" class="vy-folder-chip ${activeFolder === 'all' ? 'active' : ''}" data-vyf="all">${ICO('folder', 13)}<span>${esc(T('allChats'))}</span></button>`];
+    const hasUnified = !!document.getElementById('vyUmFilterBar');
+    const chips = hasUnified
+      ? []
+      : [`<button type="button" class="vy-folder-chip ${activeFolder === 'all' ? 'active' : ''}" data-vyf="all">${ICO('folder', 13)}<span>${esc(T('allChats'))}</span></button>`];
     folders.forEach(f => chips.push(`<button type="button" class="vy-folder-chip ${activeFolder === String(f.id) ? 'active' : ''}" data-vyf="${esc(f.id)}"><span>${esc(f.name)}</span></button>`));
     chips.push(`<button type="button" class="vy-folder-chip add" data-vyf="__manage">${ICO('plus', 13)}<span>${esc(T('folderNew'))}</span></button>`);
     bar.innerHTML = chips.join('');
