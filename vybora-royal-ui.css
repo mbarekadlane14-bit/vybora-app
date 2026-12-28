@@ -1023,3 +1023,93 @@ body.vy-royal-ui #profilePage .tabs button.active {
   font-weight: 800;
   cursor: pointer;
 }
+
+
+/* ==========================================================================
+ * 9. FACEBOOK-STYLE PERFECT 1:1 CIRCULAR AVATARS & VISITOR PROFILE ACTIONS
+ * ========================================================================== */
+.avatar {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  flex: 0 0 38px !important;
+  flex-shrink: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  border: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+.avatar img,
+.profile-info .avatar img,
+.profile-mini .avatar img,
+.post-head .avatar img,
+.comment .avatar img,
+.person .avatar img,
+.chat-row .avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+.profile-mini .avatar {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+}
+.comment .avatar {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 32px !important;
+}
+.profile-info .avatar {
+  width: 100px !important;
+  height: 100px !important;
+  min-width: 100px !important;
+  min-height: 100px !important;
+  flex: 0 0 100px !important;
+  border: 4px solid var(--surface, #1b1530) !important;
+}
+@media (max-width: 700px) {
+  .profile-info .avatar {
+    width: 86px !important;
+    height: 86px !important;
+    min-width: 86px !important;
+    min-height: 86px !important;
+    flex: 0 0 86px !important;
+  }
+}
+.vy-royal-profile-stats {
+  display: none !important;
+}
+.vy-visitor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 20px 14px;
+}
+.vy-visitor-actions .vy-vis-friend-btn,
+.vy-visitor-actions .vy-vis-msg-btn {
+  min-height: 40px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.vy-visitor-actions .vy-vis-more-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 800;
+}

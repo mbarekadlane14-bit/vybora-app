@@ -1380,22 +1380,35 @@
   function buildProfileActions() {
     const page = $('profilePage');
     if (!page) return;
-    const isOwn = !BR?.state?.viewingProfile || String(BR.state.viewingProfile.id) === String(uid());
+    const viewed = BR?.state?.viewingProfile;
+    const me = uid();
+    const isOwn = !viewed || !viewed.id || String(viewed.id) === String(me);
     const info = page.querySelector('.profile-info');
     const cover = $('profileCover');
     const av = $('profileAvatar');
 
-    // ========================================
-    // TOP TOOLBAR: Search, Pencil (Edit), Three-Dot Menu
-    // ========================================
-    const toolbar = page.querySelector('.profile-toolbar');
-    if (toolbar && !page.querySelector('#vyTopSearchIconBtn')) {
-      // Already added in index.html; just ensure it's visible
+    // Remove standalone decorate button & duplicate ⋮ (keep #profileOptions for toolbar)
+    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn').forEach(x => x.remove());
+    // Hide any raw numerical stats counters on profiles
+    $('vyRoyalProfileStats')?.remove();
+
+    if (!isOwn) {
+      // VISITOR MODE: Never show owner-only controls
+      cover?.querySelectorAll('.vy-cover-edit, .btn').forEach(b => b.remove());
+      $('vyAvatarEdit')?.remove();
+      const ownBox = $('vyProfileOwnActions');
+      if (ownBox) ownBox.classList.add('hidden');
+      if ($('editProfile')) $('editProfile').style.display = 'none';
+      if ($('vyPersonalLiveBtn')) $('vyPersonalLiveBtn').style.display = 'none';
+      if ($('vyProfileMoreBtn')) $('vyProfileMoreBtn').style.display = 'none';
+
+      renderVisitorActions(page, info, viewed);
+      return;
     }
 
-    // ========================================
-    // ICON-ONLY COVER CAMERA ON THE CORNER
-    // ========================================
+    // OWNER MODE: Remove visitor actions and show owner controls
+    $('vyVisitorActions')?.remove();
+
     if (cover) {
       cover.querySelectorAll('.vy-cover-edit, .btn').forEach(b => {
         if (b.textContent !== '📷') b.remove();
@@ -1408,9 +1421,7 @@
       cb.setAttribute('aria-label', cb.title);
       cb.onclick = () => BR?.vyChooseImage?.('cover');
     }
-    // ========================================
-    // ICON-ONLY AVATAR CAMERA ON THE CORNER
-    // ========================================
+
     if (av) {
       const wrap = av.closest('.vy-avatar-wrap') || (() => {
         const w = document.createElement('div');
@@ -1426,10 +1437,7 @@
       ab.setAttribute('aria-label', ab.title);
       ab.onclick = () => BR?.vyChooseImage?.('avatar');
     }
-    // Remove standalone decorate button & duplicate ⋮ (keep #profileOptions for toolbar)
-    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn').forEach(x => x.remove());
 
-    if (!isOwn) return;
     guardActions = true;
     let ownBox = $('vyProfileOwnActions');
     const edit = $('editProfile');
@@ -1454,13 +1462,13 @@
         live.className = 'btn vy-personal-live-btn';
         ownBox.appendChild(live);
       }
+      live.style.display = '';
       live.textContent = L('بث مباشر', 'Live', 'En direct', 'Canlı');
       live.onclick = () => {
         if (window.VYBORA_STAGE_LIVE?.openPersonalLiveEditor) window.VYBORA_STAGE_LIVE.openPersonalLiveEditor();
         else toast(L('وحدة البث المباشر غير متاحة', 'Live module unavailable'));
       };
 
-      // ⋮ button in own actions
       ownBox.querySelectorAll('#vyProfileMoreBtn').forEach((b, i) => { if (i > 0) b.remove(); });
       let more = $('vyProfileMoreBtn');
       if (!more) {
@@ -1469,12 +1477,171 @@
         more.id = 'vyProfileMoreBtn';
         ownBox.appendChild(more);
       }
+      more.style.display = '';
       more.textContent = '⋮';
       more.title = L('المزيد', 'More');
       more.setAttribute('aria-label', more.title);
       more.onclick = openProfileMorePanel;
     }
     guardActions = false;
+  }
+
+  async function renderVisitorActions(page, info, target) {
+    if (!page || !info || !target?.id) return;
+    const targetId = target.id;
+    const me = uid();
+    let box = $('vyVisitorActions');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'vyVisitorActions';
+      box.className = 'vy-visitor-actions';
+      info.insertAdjacentElement('afterend', box);
+    }
+    box.dataset.targetId = String(targetId);
+    box.innerHTML = `
+      <button type="button" class="btn vy-vis-friend-btn" id="vyVisFriendBtn">${esc(L('إضافة صديق', 'Add Friend', 'Ajouter', 'Arkadaş Ekle'))}</button>
+      <button type="button" class="btn secondary vy-vis-msg-btn" id="vyVisMsgBtn">${esc(L('مراسلة', 'Message', 'Message', 'Mesaj'))}</button>
+      <button type="button" class="btn secondary vy-vis-more-btn" id="vyVisMoreBtn" aria-label="${esc(L('المزيد', 'More'))}">⋮</button>
+    `;
+
+    const fBtn = $('vyVisFriendBtn');
+    const mBtn = $('vyVisMsgBtn');
+    const moreBtn = $('vyVisMoreBtn');
+
+    let relStatus = 'none'; // 'none' | 'sent' | 'incoming' | 'friends'
+    const applyFriendBtn = () => {
+      if (!fBtn) return;
+      if (relStatus === 'friends') {
+        fBtn.textContent = L('أصدقاء', 'Friends', 'Amis', 'Arkadaşlar');
+        fBtn.className = 'btn secondary vy-vis-friend-btn';
+      } else if (relStatus === 'sent') {
+        fBtn.textContent = L('تم إرسال الطلب', 'Request Sent', 'Demande envoyée', 'İstek Gönderildi');
+        fBtn.className = 'btn secondary vy-vis-friend-btn';
+      } else if (relStatus === 'incoming') {
+        fBtn.textContent = L('قبول الطلب', 'Accept Request', 'Accepter', 'Kabul Et');
+        fBtn.className = 'btn vy-vis-friend-btn';
+      } else {
+        fBtn.textContent = L('إضافة صديق', 'Add Friend', 'Ajouter', 'Arkadaş Ekle');
+        fBtn.className = 'btn vy-vis-friend-btn';
+      }
+    };
+
+    if (me && BR?.api) {
+      try {
+        const rows = await BR.api(`/rest/v1/friend_requests?or=(and(sender_id.eq.${encodeURIComponent(me)},receiver_id.eq.${encodeURIComponent(targetId)}),and(sender_id.eq.${encodeURIComponent(targetId)},receiver_id.eq.${encodeURIComponent(me)}))&select=sender_id,receiver_id,status`).catch(() => []);
+        const r = Array.isArray(rows) ? rows[0] : null;
+        if (r) {
+          if (r.status === 'accepted') relStatus = 'friends';
+          else if (r.status === 'pending') relStatus = String(r.sender_id) === String(me) ? 'sent' : 'incoming';
+        }
+        if (box.dataset.targetId === String(targetId)) applyFriendBtn();
+      } catch {}
+    }
+
+    if (fBtn) {
+      fBtn.onclick = async () => {
+        if (!me || !BR?.api) return;
+        fBtn.disabled = true;
+        try {
+          if (relStatus === 'none') {
+            const res = await BR.api('/rest/v1/rpc/vy_b1_friend_action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_action: 'send', p_user_id: targetId }) }).catch(() => null);
+            if (!res || res.ok === false) {
+              await BR.api('/rest/v1/friend_requests', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ sender_id: me, receiver_id: targetId, status: 'pending' }) });
+            }
+            relStatus = 'sent';
+            toast(L('تم إرسال طلب الصداقة', 'Friend request sent'));
+          } else if (relStatus === 'sent') {
+            await BR.api('/rest/v1/rpc/vy_b1_friend_action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_action: 'cancel', p_user_id: targetId }) }).catch(() => null);
+            relStatus = 'none';
+            toast(L('تم إلغاء الطلب', 'Request cancelled'));
+          } else if (relStatus === 'incoming') {
+            await BR.api('/rest/v1/rpc/vy_b1_friend_action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_action: 'accept', p_user_id: targetId }) }).catch(() => null);
+            relStatus = 'friends';
+            toast(L('تم قبول طلب الصداقة', 'Friend request accepted'));
+          } else if (relStatus === 'friends') {
+            if (!confirm(L('إزالة الصديق؟', 'Remove friend?'))) return;
+            await BR.api('/rest/v1/rpc/vy_b1_friend_action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_action: 'remove', p_user_id: targetId }) }).catch(() => null);
+            relStatus = 'none';
+            toast(L('تمت إزالة الصديق', 'Friend removed'));
+          }
+          applyFriendBtn();
+        } catch (e) {
+          toast(String(e?.message || e || 'Error'));
+        } finally {
+          fBtn.disabled = false;
+        }
+      };
+    }
+
+    if (mBtn) {
+      mBtn.onclick = async () => {
+        if (!me || !BR?.api) return;
+        mBtn.disabled = true;
+        try {
+          const r = await BR.api('/rest/v1/rpc/vy_b1_open_personal_dm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_target_user_id: targetId }) }).catch(() => null);
+          const cid = r && r.ok !== false ? (r.cid || r.conversation_id || r.id) : null;
+          if (cid) {
+            window.VYBORA_B1_NOTIFICATIONS?.exitStageModeClean?.();
+            BR.navigate?.('messages');
+            BR.openChat?.(cid, target.full_name || target.username || 'DM');
+            return;
+          }
+          const created = await BR.api('/rest/v1/conversations', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ title: target.full_name || 'DM', created_by: me }) });
+          const conv = Array.isArray(created) ? created[0] : created;
+          if (conv?.id) {
+            await BR.api('/rest/v1/conversation_members', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ conversation_id: conv.id, user_id: me }, { conversation_id: conv.id, user_id: targetId }]) }).catch(() => {});
+            BR.navigate?.('messages');
+            BR.openChat?.(conv.id, target.full_name || target.username || 'DM');
+          }
+        } catch (e) {
+          toast(L('تعذر فتح المحادثة', 'Could not open chat'));
+        } finally {
+          mBtn.disabled = false;
+        }
+      };
+    }
+
+    if (moreBtn) {
+      moreBtn.onclick = () => {
+        document.querySelectorAll('#vyV55ProfMoreBack, .vy-prof-sheet-back').forEach(x => x.remove());
+        const back = document.createElement('div');
+        back.id = 'vyV55ProfMoreBack';
+        const profileUrl = location.href.split('#')[0] + '#profile-' + targetId;
+        back.innerHTML = `<div class="vy-v55-pm" role="menu">
+          <div class="vy-v55-pm-head"><button type="button" class="vy-v55-pm-back" id="vyVisMoreClose">✕</button><b>${esc(target.full_name || L('خيارات', 'Options'))}</b></div>
+          <div class="vy-v55-pm-items" style="display:grid;gap:6px;padding:10px">
+            <button type="button" class="vy-v55-pm-item" id="vyVisCopyLink"><span>🔗</span><span>${esc(L('نسخ رابط الملف', 'Copy Profile Link', 'Copier le lien', 'Profil linkini kopyala'))}</span></button>
+            <button type="button" class="vy-v55-pm-item" id="vyVisBlock" style="color:#ff6b8b"><span>🚫</span><span>${esc(L('حظر', 'Block', 'Bloquer', 'Engelle'))}</span></button>
+            <button type="button" class="vy-v55-pm-item" id="vyVisReport"><span>🚩</span><span>${esc(L('إبلاغ', 'Report', 'Signaler', 'Şikayet et'))}</span></button>
+          </div>
+        </div>`;
+        document.body.appendChild(back);
+        back.onclick = e => { if (e.target === back) back.remove(); };
+        back.querySelector('#vyVisMoreClose').onclick = () => back.remove();
+        back.querySelector('#vyVisCopyLink').onclick = () => {
+          back.remove();
+          navigator.clipboard?.writeText(profileUrl).then(() => toast(L('تم نسخ رابط الملف', 'Profile link copied'))).catch(() => toast(profileUrl));
+        };
+        back.querySelector('#vyVisBlock').onclick = async () => {
+          back.remove();
+          if (!confirm(L('حظر هذا المستخدم؟', 'Block this user?'))) return;
+          try {
+            await BR.api('/rest/v1/rpc/vy_b1_friend_action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_action: 'block', p_user_id: targetId }) });
+            toast(L('تم حظر المستخدم', 'User blocked'));
+            BR.navigate?.('home');
+          } catch (e) { toast(String(e?.message || e)); }
+        };
+        back.querySelector('#vyVisReport').onclick = async () => {
+          back.remove();
+          const reason = prompt(L('سبب الإبلاغ:', 'Report reason:'));
+          if (!reason || !reason.trim()) return;
+          try {
+            await BR.api('/rest/v1/reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ reporter_id: me, target_type: 'user', target_id: String(targetId), reason: reason.trim() }) });
+            toast(L('تم إرسال البلاغ', 'Report submitted'));
+          } catch (e) { toast(String(e?.message || e)); }
+        };
+      };
+    }
   }
 
   function openProfileMorePanel() {

@@ -394,38 +394,14 @@
   async function enhanceProfileStats() {
     const page = $('profilePage');
     if (!page) return;
-    const details = page.querySelector('.profile-info .details');
-    if (!details) return;
     const targetUid = BR?.state?.viewingProfile?.id || uid();
 
     // Strict verified LIVE badge — never shown on offline profiles
     syncProfileLiveBadge(targetUid);
     ensureProfileMoreButtonAndCleanTabs();
 
-    let statsEl = $('vyRoyalProfileStats');
-    if (!statsEl) {
-      statsEl = document.createElement('div');
-      statsEl.id = 'vyRoyalProfileStats';
-      statsEl.className = 'vy-royal-profile-stats';
-      statsEl.innerHTML = `
-        <div><b id="vyStatFriends">—</b><span>${esc(L('أصدقاء', 'Friends', 'Amis', 'Arkadaşlar'))}</span></div>
-        <div><b id="vyStatPosts">—</b><span>${esc(L('منشورات', 'Posts', 'Posts', 'Gönderi'))}</span></div>
-        <div><b id="vyStatGroups">—</b><span>${esc(L('مجموعات', 'Groups', 'Groupes', 'Gruplar'))}</span></div>
-      `;
-      details.insertAdjacentElement('afterend', statsEl);
-    }
-
-    if (!targetUid || !BR?.api) return;
-    try {
-      const [friends, posts, stages] = await Promise.all([
-        BR.api(`/rest/v1/friend_requests?or=(sender_id.eq.${encodeURIComponent(targetUid)},receiver_id.eq.${encodeURIComponent(targetUid)})&status=eq.accepted&select=id`).catch(() => []),
-        BR.api(`/rest/v1/posts?user_id=eq.${encodeURIComponent(targetUid)}&stage_id=is.null&select=id`).catch(() => []),
-        BR.api(`/rest/v1/vy_stages?owner_user_id=eq.${encodeURIComponent(targetUid)}&status=neq.deleted&select=id`).catch(() => [])
-      ]);
-      if ($('vyStatFriends')) $('vyStatFriends').textContent = String(Array.isArray(friends) ? friends.length : 0);
-      if ($('vyStatPosts')) $('vyStatPosts').textContent = String(Array.isArray(posts) ? posts.length : 0);
-      if ($('vyStatGroups')) $('vyStatGroups').textContent = String(Array.isArray(stages) ? stages.length : 0);
-    } catch {}
+    // Remove raw numerical profile counters (Facebook-style clean profile header)
+    $('vyRoyalProfileStats')?.remove();
   }
 
   function install(bridge) {
