@@ -828,12 +828,12 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
         <button type="button" id="profileOptions" class="iconbtn" aria-label="Profile options" title="Profile options">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <script>document.getElementById('profileOptions')?.onclick = () => openProfileMorePanel();</script>
+        <script>(function(){var b=document.getElementById('profileOptions');if(b)b.onclick=function(){if(typeof openProfileMorePanel==='function')openProfileMorePanel();};})();</script>
         <!-- Pencil icon for editing -->
         <button type="button" id="editProfileBtn" class="iconbtn" aria-label="Edit profile" title="Edit profile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-2 2c-1.1 0-2 .9-2 2v6h2V5h-2v-2zm0 4c-1.1 0-2 .9-2 2v4h2v-4H5v-2z"/></svg>
         </button>
-        <script>document.getElementById('editProfileBtn')?.onclick = () => BR?.vyOpenFullProfileEditor?.();</script>
+        <script>(function(){var b=document.getElementById('editProfileBtn');if(b)b.onclick=function(){if(window.VYBORA_BRIDGE&&typeof window.VYBORA_BRIDGE.vyOpenFullProfileEditor==='function')window.VYBORA_BRIDGE.vyOpenFullProfileEditor();};})();</script>
       </div>
     </div>
     
@@ -882,12 +882,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
   <div id="vyFriendsPanel" class="tab-panel hidden"></div>
   </div>
   
+  <script>(function(){
   // Remove any numerical counters from profile tabs
   const tabPanels = document.querySelectorAll('.tab-panel');
   tabPanels.forEach(panel => {
     const counter = panel.querySelector('.vy-social-stat');
     if (counter) counter.remove();
   });
+  })();</script>
   <section id="settingsPage" class="page"><div class="page-head"><h2 data-i18n="settings">Settings</h2></div><div class="card right-card"><h3 class="section-title" data-i18n="appearance">Appearance</h3><div class="settings-grid"><div class="field"><label data-i18n="themeMode">Theme mode</label><select id="themeMode"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div><div class="field"><label data-i18n="language">Language</label><select id="settingsLanguage"></select></div></div><div class="field"><label data-i18n="accentColor">Accent color</label><div class="swatches" id="swatches"></div><div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="color" id="customColor" class="color-input" value="#7257e8"><span class="small muted" data-i18n="customColor">Custom color</span></div></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 class="section-title" data-i18n="account">Account</h3><button class="btn secondary" id="logoutBtn" data-i18n="logout">Log out</button></div></section>
   <section id="archivePage" class="page"><div class="page-head"><h2 data-i18n="archive">Archive</h2><button class="btn secondary" id="refreshArchive" data-i18n="refresh">Refresh</button></div><div id="archiveList" class="card right-card empty" data-i18n="noArchived">Archived items appear here.</div></section>
   <section id="searchPage" class="page"><div class="page-head"><h2 data-i18n="searchResults">Search results</h2></div><div id="searchResults" class="card right-card empty" data-i18n="searchEmptyHint">Search for people or posts.</div></section>
@@ -924,14 +926,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-verified-badge.js?v=71"></script>
 <script src="./vybora-live-reactions.js?v=71"></script>
 <script src="./vybora-stage-live.js?v=71"></script>
-<script src="./vybora-stage.js?v=75"></script>
+<script src="./vybora-stage.js?v=76"></script>
 <script src="./vybora-stage-social.js?v=72"></script>
 <script src="./vybora-stage-ai.js?v=71"></script>
 <script src="./vybora-stage-messaging-v56.js?v=71"></script>
 <script src="./vybora-platform-core.js?v=71"></script>
 <script src="./vybora-royal-ui.js?v=71"></script>
 <script src="./vybora-post-composer.js?v=71"></script>
-<script src="./vybora-v55-ux.js?v=75"></script>
+<script src="./vybora-v55-ux.js?v=76"></script>
 <script src="./vybora-publish.js?v=71"></script>
 <script src="./vybora-smart-suggest.js?v=71"></script>
 <script src="./vybora-comments-v2.js?v=71"></script>
@@ -965,11 +967,10 @@ const LANG_SCREEN_TEXT={
  ja:{title:'言語を選択',sub:'VYBORA を続けるにはお好みの言語を選択してください',btn:'続ける'},
  ko:{title:'언어를 선택하세요',sub:'VYBORA를 계속하려면 원하는 언어를 선택하세요',btn:'계속'}
 };
-const dict={
 // Global profile rendering patch function
 window.vyRenderOwnProfilePatch = function() {
-  const p = BR?.state?.profile || {};
-  const me = BR?.state?.user?.id || '';
+  const p = (window.VYBORA_BRIDGE?.state?.profile) || state.profile || {};
+  const me = (window.VYBORA_BRIDGE?.state?.user?.id) || state.user?.id || '';
   const isOwn = String(p.id) === String(me);
   
   // Update cover image

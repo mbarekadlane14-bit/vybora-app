@@ -1536,8 +1536,6 @@
     ];
 
     // Build the profile more panel body with all required items
-    const profile = BR?.state?.viewingProfile || BR?.state?.profile || {};
-    const me = uid();
     const isOwner = String(profile.id) === String(me);
     const profileUrl = location.href.split('#')[0] + '#profile-' + (profile.id || me || '');
 
@@ -1574,8 +1572,8 @@
       lockLabel = L('مLocked', 'Locked', 'Verrouillé', 'Kilitli');
     }
 
-    // Build the cats array with all required items
-    const cats = [
+    // Build the allCats array with all required items
+    const allCats = [
       {
         id: 'main', icon: '📄', label: L('خيارات الملف', 'Profile Options', 'Options du profil', 'Profil seçenekleri'),
         items: [
@@ -1629,13 +1627,13 @@
 
     const renderMain = () => {
       title.textContent = L('خيارات الملف', 'Profile options');
-      body.innerHTML = cats.map(c => `<div class="vy-v55-pm-cat" data-cat="${c.id}">
+      body.innerHTML = allCats.map(c => `<div class="vy-v55-pm-cat" data-cat="${c.id}">
         <button type="button" class="vy-v55-pm-cat-head"><span class="vy-v55-cat-ic">${c.icon}</span><span>${esc(c.label)}</span><span class="vy-v55-cat-arrow">›</span></button>
         <div class="vy-v55-pm-items">${c.items.map((it, i) => `<button type="button" class="vy-v55-pm-item" data-cat="${c.id}" data-i="${i}"><span>${it.ic}</span><span>${esc(it.label)}</span>${it.badge ? `<span class="vy-v55-pm-badge">${esc(it.badge?.() || it.badge)}</span>` : ''}</button>`).join('')}</div>
       </div>`).join('');
       body.querySelectorAll('.vy-v55-pm-cat-head').forEach(h => h.onclick = () => h.closest('.vy-v55-pm-cat').classList.toggle('open'));
       body.querySelectorAll('.vy-v55-pm-item').forEach(b => b.onclick = () => {
-        const cat = cats.find(c => c.id === b.dataset.cat);
+        const cat = allCats.find(c => c.id === b.dataset.cat);
         const it = cat?.items[Number(b.dataset.i)];
         if (it) { back.remove(); it.run(b); }
       });
