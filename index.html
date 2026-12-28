@@ -828,12 +828,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
         <button type="button" id="profileOptions" class="iconbtn" aria-label="Profile options" title="Profile options">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <script>(function(){var b=document.getElementById('profileOptions');if(b)b.onclick=function(){if(typeof openProfileMorePanel==='function')openProfileMorePanel();};})();</script>
         <!-- Pencil icon for editing -->
-        <button type="button" id="editProfileBtn" class="iconbtn" aria-label="Edit profile" title="Edit profile">
+        <button type="button" id="editProfile" class="iconbtn" aria-label="Edit profile" title="Edit profile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-2 2c-1.1 0-2 .9-2 2v6h2V5h-2v-2zm0 4c-1.1 0-2 .9-2 2v4h2v-4H5v-2z"/></svg>
         </button>
-        <script>(function(){var b=document.getElementById('editProfileBtn');if(b)b.onclick=function(){if(window.VYBORA_BRIDGE&&typeof window.VYBORA_BRIDGE.vyOpenFullProfileEditor==='function')window.VYBORA_BRIDGE.vyOpenFullProfileEditor();};})();</script>
       </div>
     </div>
     
@@ -1024,7 +1022,7 @@ window.vyRenderOwnProfilePatch = function() {
   }
   
   // Update toolbar pencil visibility
-  const editBtn = $('editProfileBtn');
+  const editBtn = $('editProfile');
   if (editBtn) {
     editBtn.style.display = isOwn ? '' : 'none';
   }
