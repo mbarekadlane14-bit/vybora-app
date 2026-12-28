@@ -928,10 +928,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-stage-social.js?v=72"></script>
 <script src="./vybora-stage-ai.js?v=71"></script>
 <script src="./vybora-stage-messaging-v56.js?v=71"></script>
-<script src="./vybora-platform-core.js?v=71"></script>
-<script src="./vybora-royal-ui.js?v=81"></script>
+<script src="./vybora-platform-core.js?v=82"></script>
+<script src="./vybora-royal-ui.js?v=82"></script>
 <script src="./vybora-post-composer.js?v=71"></script>
-<script src="./vybora-v55-ux.js?v=81"></script>
+<script src="./vybora-v55-ux.js?v=82"></script>
 <script src="./vybora-publish.js?v=71"></script>
 <script src="./vybora-smart-suggest.js?v=71"></script>
 <script src="./vybora-comments-v2.js?v=71"></script>
@@ -2318,10 +2318,30 @@ vyCommentMenu=function(row,card,postId,mine,postOwner){
 };
 function vyReplyToComment(card,postId,parentId,row){
  const existing=row.querySelector('.vy-inline-reply');if(existing){existing.remove();return}
- const wrap=document.createElement('div');wrap.className='vy-inline-reply';wrap.innerHTML=`<input class="comment-input" placeholder="${safe(window.VYBORA_COMMENT_REACTIONS?window.VYBORA_COMMENT_REACTIONS.placeholder():vyT('comment'))}" data-vy-comment-input="1"><button class="btn vy-send-reply">➤</button>`;
+ const targetName=(row.querySelector('b')?.textContent||'').trim();
+ const targetUid=row.dataset?.owner||null;
+ const wrap=document.createElement('div');wrap.className='vy-inline-reply';
+ wrap.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:8px';
+ wrap.innerHTML=`${targetName?`<div class="small" style="color:var(--accent,#a78bfa);font-weight:700">↩ ${safe(state.lang==='ar'?'رد على':'Replying to')} ${safe(targetName)}</div>`:''}<div style="display:flex;gap:6px;align-items:center"><input class="comment-input" placeholder="${safe(targetName?(state.lang==='ar'?`اكتب رداً لـ ${targetName}…`:`Reply to ${targetName}…`):(window.VYBORA_COMMENT_REACTIONS?window.VYBORA_COMMENT_REACTIONS.placeholder():vyT('comment')))}" data-vy-comment-input="1" style="flex:1;min-width:0"><button type="button" class="btn vy-send-reply">➤</button></div>`;
  row.querySelector('.comment-bubble').append(wrap);
  const input=wrap.querySelector('input');
- const send=async()=>{const content=input.value.trim();if(!content)return;const pid=Number(postId),par=Number(parentId);if(!Number.isFinite(pid)||pid<=0||!Number.isFinite(par)){toast(tExtra('replyFailed'));return}try{await api('/rest/v1/comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:pid,user_id:state.user.id,content,parent_id:par})});vySnd('comment');await loadComments(card,pid)}catch(e){toast(tExtra('replyFailed')+e.message)}};
+ const send=async()=>{
+  const raw=input.value.trim();if(!raw)return;
+  const pid=Number(postId),par=Number(parentId);
+  if(!Number.isFinite(pid)||pid<=0||!Number.isFinite(par)){toast(tExtra('replyFailed'));return}
+  const content=targetName&&!raw.startsWith('@')?`@${targetName} ${raw}`:raw;
+  try{
+   await api('/rest/v1/comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({post_id:pid,user_id:state.user.id,content,parent_id:par})});
+   if(targetUid&&String(targetUid)!==String(state.user.id)){
+    const myName=(state.profile?.full_name||state.profile?.username||'Someone').trim();
+    api('/rest/v1/notifications',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({recipient_id:targetUid,actor_id:state.user.id,notification_type:'comment_reply',message:`${myName} replied to your comment`,is_read:false,metadata:{post_id:pid,comment_id:par,actor_id:state.user.id}})}).catch(()=>{});
+   }
+   vySnd('comment');
+   await loadComments(card,pid);
+   const parentRow=card.querySelector(`.comment[data-comment="${CSS.escape(String(par))}"]`);
+   parentRow?.querySelector('.vy-replies')?.classList.remove('hidden');
+  }catch(e){toast(tExtra('replyFailed')+e.message)}
+ };
  wrap.querySelector('button').onclick=send;input.onkeydown=e=>{if(e.key==='Enter')send()};input.focus();
 }
 sendComment=async function(card,id){
@@ -2655,7 +2675,7 @@ init();
 </script>
 <script src="./vybora-engagement-v69.js?v=71"></script>
 <script src="./vybora-batch1-notifications.js?v=81"></script>
-<script src="./vybora-batch1-relationships.js?v=79"></script>
+<script src="./vybora-batch1-relationships.js?v=82"></script>
 </body>
 </html>
 

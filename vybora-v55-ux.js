@@ -661,17 +661,19 @@
   body.vy-v55-ux #editProfile {
     display: inline-flex !important;
     visibility: visible !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
     flex: 1 1 auto !important;
-    min-width: 0 !important;
-    max-width: 190px !important;
-    min-height: 42px !important;
+    min-width: 140px !important;
+    min-height: 44px !important;
     border-radius: 13px !important;
     background: rgba(58, 32, 114, .92) !important;
     border: 1px solid rgba(168, 85, 247, .45) !important;
     color: #fff !important;
     font-weight: 800 !important;
-    font-size: 13.5px !important;
-    padding: 0 12px !important;
+    font-size: 14px !important;
+    padding: 0 16px !important;
   }
   body.vy-v55-ux #vyPersonalLiveBtn {
     min-height: 42px !important;
@@ -1393,14 +1395,13 @@
     $('vyRoyalProfileStats')?.remove();
 
     if (!isOwn) {
-      // VISITOR MODE: Never show owner-only controls
+      // VISITOR MODE: Strictly remove owner-only controls
       cover?.querySelectorAll('.vy-cover-edit, .btn').forEach(b => b.remove());
       $('vyAvatarEdit')?.remove();
-      const ownBox = $('vyProfileOwnActions');
-      if (ownBox) ownBox.classList.add('hidden');
-      if ($('editProfile')) $('editProfile').style.display = 'none';
-      if ($('vyPersonalLiveBtn')) $('vyPersonalLiveBtn').style.display = 'none';
-      if ($('vyProfileMoreBtn')) $('vyProfileMoreBtn').style.display = 'none';
+      $('vyProfileOwnActions')?.remove();
+      if ($('editProfile')) $('editProfile').style.setProperty('display', 'none', 'important');
+      if ($('vyPersonalLiveBtn')) $('vyPersonalLiveBtn').style.setProperty('display', 'none', 'important');
+      if ($('vyProfileMoreBtn')) $('vyProfileMoreBtn').style.setProperty('display', 'none', 'important');
 
       renderVisitorActions(page, info, viewed);
       return;
@@ -1455,7 +1456,7 @@
       if (edit.parentNode !== ownBox) ownBox.appendChild(edit);
       ownBox.classList.remove('hidden');
       edit.style.display = '';
-      edit.textContent = L('تعديل الملف', 'Edit profile', 'Modifier le profil', 'Profili düzenle');
+      edit.textContent = '✏️ ' + L('تعديل الملف الشخصي', 'Edit profile', 'Modifier le profil', 'Profili düzenle');
       edit.onclick = () => BR?.vyOpenFullProfileEditor?.();
 
       let live = $('vyPersonalLiveBtn');
@@ -2067,7 +2068,7 @@
       return;
     }
     nav.querySelectorAll('span, .vy-bnav-lbl').forEach(s => s.remove());
-    const allowed = ['home', 'reels', 'messages', 'notifications'];
+    const allowed = ['home', 'friends', 'reels', 'messages', 'notifications'];
     [...nav.querySelectorAll('button')].forEach(b => {
       if (!allowed.includes(b.dataset.page)) b.remove();
     });

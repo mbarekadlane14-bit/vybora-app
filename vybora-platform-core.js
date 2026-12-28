@@ -283,6 +283,11 @@
     const info = page.querySelector('.profile-info');
     const editBtn = $('editProfile');
 
+    if (!isOwn) {
+      $('vyProfileOwnActions')?.remove();
+      return;
+    }
+
     // Wrap Edit Profile + LIVE button cleanly on own profile
     if (info && editBtn) {
       let ownBox = $('vyProfileOwnActions');

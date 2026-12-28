@@ -23,6 +23,17 @@
       else console.log(m);
     } catch (e) { console.log(m); }
   };
+  const lang = () => {
+    const b = BR();
+    return String((b && b.state && b.state.lang) || document.documentElement.lang || 'ar').slice(0, 2).toLowerCase();
+  };
+  const L = (ar, en, fr, tr) => {
+    const l = lang();
+    if (l === 'ar') return ar;
+    if (l === 'fr') return fr || en;
+    if (l === 'tr') return tr || en;
+    return en;
+  };
   const t = (k) => {
     try { if (window.VYBORA_I18N && typeof window.VYBORA_I18N.t === 'function') return window.VYBORA_I18N.t(k); } catch (e) {}
     return k;
@@ -170,7 +181,7 @@
   function rebuildFriendsPage() {
     const page = $('friendsPage');
     if (!page) return;
-    page.innerHTML = '<div class="page-head"><h2>Friends</h2><button type="button" class="btn secondary" id="refreshPeople" data-b1-action="refreshPeople">Refresh</button></div><div id="b1FriendsRoot"></div><div id="peopleList" style="display:none!important"></div><div id="vySocialPanel" style="display:none!important"></div>';
+    page.innerHTML = `<div class="page-head"><h2>${esc(L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'))}</h2><button type="button" class="btn secondary" id="refreshPeople" data-b1-action="refreshPeople">${esc(L('تحديث', 'Refresh', 'Actualiser', 'Yenile'))}</button></div><div id="b1FriendsRoot"></div><div id="peopleList" style="display:none!important"></div><div id="vySocialPanel" style="display:none!important"></div>`;
     renderFriendsInto($('b1FriendsRoot'));
   }
 
@@ -188,16 +199,16 @@
 
   function friendsHTML() {
     return `<div class="b1-friends">
-      <div class="b1-friends-search"><input type="text" id="b1FriendSearch" value="${esc(state.search)}" placeholder="Search people…"></div>
+      <div class="b1-friends-search"><input type="text" id="b1FriendSearch" value="${esc(state.search)}" placeholder="${esc(L('ابحث عن أشخاص…', 'Search people…', 'Rechercher des personnes…', 'Kişi ara…'))}"></div>
       <div class="b1-friends-tabs">
-        <button type="button" class="b1-ftab ${state.tab === 'friends' ? 'active' : ''}" data-b1-ftab="friends">Friends <span class="b1-count" data-b1-count="friends">${state.counts.friends || 0}</span></button>
-        <button type="button" class="b1-ftab ${state.tab === 'incoming' ? 'active' : ''}" data-b1-ftab="incoming">Incoming <span class="b1-count" data-b1-count="incoming">${state.counts.incoming || 0}</span></button>
-        <button type="button" class="b1-ftab ${state.tab === 'sent' ? 'active' : ''}" data-b1-ftab="sent">Sent <span class="b1-count" data-b1-count="sent">${state.counts.sent || 0}</span></button>
-        <button type="button" class="b1-ftab ${state.tab === 'suggestions' ? 'active' : ''}" data-b1-ftab="suggestions">Suggestions <span class="b1-count" data-b1-count="suggestions">${state.counts.suggestions || 0}</span></button>
+        <button type="button" class="b1-ftab ${state.tab === 'friends' ? 'active' : ''}" data-b1-ftab="friends">${esc(L('الأصدقاء', 'Friends', 'Amis', 'Arkadaşlar'))} <span class="b1-count" data-b1-count="friends">${state.counts.friends || 0}</span></button>
+        <button type="button" class="b1-ftab ${state.tab === 'incoming' ? 'active' : ''}" data-b1-ftab="incoming">${esc(L('الواردة', 'Incoming', 'Reçues', 'Gelen'))} <span class="b1-count" data-b1-count="incoming">${state.counts.incoming || 0}</span></button>
+        <button type="button" class="b1-ftab ${state.tab === 'sent' ? 'active' : ''}" data-b1-ftab="sent">${esc(L('المرسلة', 'Sent', 'Envoyées', 'Gönderilen'))} <span class="b1-count" data-b1-count="sent">${state.counts.sent || 0}</span></button>
+        <button type="button" class="b1-ftab ${state.tab === 'suggestions' ? 'active' : ''}" data-b1-ftab="suggestions">${esc(L('اقتراحات', 'Suggestions', 'Suggestions', 'Öneriler'))} <span class="b1-count" data-b1-count="suggestions">${state.counts.suggestions || 0}</span></button>
       </div>
       <div id="b1FriendsList"></div>
       <div class="b1-friends-footer">
-        <button type="button" class="btn secondary" id="b1RestoreSuggestions" data-b1-action="restoreSuggestions">Restore removed suggestions</button>
+        <button type="button" class="btn secondary" id="b1RestoreSuggestions" data-b1-action="restoreSuggestions">${esc(L('استعادة الاقتراحات المخفية', 'Restore removed suggestions', 'Restaurer les suggestions', 'Önerileri geri yükle'))}</button>
       </div>
       <div id="b1BlockedHost"></div>
     </div>`;
@@ -227,21 +238,21 @@
     const uidv = row.user_id || row.sender_id || row.receiver_id || row.id;
     const name = p.full_name || p.username || uidv;
     const handle = p.username ? `@${p.username}` : '';
-    let actions = `<button type="button" class="b1-fact" data-b1-fact="open_profile" data-b1-uid="${esc(uidv)}">Profile</button>`;
+    let actions = `<button type="button" class="b1-fact" data-b1-fact="open_profile" data-b1-uid="${esc(uidv)}">${esc(L('الملف الشخصي', 'Profile', 'Profil', 'Profil'))}</button>`;
     if (kind === 'friends') {
-      actions += `<button type="button" class="b1-fact" data-b1-fact="message" data-b1-uid="${esc(uidv)}">Message</button>`;
-      actions += `<button type="button" class="b1-fact" data-b1-fact="remove" data-b1-uid="${esc(uidv)}">Remove</button>`;
-      actions += `<button type="button" class="b1-fact b1-danger-btn" data-b1-fact="block" data-b1-uid="${esc(uidv)}">Block</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="message" data-b1-uid="${esc(uidv)}">${esc(L('مراسلة', 'Message', 'Message', 'Mesaj'))}</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="remove" data-b1-uid="${esc(uidv)}">${esc(L('إزالة', 'Remove', 'Retirer', 'Kaldır'))}</button>`;
+      actions += `<button type="button" class="b1-fact b1-danger-btn" data-b1-fact="block" data-b1-uid="${esc(uidv)}">${esc(L('حظر', 'Block', 'Bloquer', 'Engelle'))}</button>`;
     } else if (kind === 'incoming') {
-      actions += `<button type="button" class="b1-fact b1-primary-btn" data-b1-fact="accept" data-b1-uid="${esc(uidv)}">Accept</button>`;
-      actions += `<button type="button" class="b1-fact" data-b1-fact="reject" data-b1-uid="${esc(uidv)}">Reject</button>`;
+      actions += `<button type="button" class="b1-fact b1-primary-btn" data-b1-fact="accept" data-b1-uid="${esc(uidv)}">${esc(L('قبول', 'Accept', 'Accepter', 'Kabul et'))}</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="reject" data-b1-uid="${esc(uidv)}">${esc(L('رفض', 'Reject', 'Refuser', 'Reddet'))}</button>`;
     } else if (kind === 'sent') {
-      actions += `<button type="button" class="b1-fact" data-b1-fact="cancel" data-b1-uid="${esc(uidv)}">Cancel</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="cancel" data-b1-uid="${esc(uidv)}">${esc(L('إلغاء الطلب', 'Cancel', 'Annuler', 'İptal'))}</button>`;
     } else if (kind === 'suggestions') {
-      actions += `<button type="button" class="b1-fact b1-primary-btn" data-b1-fact="send" data-b1-uid="${esc(uidv)}">Add friend</button>`;
-      actions += `<button type="button" class="b1-fact" data-b1-fact="dismiss_suggestion" data-b1-uid="${esc(uidv)}">Remove</button>`;
+      actions += `<button type="button" class="b1-fact b1-primary-btn" data-b1-fact="send" data-b1-uid="${esc(uidv)}">${esc(L('إضافة صديق', 'Add friend', 'Ajouter', 'Arkadaş ekle'))}</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="dismiss_suggestion" data-b1-uid="${esc(uidv)}">${esc(L('إخفاء', 'Remove', 'Masquer', 'Gizle'))}</button>`;
     } else if (kind === 'blocked') {
-      actions += `<button type="button" class="b1-fact" data-b1-fact="unblock" data-b1-uid="${esc(uidv)}">Unblock</button>`;
+      actions += `<button type="button" class="b1-fact" data-b1-fact="unblock" data-b1-uid="${esc(uidv)}">${esc(L('إلغاء الحظر', 'Unblock', 'Débloquer', 'Engeli kaldır'))}</button>`;
     }
     return `<div class="b1-row" data-b1-row-id="${esc(uidv)}">
       ${avatarHTML(p, name)}
@@ -260,7 +271,7 @@
     else if (tab === 'sent') rows = state.sent;
     else if (tab === 'suggestions') rows = state.suggestions;
     const filtered = rows.filter(r => matchesSearch(profileOf(r) || r, q));
-    list.innerHTML = filtered.map(r => friendRowHTML(r, tab)).join('') || '<div class="b1-empty">Nothing here yet.</div>';
+    list.innerHTML = filtered.map(r => friendRowHTML(r, tab)).join('') || `<div class="b1-empty">${esc(L('لا توجد عناصر هنا بعد.', 'Nothing here yet.', 'Rien ici pour le moment.', 'Henüz burada bir şey yok.'))}</div>`;
   }
 
   function renderBlockedSection() {
@@ -271,7 +282,7 @@
       return;
     }
     host.innerHTML = `<div class="b1-blocked">
-      <h4>Blocked users (${state.blocked.length})</h4>
+      <h4>${esc(L('المستخدمون المحظورون', 'Blocked users', 'Utilisateurs bloqués', 'Engellenen kullanıcılar'))} (${state.blocked.length})</h4>
       <div id="b1BlockedList">${state.blocked.map(r => friendRowHTML(r, 'blocked')).join('')}</div>
     </div>`;
   }
@@ -325,15 +336,18 @@
   /* ------------------------------------------------------------------ */
   /* Personal Row Actions                                               */
   /* ------------------------------------------------------------------ */
-  const CONFIRM = {
-    remove: 'Remove this friend?',
-    block: 'Block this user?',
-    delete_request: 'Delete this friend request?',
-    cancel: 'Cancel this sent request?',
-    dismiss_suggestion: 'Remove this suggestion?',
-    reject: 'Reject this friend request?',
-    unblock: 'Unblock this user?'
-  };
+  function confirmText(action) {
+    const map = {
+      remove: L('إزالة هذا الصديق؟', 'Remove this friend?', 'Retirer cet ami ?', 'Bu arkadaş kaldırılsın mı?'),
+      block: L('حظر هذا المستخدم؟', 'Block this user?', 'Bloquer cet utilisateur ?', 'Bu kullanıcı engellensin mi?'),
+      delete_request: L('حذف طلب الصداقة؟', 'Delete this friend request?', 'Supprimer la demande ?', 'İstek silinsin mi?'),
+      cancel: L('إلغاء طلب الصداقة المرسل؟', 'Cancel this sent request?', 'Annuler la demande ?', 'Gönderilen istek iptal edilsin mi?'),
+      dismiss_suggestion: L('إزالة هذا الاقتراح؟', 'Remove this suggestion?', 'Masquer cette suggestion ?', 'Öneri kaldırılsın mı?'),
+      reject: L('رفض طلب الصداقة؟', 'Reject this friend request?', 'Refuser cette demande ?', 'İstek reddedilsin mi?'),
+      unblock: L('إلغاء حظر هذا المستخدم؟', 'Unblock this user?', 'Débloquer cet utilisateur ?', 'Engel kaldırılsın mı?')
+    };
+    return map[action] || '';
+  }
 
   function openProfile(uidv) {
     const b = BR();
@@ -365,17 +379,18 @@
   }
 
   async function friendAction(uidv, action) {
-    if (CONFIRM[action] && !window.confirm(CONFIRM[action])) return;
+    const msg = confirmText(action);
+    if (msg && !window.confirm(msg)) return;
     try {
       const res = await api('/rest/v1/rpc/vy_b1_friend_action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_action: action, p_user_id: uidv })
       });
-      rpcFail(res, 'Action failed');
+      rpcFail(res, L('تعذر تنفيذ الإجراء', 'Action failed', 'Échec de l’action', 'İşlem başarısız'));
       await refreshFriends();
     } catch (e) {
-      toast('Action failed: ' + (e && e.message ? e.message : e));
+      toast(L('تعذر تنفيذ الإجراء: ', 'Action failed: ', 'Échec: ', 'Hata: ') + (e && e.message ? e.message : e));
     }
   }
 
@@ -389,10 +404,10 @@
       if (res && res.ok === false) {
         await api(`/rest/v1/vy_friend_suggestion_dismissals?user_id=eq.${encodeURIComponent(uid())}`, { method: 'DELETE' });
       }
-      toast('Suggestions restored');
+      toast(L('تمت استعادة الاقتراحات', 'Suggestions restored', 'Suggestions restaurées', 'Öneriler geri yüklendi'));
       await refreshFriends();
     } catch (e) {
-      toast('Failed to restore suggestions');
+      toast(L('تعذر استعادة الاقتراحات', 'Failed to restore suggestions', 'Échec', 'Geri yüklenemedi'));
     }
   }
 
@@ -416,25 +431,25 @@
 
   function stageRelationsHTML() {
     const followLabel = stageState.myStatus === 'active'
-      ? 'Unfollow Stage'
+      ? L('إلغاء المتابعة', 'Unfollow Stage', 'Ne plus suivre', 'Takibi bırak')
       : stageState.myStatus === 'pending'
-        ? 'Request Sent'
-        : 'Follow Stage';
+        ? L('تم إرسال الطلب', 'Request Sent', 'Demande envoyée', 'İstek gönderildi')
+        : L('متابعة المسرح', 'Follow Stage', 'Suivre la Stage', 'Stage’i takip et');
     return `<div class="b1-stage-rels">
       <div class="b1-stage-rels-head">
-        <button type="button" class="btn secondary" id="b1StageRelsBack" data-b1-action="stageBack">Back</button>
-        <h3>${esc(t('Stage relationships'))}</h3>
+        <button type="button" class="btn secondary" id="b1StageRelsBack" data-b1-action="stageBack">${esc(L('رجوع', 'Back', 'Retour', 'Geri'))}</button>
+        <h3>${esc(L('علاقات المسرح', 'Stage relationships', 'Relations de la Stage', 'Stage ilişkileri'))}</h3>
         <span id="b1StageRelsName" class="muted"></span>
         <div class="b1-stage-follow-bar">
-          <select id="b1StageRelsFollowAs" class="b1-form-select"><option value="">Personal</option></select>
+          <select id="b1StageRelsFollowAs" class="b1-form-select"><option value="">${esc(L('الحساب الشخصي', 'Personal', 'Personnel', 'Kişisel'))}</option></select>
           <button type="button" class="btn ${stageState.myStatus ? 'secondary' : ''}" id="b1StageRelsFollowBtn">${esc(followLabel)}</button>
         </div>
       </div>
-      <div class="b1-friends-search"><input type="text" id="b1StageRelsSearch" value="${esc(stageState.search)}" placeholder="Search followers or stages…"></div>
+      <div class="b1-friends-search"><input type="text" id="b1StageRelsSearch" value="${esc(state.search)}" placeholder="${esc(L('ابحث في المتابعين أو المسارح…', 'Search followers or stages…', 'Rechercher…', 'Ara…'))}"></div>
       <div class="b1-stage-rels-subtabs">
-        <button type="button" class="b1-stab ${stageState.tab === 'followers' ? 'active' : ''}" data-b1-stab="followers">Followers <span class="b1-count" data-b1-scount="followers_active">${stageState.counts.followers_active || 0}</span></button>
-        <button type="button" class="b1-stab ${stageState.tab === 'following' ? 'active' : ''}" data-b1-stab="following">Following <span class="b1-count" data-b1-scount="following">${stageState.counts.following || 0}</span></button>
-        <button type="button" class="b1-stab ${stageState.tab === 'suggestions' ? 'active' : ''}" data-b1-stab="suggestions">Suggested Stages <span class="b1-count" data-b1-scount="suggested_stages">${stageState.counts.suggested_stages || 0}</span></button>
+        <button type="button" class="b1-stab ${stageState.tab === 'followers' ? 'active' : ''}" data-b1-stab="followers">${esc(L('المتابعون', 'Followers', 'Abonnés', 'Takipçiler'))} <span class="b1-count" data-b1-scount="followers_active">${stageState.counts.followers_active || 0}</span></button>
+        <button type="button" class="b1-stab ${stageState.tab === 'following' ? 'active' : ''}" data-b1-stab="following">${esc(L('يتابع', 'Following', 'Abonnements', 'Takip edilen'))} <span class="b1-count" data-b1-scount="following">${stageState.counts.following || 0}</span></button>
+        <button type="button" class="b1-stab ${stageState.tab === 'suggestions' ? 'active' : ''}" data-b1-stab="suggestions">${esc(L('مسارح مقترحة', 'Suggested Stages', 'Stages suggérées', 'Önerilen Stage’ler'))} <span class="b1-count" data-b1-scount="suggested_stages">${stageState.counts.suggested_stages || 0}</span></button>
       </div>
       <div id="b1StageRelsList"></div>
     </div>`;
