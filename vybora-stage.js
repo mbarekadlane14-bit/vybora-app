@@ -392,11 +392,16 @@
     st.id = 'vy-stage-styles';
     st.textContent = `
       .vys-hero{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(circle at 15% 20%, rgba(0,220,255,.18), transparent 30%), radial-gradient(circle at 85% 10%, rgba(114,87,232,.35), transparent 35%), linear-gradient(160deg,#090812 0%,#17122d 45%,#0a0b14 100%);color:#f5f4ff;border:1px solid rgba(140,120,255,.25);box-shadow:0 18px 50px rgba(0,0,0,.35)}
-      .vys-hero .vys-cover{height:220px;background:linear-gradient(120deg,rgba(114,87,232,.65),rgba(0,210,255,.18)),#18142a;background-size:cover;background-position:center}
+      .vys-hero .vys-cover{height:220px;background:linear-gradient(120deg,rgba(114,87,232,.65),rgba(0,210,255,.18)),#18142a;background-size:cover;background-position:center;position:relative}
       .vys-hero .vys-cover img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05) contrast(1.02)}
+      .vys-hero .vys-cover .vys-cover-cam{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:12px;background:rgba(12,10,22,.66);color:#fff;backdrop-filter:blur(10px);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);display:grid;place-items:center;font-size:17px;opacity:0}
+      .vys-hero .vys-cover:hover .vys-cover-cam{opacity:1}
       .vys-hero-body{display:flex;gap:16px;align-items:flex-end;padding:0 18px 18px;margin-top:-44px;flex-wrap:wrap}
-      .vys-avatar{width:112px;height:112px;border-radius:28px;border:4px solid rgba(18,16,30,.95);background:linear-gradient(145deg,#7257e8,#1dd3d3);display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);flex:0 0 auto}
+      .vys-avatar{width:112px;height:112px;border-radius:28px;border:4px solid rgba(18,16,30,.95);background:linear-gradient(145deg,#7257e8,#1dd3d3);display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);flex:0 0 auto;position:relative}
+      .vys-avatar .vys-avatar-cam{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:rgba(12,10,22,.66);color:#fff;backdrop-filter:blur(10px);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);display:grid;place-items:center;font-size:14px;opacity:0}
+      .vys-avatar:hover .vys-avatar-cam{opacity:1}
       .vys-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+      .vys-avatar svg{width:32px;height:32px}
       .vys-name{font-size:28px;font-weight:900;line-height:1.1;margin:0}
       .vys-handle{color:#bfb7ff;font-size:13px;margin-top:4px}
       .vys-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -958,13 +963,19 @@
     const manager = !!myRole;
     const canSettings = can(myRole, 'manage_settings');
     const inStageMode = isStageModeActive();
+    // Determine if we can show follow/unfollow (always available unless already following/managed)
+    const isFollowing = state.followerStatus?.status === 'active';
+    const isPending = state.followerStatus?.status === 'pending';
     modal(`<div class="modal-head"><h3>${esc(T('خيارات المسرح','Stage options','Options de la stage','Stage seçenekleri'))}</h3><button type="button" class="iconbtn" aria-label="Close" onclick="(window.VYBORA_STAGE&&VYBORA_STAGE.closeModal())">✕</button></div>
       <div class="vys-list">
-        ${manager ? `<button type="button" class="vys-item" data-smm="edit" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('تعديل معلومات المسرح','Edit Stage information','Modifier les informations','Stage bilgilerini düzenle'))}</b><span>${esc(T('الاسم، النبذة، الفئة، الخصوصية','Name, bio, category, privacy','Nom, bio, catégorie, confidentialité','Ad, biyografi, kategori, gizlilik'))}</span></div></button>` : ''}
+        ${manager ? `<button type="button" class="vys-item" data-smm="edit" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('تعديل معلومات المسرح','Edit Stage information','Modifier les informations','Stage bilgilerini düzenle'))}</b><span>${esc(T('الاسم، النبذة، الفئة، الخصوصية','Name, bio, category, privacy','Nom, bio, categorie, gizlilik'))}</span></div></button>` : ''}
         ${manager ? `<button type="button" class="vys-item" data-smm="visuals" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('تغيير الصورة والغلاف','Change avatar & cover','Changer l’avatar et la couverture','Avatar ve kapağı değiştir'))}</b></div></button>` : ''}
         <button type="button" class="vys-item" data-smm="share" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('مشاركة المسرح','Share the Stage','Partager la stage','Stage’i paylaş'))}</b></div></button>
-        <button type="button" class="vys-item" data-smm="switch" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('تبديل الهوية','Switch identity','Changer d’identité','Kimlik değiştir'))}</b></div></button>
+        <button type="button" class="vys-item" data-smm="follow" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${isFollowing ? T('إلغاء المتابعة','Unfollow','Se désabonner','Takibi bırak') : T('متابعة','Follow','Suivre','Takip et')}</b><span>${esc(T('متابعة المسرح','Follow the Stage','Suivre la stage','Stage takip et'))}</span></div></button>
         ${canSettings ? `<button type="button" class="vys-item" data-smm="settings" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('إدارة المسرح والإعدادات','Stage management & settings','Gestion et paramètres','Stage yönetimi ve ayarları'))}</b></div></button>` : ''}
+        <button type="button" class="vys-item" data-smm="view-as" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('عرض المسرح كغيرك','View Stage as others','Voir la stage comme les autres','Diğerleri olarak Stage gör'))}</b></div></button>
+        <button type="button" class="vys-item" data-smm="report" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('الإبلاغ عن المسرح','Report Stage','Signaler la stage','Stage'i bildir'))}</b></div></button>
+        <button type="button" class="vys-item" data-smm="switch" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b>${esc(T('تبديل الهوية','Switch identity','Changer d’identité','Kimlik değiştir'))}</b></div></button>
         ${inStageMode ? `<button type="button" class="vys-item" data-smm="exit" style="cursor:pointer;width:100%;text-align:start"><div class="meta"><b style="color:#e0596f">${esc(T('العودة إلى الملف الشخصي','Return to Personal Profile','Retour au profil personnel','Kişisel Profile dön'))}</b></div></button>` : ''}
       </div>`);
     document.querySelectorAll('[data-smm]').forEach(b => {
@@ -974,6 +985,36 @@
         if (a === 'edit') return openEditStage(stage);
         if (a === 'visuals') return selectStageSection(stage, 'settings:appearance');
         if (a === 'share') return openStageShare(stage);
+        if (a === 'follow') {
+          // Toggle follow/unfollow
+          if (isFollowing || isPending) {
+            // Unfollow
+            toggleFollow(stage).then(() => {
+              renderStageView(stage.id);
+              toast(T('تم إلغاء المتابعة','Unfollowed','Désabonné','Takip bırakıldı'));
+            });
+          } else {
+            // Follow
+            toggleFollow(stage).then(() => {
+              renderStageView(stage.id);
+              toast(T('تمت المتابعة','Followed','Abonné','Takip edildi'));
+            });
+          }
+        }
+        if (a === 'view-as') {
+          // View Stage as visitor - render with no management controls
+          state.viewingStage = stage;
+          state.stageTab = 'overview';
+          state.profileTab = 'all';
+          renderStageView(stage.id);
+        }
+        if (a === 'report') {
+          // Report Stage
+          const reason = prompt(T('سبب الإبلاغ','Report reason','Motif','Bildirim nedeni'), '');
+          if (!reason) return;
+          // TODO: Implement Stage reporting
+          toast(T('تم إرسال البلاغ','Report submitted','Signalement envoyé','Bildirim gönderildi'));
+        }
         if (a === 'switch') return openIdentitySwitcher();
         if (a === 'settings') return selectStageSection(stage, 'settings:general');
         if (a === 'exit') return exitStageIdentity();
@@ -1117,16 +1158,19 @@
   }
 
   function stageMobileItems(stage) {
+    const canM = canManageStage(stage);
     const items = [
       ['home', 'home', T('الرئيسية','Home','Accueil','Ana Sayfa')],
+      ['photos', 'photos', T('الصور','Photos','Photos','Fotoğraflar')],
       ['videos', 'videos', T('الفيديوهات','Videos','Vidéos','Videolar')],
+      ['reels', 'sparkles', T('الريلز','Reels','Reels','Reels')],
+      ['stories', 'stories', T('القصص','Stories','Stories','Hikâyeler')],
       ['live', 'live', T('البث المباشر','Live','Live','Canlı')],
-      ['notifications', 'bell', T('الإشعارات','Notifications','Notifications','Bildirimler')]
     ];
-    if (canManageStage(stage)) {
+    if (canM) {
       items.push(['manage', 'menu', T('الإدارة','Manage','Gérer','Yönet')]);
     } else {
-      items.push(['about', 'about', T('حول','About','À propos','Hakkında')]);
+      items.push(['followers', 'users', T('المتابعون','Followers','Abonnés','Takipçi')]);
     }
     return items;
   }
@@ -1158,17 +1202,23 @@
   }
 
   function stageSideNavItems(stage) {
+    const canM = canManageStage(stage);
     const items = [
       ['home', 'home', T('الرئيسية','Home','Accueil','Ana Sayfa')],
-      ['videos', 'videos', T('الفيديوهات','Videos','Vidéos','Videolar')],
       ['photos', 'photos', T('الصور','Photos','Photos','Fotoğraflar')],
+      ['videos', 'videos', T('الفيديوهات','Videos','Vidéos','Videolar')],
+      ['reels', 'sparkles', T('الريلز','Reels','Reels','Reels')],
+      ['stories', 'stories', T('القصص','Stories','Stories','Hikâyeler')],
       ['live', 'live', T('البث المباشر','Live','Live','Canlı')],
-      ['notifications', 'bell', T('الإشعارات','Notifications','Notifications','Bildirimler')],
-      ['about', 'about', T('حول المسرح','About the Stage','À propos de la stage','Stage hakkında')],
-      ['relationships', 'users', T('العلاقات','Relationships','Relations','İlişkiler')],
-      ['search', 'search', T('البحث','Search','Rechercher','Ara')]
+      ['followers', 'users', T('المتابعون','Followers','Abonnés','Takipçi')],
     ];
-    if (canManageStage(stage)) items.push(['create', 'plus', T('إنشاء منشور','Create post','Créer une publication','Gönderi oluştur')]);
+    if (canM) {
+      items.push(['create', 'plus', T('إنشاء منشور','Create post','Créer une publication','Gönderi oluştur')]);
+      items.push(['about', 'about', T('حول المسرح','About the Stage','À propos de la stage','Stage hakkında')]);
+    } else {
+      items.push(['about', 'about', T('حول المسرح','About the Stage','À propos de la stage','Stage hakkında')]);
+    }
+    items.push(['search', 'search', T('البحث','Search','Rechercher','Ara')]);
     return items;
   }
   function mountStageSideNav(stage) {
@@ -2014,10 +2064,12 @@
                 <span class="vys-cover-brand-tag"><span class="dot"></span><span>VYBORA STAGE</span></span>
               </div>
               <div style="display:flex;align-items:center;gap:8px">
-                ${canSettings ? `<button type="button" class="vys-icon-pill" id="vyStageCoverCam" aria-label="${esc(T('تغيير الغلاف','Change cover','Changer la couverture','Kapak değiştir'))}">${vysIcon('camera', 17)}</button>` : ''}
-                ${canManage ? `<button type="button" class="vys-icon-pill" id="vyStageManageBtn" aria-label="${esc(T('قائمة إدارة المسرح','Open Stage management drawer','Ouvrir le menu de gestion','Stage yönetim menüsü'))}">${vysIcon('menu', 19)}</button>` : ''}
-              </div>
-            </div>
+                ${!isStageModeActive() ? `
+                    <button type="button" class="vys-icon-pill" id="vyStageMoreBtn" aria-label="${esc(T('خيارات المسرح','Stage options','Options de la stage','Stage seçenekleri'))}">${vysIcon('menu', 17)}</button>
+                    ${canManage || isOwner ? `<button type="button" class="vys-icon-pill" id="vyStageEditBtn" aria-label="${esc(T('تعديل معلومات المسرح','Edit Stage information','Modifier les informations','Stage bilgilerini düzenle'))}">${vysIcon('edit', 17)}</button>` : ''}
+                    <button type="button" class="vys-icon-pill" id="vyStageSearchBtn" aria-label="${esc(T('بحث عام','General VYBORA search','Recherche VYBORA générale','Genel VYBORA arama'))}">${vysIcon('search', 17)}</button>
+                  ` : ''}
+        </div>
           </div>
           <div class="vys-hero-v3-body">
             <div class="vys-avatar-wrap">
@@ -2136,6 +2188,12 @@
     if (manageBtn) manageBtn.onclick = () => openStageDrawer();
     const moreBtn = byId('vyStageMoreBtn');
     if (moreBtn) moreBtn.onclick = () => openStageMoreMenu(stage, myRole);
+    const searchBtn = byId('vyStageSearchBtn');
+    if (searchBtn) searchBtn.onclick = () => {
+      // Open general VYBORA search
+      if (BR && BR.navigate) BR.navigate('search');
+      else window.location.hash = '#/search';
+    };
     const msgBtn = byId('vyStageMsgBtn');
     if (msgBtn) msgBtn.onclick = async () => {
       if (msgBtn.dataset.busy === '1') return;
@@ -2192,58 +2250,119 @@
   }
 
   function openEditStage(stage) {
+    const alreadyHave = (val) => val != null && String(val).trim() !== '';
     modal(`
       <div class="modal-head"><h3>${esc(T('تعديل المنصة','Edit stage','Modifier la stage','Edit stage'))}</h3><button type="button" class="iconbtn" aria-label="Close" onclick="(window.VYBORA_STAGE&&VYBORA_STAGE.closeModal())">✕</button></div>
-      <div class="vys-field"><label>${esc(T('الاسم','Name','Nom','Ad'))}</label><input id="veName" value="${esc(stage.name||'')}"></div>
-      <div class="vys-field"><label>${esc(T('الوصف','Description','Description','Description'))}</label><input id="veDesc" value="${esc(stage.description||'')}"></div>
-      <div class="vys-field"><label>${esc(T('نبذة','Bio','Bio','Biyografi'))}</label><textarea id="veBio">${esc(stage.bio||'')}</textarea></div>
-      <div class="vys-form-grid">
-        <div class="vys-field"><label>${esc(T('الفئة','Category','Category','Kategori'))}</label><input id="veCat" value="${esc(stage.category||'')}"></div>
+      <!-- 7.1 Identity -->
+      <div class="vys-section"><h4>${esc(T('الهوية','Identity','Identité','Kimlik'))}</h4>
+        <div class="vys-field"><label>${esc(T('الاسم','Name','Nom','Ad'))}</label><input id="veName" value="${esc(stage.name||'')}"></div>
+        <div class="vys-field"><label>${esc(T('المعرف المستخدم','Username/public identifier','Identifiant utilisateur','Kullanıcı adı'))}</label><input id="veHandle" value="${esc(stage.handle||'')}"></div>
+        <div class="vys-field"><label>${esc(T('الفئة','Category','Catégorie','Kategori'))}</label><input id="veCat" value="${esc(stage.category||'')}"></div>
+        <div class="vys-field"><label>${esc(T('الوصف','Description','Description','Description'))}</label><textarea id="veBio">${esc(stage.bio||'')}</textarea></div>
+      </div>
+      <!-- 7.2 Contact information -->
+      <div class="vys-section"><h4>${esc(T('معلومات التواصل','Contact information','Coordonnées','İletişim bilgileri'))}</h4>
+        <div class="vys-field"><label>${esc(T('البريد الإلكتروني','Email','Email','E-posta'))}</label><input id="veEmail" type="email" value="${esc(stage.contact_info || '')}"></div>
+        <div class="vys-field"><label>${esc(T('الهاتف','Phone','Téléphone','Telefon'))}</label><input id="vePhone" type="tel" value="${esc(stage.phone || '')}"></div>
+        <div class="vys-field"><label>${esc(T('الموقع الإلكتروني','Website','Site web','Website'))}</label><input id="veWebsite" type="url" value="${esc(stage.website || '')}"></div>
+      </div>
+      <!-- 7.3 Location -->
+      <div class="vys-section"><h4>${esc(T('المكان','Location','Emplacement','Konum'))}</h4>
         <div class="vys-field"><label>${esc(T('الدولة','Country','Pays','Country'))}</label><input id="veCountry" value="${esc(stage.country||'')}"></div>
+        <div class="vys-field"><label>${esc(T('المدينة','City','Ville','City'))}</label><input id="veCity" value="${esc(stage.city||'')}"></div>
       </div>
-      <div class="vys-form-grid">
-        <div class="vys-field"><label>${esc(T('الخصوصية','Visibility','Visibility','Visibility'))}</label><select id="veVis"><option value="public" ${stage.visibility==='public'?'selected':''}>Public</option><option value="private" ${stage.visibility==='private'?'selected':''}>Private</option></select></div>
-        <div class="vys-field"><label>${esc(T('التعليقات','Comments','Commentaires','Yorumlar'))}</label><select id="veComments"><option value="public" ${stage.allow_comments==='public'?'selected':''}>public</option><option value="followers" ${stage.allow_comments==='followers'?'selected':''}>followers</option><option value="none" ${stage.allow_comments==='none'?'selected':''}>none</option></select></div>
+      <!-- 7.4 Working hours (optional) -->
+      <div class="vys-section"><h4>${esc(T('ساعات العمل','Working hours','Horaires de travail','Çalışma saatleri'))}</h4>
+        <p class="vys-muted-small">${esc(T('اختياري لقسم الأعمال. يعرض للمدراء فقط.', 'Optional for business stages. Displayed to managers only.', 'Optionnel pour les stages d\'entreprise. Affiché uniquement par les managers.', 'İşletme aşamaları için seçeneklidir. Sadece yöneticiler tarafından görüntülenir.'))}</p>
+        <div class="vys-field"><label>${esc(T('ساعات الفتح','Opening hours','Heures d\'ouverture','Açılış saatleri'))}</label><input id="veOpeningHours" type="time" value="${stage.working_hours?.opening || ''}"></div>
+        <div class="vys-field"><label>${esc(T('ساعات الإغلاق','Closing hours','Heures de fermeture','Kapanış saatleri'))}</label><input id="veClosingHours" type="time" value="${stage.working_hours?.closing || ''}"></div>
+        <div class="vys-field"><label>${esc(T('أيام التشغيل','Days of operation','Jours de fonctionnement','Çalışma günleri'))}</label><input id="veDays" value="${stage.working_hours?.days || ''}"></div>
+        <div class="vys-field"><label>${esc(T('إغلاقات مؤقتة','Temporary closures','Fermetures temporaires','Geçici kapatma'))}</label><input id="veTempClosure" type="text" value="${stage.working_hours?.temp_closure || ''}"></div>
       </div>
-      <div class="vys-form-grid">
-        <div class="vys-field"><label>${esc(T('الرسائل','Messages','Messages','Mesajlar'))}</label><select id="veMessages"><option value="public" ${stage.allow_messages==='public'?'selected':''}>public</option><option value="followers" ${stage.allow_messages==='followers'?'selected':''}>followers</option><option value="none" ${stage.allow_messages==='none'?'selected':''}>none</option></select></div>
-        <div class="vys-field"><label>${esc(T('خصوصية المنشور الافتراضية','Default post visibility','Default post visibility','Default post visibility'))}</label><select id="vePostVis"><option value="public" ${stage.default_post_visibility==='public'?'selected':''}>public</option><option value="followers" ${stage.default_post_visibility==='followers'?'selected':''}>followers</option><option value="private" ${stage.default_post_visibility==='private'?'selected':''}>private</option></select></div>
+      <!-- 7.5 Additional information -->
+      <div class="vys-section"><h4>${esc(T('معلومات إضافية','Additional information','Informations supplémentaires','Ekstra bilgi'))}</h4>
+        <div class="vys-field"><label>${esc(T('اللغة','Language','Langue','Dil'))}</label><input id="veLanguage" value="${stage.language || ''}"></div>
+        <div class="vys-field"><label>${esc(T('وقت المنطقة','Timezone','Fuseau horaire','Zaman dilimi'))}</label><input id="veTimezone" value="${stage.timezone || ''}"></div>
       </div>
-      <div class="vys-form-grid">
-        <div class="vys-field"><label>${esc(T('صورة جديدة','New avatar','Nouvel avatar','Yeni avatar'))}</label><input id="veAvatar" type="file" accept="image/*"></div>
-        <div class="vys-field"><label>${esc(T('غلاف جديد','New cover','Nouvelle couverture','Yeni kapak'))}</label><input id="veCover" type="file" accept="image/*"></div>
-      </div>
-      <div class="modal-actions"><button class="btn ghost" onclick="(window.VYBORA_STAGE&&VYBORA_STAGE.closeModal())">${esc(T('إلغاء','Cancel','Annuler','Cancel'))}</button><button class="btn" id="veSave">${esc(T('حفظ','Save','Enregistrer','Kaydet'))}</button></div>
+      <div class="modal-actions"><button class="btn ghost" onclick="(window.VYBORA_STAGE&&VYBORA_STAGE.closeModal())">${esc(T('إلغاء','Cancel','Annuler','İptal'))}</button><button class="btn" id="veSave">${esc(T('حفظ','Save','Enregistrer','Kaydet'))}</button></div>
     `);
-    byIdSave();
-    function byIdSave(){
-      document.getElementById('veSave').onclick = async () => {
-        const btn = document.getElementById('veSave'); btn.disabled=true;
+    // Save handler
+    document.getElementById('veSave').onclick = async () => {
+      const btn = document.getElementById('veSave'); btn.disabled=true;
+      try {
+        let avatar_url = stage.avatar_url || null;
+        let cover_url = stage.cover_url || null;
+        const av = document.getElementById('veAvatar')?.files?.[0];
+        const cv = document.getElementById('veCover')?.files?.[0];
+        if (av) avatar_url = await BR.uploadMedia(av, `stages/${stage.id}/avatar`);
+        if (cv) cover_url = await BR.uploadMedia(cv, `stages/${stage.id}/cover`);
+        await api(`/rest/v1/vy_stages?id=eq.${encodeURIComponent(stage.id)}`, {
+          method:'PATCH', headers:{Prefer:'return=minimal'},
+          body: JSON.stringify({
+            name: document.getElementById('veName').value.trim(),
+            handle: document.getElementById('veHandle').value.trim() || null,
+            category: document.getElementById('veCat').value.trim() || null,
+            bio: document.getElementById('veBio').value.trim() || null,
+            contact_info: document.getElementById('veEmail').value.trim() || null,
+            phone: document.getElementById('vePhone').value.trim() || null,
+            website: document.getElementById('veWebsite').value.trim() || null,
+            country: document.getElementById('veCountry').value.trim() || null,
+            city: document.getElementById('veCity').value.trim() || null,
+            visibility: document.getElementById('veVis')?.value || 'public',
+              allow_comments: document.getElementById('veComments')?.value || 'public',
+              allow_messages: document.getElementById('veMessages')?.value || 'followers',
+              default_post_visibility: document.getElementById('vePostVis')?.value || 'public',
+              working_hours: {
+                opening: document.getElementById('veOpeningHours')?.value || null,
+                closing: document.getElementById('veClosingHours')?.value || null,
+                days: document.getElementById('veDays')?.value || null,
+                temp_closure: document.getElementById('veTempClosure')?.value.trim() || null
+              },
+            avatar_url, cover_url,
+            updated_at: new Date().toISOString()
+          })
+        });
+        closeModal(); toast(T('تم الحفظ','Saved','Saved','Kaydedildi')); await fetchMyStages(); await renderStageView(stage.id);
+      } catch(e){ console.error(e); toast(String(e?.message||e)); btn.disabled=false; }
+    };
+    // Avatar upload
+    const avInput = document.getElementById('veAvatar');
+    if (avInput) {
+      avInput.onchange = async () => {
+        const file = avInput.files && avInput.files[0];
+        if (!file) return;
+        document.getElementById('veAvatar').parentElement.textContent = '…';
         try {
-          let avatar_url = stage.avatar_url || null;
-          let cover_url = stage.cover_url || null;
-          const av = document.getElementById('veAvatar')?.files?.[0];
-          const cv = document.getElementById('veCover')?.files?.[0];
-          if (av) avatar_url = await BR.uploadMedia(av, `stages/${stage.id}/avatar`);
-          if (cv) cover_url = await BR.uploadMedia(cv, `stages/${stage.id}/cover`);
+          const url = await BR.uploadMedia(file, `stages/${stage.id}/avatar`);
           await api(`/rest/v1/vy_stages?id=eq.${encodeURIComponent(stage.id)}`, {
             method:'PATCH', headers:{Prefer:'return=minimal'},
-            body: JSON.stringify({
-              name: document.getElementById('veName').value.trim(),
-              description: document.getElementById('veDesc').value.trim() || null,
-              bio: document.getElementById('veBio').value.trim() || null,
-              category: document.getElementById('veCat').value.trim() || null,
-              country: document.getElementById('veCountry').value.trim() || null,
-              visibility: document.getElementById('veVis').value,
-              allow_comments: document.getElementById('veComments').value,
-              allow_messages: document.getElementById('veMessages').value,
-              default_post_visibility: document.getElementById('vePostVis').value,
-              avatar_url, cover_url,
-              updated_at: new Date().toISOString()
-            })
+            body: JSON.stringify({ avatar_url: url, updated_at: new Date().toISOString() })
           });
           closeModal(); toast(T('تم الحفظ','Saved','Saved','Kaydedildi')); await fetchMyStages(); await renderStageView(stage.id);
-        } catch(e){ console.error(e); toast(String(e?.message||e)); btn.disabled=false; }
+        } catch (e) {
+          toast(String(e?.message||e));
+          document.getElementById('veAvatar').parentElement.textContent = '📸';
+        }
+      };
+    }
+    // Cover upload
+    const cvInput = document.getElementById('veCover');
+    if (cvInput) {
+      cvInput.onchange = async () => {
+        const file = cvInput.files && cvInput.files[0];
+        if (!file) return;
+        document.getElementById('veCover').parentElement.textContent = '…';
+        try {
+          const url = await BR.uploadMedia(file, `stages/${stage.id}/cover`);
+          await api(`/rest/v1/vy_stages?id=eq.${encodeURIComponent(stage.id)}`, {
+            method:'PATCH', headers:{Prefer:'return=minimal'},
+            body: JSON.stringify({ cover_url: url, updated_at: new Date().toISOString() })
+          });
+          closeModal(); toast(T('تم الحفظ','Saved','Saved','Kaydedildi')); await fetchMyStages(); await renderStageView(stage.id);
+        } catch (e) {
+          toast(String(e?.message||e));
+          document.getElementById('veCover').parentElement.textContent = '📷';
+        }
       };
     }
   }

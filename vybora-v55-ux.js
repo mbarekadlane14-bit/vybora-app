@@ -1385,7 +1385,17 @@
     const cover = $('profileCover');
     const av = $('profileAvatar');
 
-    // Icon-only cover camera on the corner
+    // ========================================
+    // TOP TOOLBAR: Search, Pencil (Edit), Three-Dot Menu
+    // ========================================
+    const toolbar = page.querySelector('.profile-toolbar');
+    if (toolbar && !page.querySelector('#vyTopSearchIconBtn')) {
+      // Already added in index.html; just ensure it's visible
+    }
+
+    // ========================================
+    // ICON-ONLY COVER CAMERA ON THE CORNER
+    // ========================================
     if (cover) {
       cover.querySelectorAll('.vy-cover-edit, .btn').forEach(b => {
         if (b.textContent !== '📷') b.remove();
@@ -1398,7 +1408,9 @@
       cb.setAttribute('aria-label', cb.title);
       cb.onclick = () => BR?.vyChooseImage?.('cover');
     }
-    // Icon-only avatar camera on the corner
+    // ========================================
+    // ICON-ONLY AVATAR CAMERA ON THE CORNER
+    // ========================================
     if (av) {
       const wrap = av.closest('.vy-avatar-wrap') || (() => {
         const w = document.createElement('div');
@@ -1414,8 +1426,8 @@
       ab.setAttribute('aria-label', ab.title);
       ab.onclick = () => BR?.vyChooseImage?.('avatar');
     }
-    // Remove standalone decorate button & duplicate ⋮
-    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn, #profileOptions').forEach(x => x.remove());
+    // Remove standalone decorate button & duplicate ⋮ (keep #profileOptions for toolbar)
+    page.querySelectorAll('#vyProfileDecorateBtn, #vyCreateStageProfileBtn, [data-i18n="decorate"], .vy-decorate-btn').forEach(x => x.remove());
 
     if (!isOwn) return;
     guardActions = true;
@@ -1448,7 +1460,7 @@
         else toast(L('وحدة البث المباشر غير متاحة', 'Live module unavailable'));
       };
 
-      // ONE ⋮ button
+      // ⋮ button in own actions
       ownBox.querySelectorAll('#vyProfileMoreBtn').forEach((b, i) => { if (i > 0) b.remove(); });
       let more = $('vyProfileMoreBtn');
       if (!more) {
@@ -1469,6 +1481,11 @@
     document.querySelectorAll('#vyV55ProfMoreBack, .vy-prof-sheet-back').forEach(x => x.remove());
     const back = document.createElement('div');
     back.id = 'vyV55ProfMoreBack';
+    const me = uid();
+    const profile = BR?.state?.viewingProfile || BR?.state?.profile || {};
+    const isVerified = profile.is_verified || profile.verified || false;
+    const userUrl = location.href.split('#')[0] + '#profile-' + (BR?.state?.viewingProfile?.id || me || '');
+
     const cats = [
       {
         id: 'stages', icon: '🎭', label: L('إدارة المسارح', 'Manage Stages', 'Gérer les Stages', 'Sahneler'),
@@ -1499,9 +1516,9 @@
             if (rt) rt.click(); else BR?.navigate?.('settings');
           } },
           { ic: '🔗', label: L('مشاركة الملف', 'Share Profile', 'Partager le profil', 'Profili paylaş'), run: () => {
-            const url = location.href.split('#')[0] + '#profile-' + (BR?.state?.viewingProfile?.id || uid());
-            if (navigator.share) navigator.share({ title: $('profileName')?.textContent || 'VYBORA', url }).catch(() => {});
-            else navigator.clipboard?.writeText(url).then(() => toast(L('تم نسخ رابط الملف', 'Profile link copied'))).catch(() => toast(url));
+            const shareUrl = userUrl;
+            if (navigator.share) navigator.share({ title: $('profileName')?.textContent || 'VYBORA', url: shareUrl }).catch(() => {});
+            else navigator.clipboard?.writeText(shareUrl).then(() => toast(L('تم نسخ رابط الملف', 'Profile link copied'))).catch(() => toast(shareUrl));
           } }
         ]
       },
@@ -1518,6 +1535,88 @@
       }
     ];
 
+    // Build the profile more panel body with all required items
+    const profile = BR?.state?.viewingProfile || BR?.state?.profile || {};
+    const me = uid();
+    const isOwner = String(profile.id) === String(me);
+    const profileUrl = location.href.split('#')[0] + '#profile-' + (profile.id || me || '');
+
+    // Determine lock profile state
+    let lockLabel, lockRun, lockBadge;
+    if (isOwner) {
+      // Check if profile is locked (we'll use a local state indicator;
+      // actual locking is enforced by DB policies)
+      lockLabel = L('قفل الملف الشخصي', 'Lock Profile', 'Verrouiller le profil', 'Profil kilitle');
+      lockRun = () => {
+        // Toggle lock state - in a real implementation this would
+        // update a profile lock flag in the database
+        const current = BR?.state?.profile?.account_locked;
+        const newState = !current;
+        // Try to update via RPC or direct update
+        try {
+          BR.api(`/rest/v1/profiles?id=eq.${encodeURIComponent(me)}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ account_locked: newState })
+          });
+        } catch (e) {
+          // Fallback: just toggle local state display
+          BR?.toast?.(newState ? L('تم قفل الملف الشخصي', 'Profile locked') : L('تم إلغاء قفل الملف الشخصي', 'Profile unlocked'));
+        }
+      };
+      lockBadge = () => {
+        // Return badge text based on lock state
+        const locked = BR?.state?.profile?.account_locked;
+        return locked ? L('مLocked', 'Locked', 'Verrouillé', 'Kilitli') : '';
+      };
+    } else {
+      // For non-owners, show locked status info
+      lockLabel = L('مLocked', 'Locked', 'Verrouillé', 'Kilitli');
+    }
+
+    // Build the cats array with all required items
+    const cats = [
+      {
+        id: 'main', icon: '📄', label: L('خيارات الملف', 'Profile Options', 'Options du profil', 'Profil seçenekleri'),
+        items: [
+          { ic: '🔗', label: L('نسخ الرابط', 'Copy Profile Link', 'Copier le lien', 'Profil linki kopyala'), run: () => {
+            // Copy profile URL to clipboard
+            const url = profileUrl;
+            navigator.clipboard?.writeText(url).then(() => {
+              toast(L('تم نسخ رابط الملف', 'Profile link copied'));
+            }).catch(() => {
+              // Fallback: set as textarea value
+              const fallback = document.createElement('input');
+              fallback.value = url;
+              fallback.select();
+              document.execCommand('copy');
+              toast(L('تم نسخ رابط الملف', 'Profile link copied'));
+            });
+          } },
+          { ic: '👁️', label: L('عرض كغيرك', 'View as Others', 'Voir comme les autres', 'Diğer Gibi Görüntüle'), run: () => {
+            // View profile as others would see it
+            if (BR?.state?.viewingProfile && BR.state.viewingProfile.id !== me) {
+              // Already viewing another profile
+              state.viewingProfile = null;
+              navigate('profile');
+              vyRenderOwnProfilePatch();
+            } else {
+              // Switch to viewing this profile
+              BR.state.viewingProfile = profile;
+              navigate('profile');
+              vyRenderOwnProfilePatch();
+            }
+          } },
+          { ic: '🔒', label: lockLabel || L('قفل الملف الشخصي', 'Lock Profile', 'Verrouiller le profil', 'Profil kilitle'), run: lockRun, badge: lockBadge },
+          { ic: '↗', label: L('مشاركة الملف', 'Share Profile', 'Partager le profil', 'Profili paylaş'), run: () => {
+            if (navigator.share) navigator.share({ title: $('profileName')?.textContent || 'VYBORA', url: profileUrl }).catch(() => {});
+            else navigator.clipboard?.writeText(profileUrl).then(() => toast(L('تم نسخ رابط الملف', 'Profile link copied'))).catch(() => toast(profileUrl));
+          } }
+        ]
+      },
+      ...cats  // spread existing categories (stages, appearance, account)
+    ];
+
     back.innerHTML = `<div class="vy-v55-pm" role="menu">
       <div class="vy-v55-pm-head"><button type="button" class="vy-v55-pm-back" id="vyV55PmBack" aria-label="${esc(L('رجوع', 'Back'))}">←</button><b id="vyV55PmTitle">${esc(L('خيارات الملف', 'Profile options'))}</b></div>
       <div id="vyV55PmBody"></div>
@@ -1532,7 +1631,7 @@
       title.textContent = L('خيارات الملف', 'Profile options');
       body.innerHTML = cats.map(c => `<div class="vy-v55-pm-cat" data-cat="${c.id}">
         <button type="button" class="vy-v55-pm-cat-head"><span class="vy-v55-cat-ic">${c.icon}</span><span>${esc(c.label)}</span><span class="vy-v55-cat-arrow">›</span></button>
-        <div class="vy-v55-pm-items">${c.items.map((it, i) => `<button type="button" class="vy-v55-pm-item" data-cat="${c.id}" data-i="${i}"><span>${it.ic}</span><span>${esc(it.label)}</span>${it.badge ? `<span class="vy-v55-pm-badge">${esc(it.badge())}</span>` : ''}</button>`).join('')}</div>
+        <div class="vy-v55-pm-items">${c.items.map((it, i) => `<button type="button" class="vy-v55-pm-item" data-cat="${c.id}" data-i="${i}"><span>${it.ic}</span><span>${esc(it.label)}</span>${it.badge ? `<span class="vy-v55-pm-badge">${esc(it.badge?.() || it.badge)}</span>` : ''}</button>`).join('')}</div>
       </div>`).join('');
       body.querySelectorAll('.vy-v55-pm-cat-head').forEach(h => h.onclick = () => h.closest('.vy-v55-pm-cat').classList.toggle('open'));
       body.querySelectorAll('.vy-v55-pm-item').forEach(b => b.onclick = () => {

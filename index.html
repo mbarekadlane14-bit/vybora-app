@@ -28,6 +28,26 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 .avatar svg{width:60%;height:60%;display:block;flex:none}
 .vy-upload-prog{margin:10px 0;display:grid;gap:6px}
 .vy-upload-prog-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+/* ---- Profile Redesign: Batch 4 Styles ---- */
+.profile-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;padding:6px 0}
+.profile-toolbar .iconbtn{width:36px;height:36px}
+.profile-cover{height:220px;border-radius:20px;position:relative;overflow:hidden}
+.profile-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-cover .vy-cover-edit,.profile-cover .cover-edit{position:absolute;bottom:14px;right:14px;z-index:3;padding:8px 12px;border-radius:999px;background:rgba(20,18,35,.62);color:#fff;font-size:12px;backdrop-filter:blur(6px);box-shadow:0 4px 14px #0004}
+.profile-cover .vy-cover-edit:hover,.profile-cover .cover-edit:hover{background:rgba(20,18,35,.8)}
+.vy-avatar-wrap{position:relative;display:inline-block}
+.vy-avatar-camera{position:absolute;right:4px;bottom:4px;width:36px;height:36px;border-radius:50%;background:rgba(114,87,232,.9);color:#fff;border:3px solid var(--surface);display:grid;place-items:center;font-size:14px;z-index:2;backdrop-filter:blur(4px)}
+.vy-avatar-camera svg{width:20px;height:20px}
+.vy-avatar-camera:hover{background:rgba(114,87,232,1)}
+.avatar{width:120px;height:120px;border:5px solid var(--surface);font-size:32px;display:grid;place-items:center;position:relative;flex-shrink:0}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.profile-info .details{padding-bottom:8px;flex:1}
+.profile-info h2{margin:0 0 4px;font-size:22px}
+.profile-info .small{margin:0}
+.profile-own-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.profile-tabs button{flex:1;padding:12px 20px;border-radius:12px 12px 0 0;color:var(--muted);border:none;border-bottom:3px solid transparent;transition:.2s}
+.profile-tabs button.active{color:var(--accent);border-bottom:3px solid var(--accent)}
+@media(max-width:700px){.profile-toolbar .iconbtn{width:32px;height:32px}.profile-cover{height:180px;border-radius:16px}.profile-cover .vy-cover-edit{bottom:10px;right:10px;padding:6px 8px;font-size:11px}.vy-avatar-camera{width:30px;height:30px}.avatar{width:82px;height:82px;border:3px solid var(--surface);font-size:24px}.profile-tabs button{padding:8px 12px;font-size:12px}}
 .vy-upload-prog-bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#9b82ff);transition:width .18s ease}
 .vy-upload-prog-txt{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vy-upload-err{color:var(--danger);font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(220,70,96,.1);margin-top:6px}
@@ -795,7 +815,79 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
   <section id="messagesPage" class="page"><div class="page-head"><h2 data-i18n="messenger">Messenger</h2><button class="btn secondary" id="refreshChats" data-i18n="refresh">Refresh</button></div><div class="card" style="padding:12px"><div id="chatList" class="chat-list"><div class="empty" data-i18n="loading">Loading…</div></div></div><div class="card chat-view hidden" id="chatView"><div class="panel" style="border:0;box-shadow:none"><b id="chatTitle"></b></div><div id="chatMessages" class="messages"></div><div class="chat-compose"><button class="iconbtn" id="recordVoice" title="Record voice">🎙</button><input id="chatInput" data-i18n-placeholder="writeMessage" placeholder="Write a message…"><button class="btn" id="sendMessage" data-i18n="send">Send</button></div><div class="small muted" id="voiceStatus" style="padding:0 14px 10px"></div></div></section>
   <section id="aiPage" class="page"><div class="page-head"><h2>VYBORA AI</h2></div><div class="card chat-view"><div id="aiMessages" class="messages"><div class="bubble">مرحباً! أنا مساعد VYBORA. اكتب فكرتك أو اطلب المساعدة في صياغة منشور.</div></div><div class="chat-compose"><input id="aiInput" data-i18n-placeholder="askAI" placeholder="Ask VYBORA AI…"><button class="btn" id="askAI" data-i18n="send">Send</button></div></div><p class="small muted" data-i18n="aiNote">AI replies require a secure server-side AI provider integration; never put a secret API key in this file.</p></section>
   <section id="notificationsPage" class="page"><div class="page-head"><h2 data-i18n="notifications">Notifications</h2><button class="btn secondary" id="refreshNotifs" data-i18n="refresh">Refresh</button></div><div id="notificationList" class="card right-card empty" data-i18n="noNotifs">No notifications yet.</div></section>
-  <section id="profilePage" class="page"><div class="card" style="overflow:hidden"><div class="profile-cover" id="profileCover"></div><div class="profile-info"><div class="avatar" id="profileAvatar">V</div><div class="details"><h2 id="profileName" data-i18n="yourProfile">Your profile</h2><div class="small muted" id="profileBio"></div></div><button class="btn secondary" id="editProfile" data-i18n="editProfile">Edit profile</button></div><div class="tabs"><button class="active" data-i18n="posts">Posts</button><button data-i18n="about">About</button></div></div><div id="myPosts"></div></section>
+  <section id="profilePage" class="page">
+  <div class="card" style="overflow:hidden">
+    <!-- Top action toolbar -->
+    <div class="profile-toolbar" style="position:sticky;top:0;background:var(--surface);z-index:10;padding:8px 12px;margin:-12px -12px 0;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%">
+        <!-- Search icon -->
+        <button type="button" id="vyTopSearchIconBtn" class="iconbtn" aria-label="Search in VYBORA" title="Search in VYBORA">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        </button>
+        <!-- Three-dot menu -->
+        <button type="button" id="profileOptions" class="iconbtn" aria-label="Profile options" title="Profile options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <script>document.getElementById('profileOptions')?.onclick = () => openProfileMorePanel();</script>
+        <!-- Pencil icon for editing -->
+        <button type="button" id="editProfileBtn" class="iconbtn" aria-label="Edit profile" title="Edit profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-2 2c-1.1 0-2 .9-2 2v6h2V5h-2v-2zm0 4c-1.1 0-2 .9-2 2v4h2v-4H5v-2z"/></svg>
+        </button>
+        <script>document.getElementById('editProfileBtn')?.onclick = () => BR?.vyOpenFullProfileEditor?.();</script>
+      </div>
+    </div>
+    
+    <!-- Cover image -->
+    <div class="profile-cover" id="profileCover">
+      <!-- Cover image will be set by JavaScript -->
+      <img src="" id="profileCoverImage" style="width:100%;height:100%;object-fit:cover;border-radius:18px" onerror="this.style.display='none'">
+      <div class="vy-cover-edit" id="vyCoverEdit" style="display:none">
+        <button type="button" class="iconbtn" aria-label="Change cover photo" title="Change cover photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 18v2m9-9h.01M10 7V5m4 4v2m5 20a9 9 0 11-18 0 9 9 0 1118 0z"/></svg>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Profile avatar -->
+    <div class="profile-info">
+      <div class="avatar" id="profileAvatar">
+        <img src="" id="profileAvatarImage" style="width:100%;height:100;border-radius:50%;object-fit:cover" onerror="this.remove()">
+        <div class="vy-avatar-camera" id="vyAvatarEdit" aria-label="Change profile photo" title="Change profile photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 18v2m9-9h.01M10 7V5m4 4v2m5 20a9 9 0 11-18 0 9 9 0 1118 0z"/></svg>
+        </div>
+      </div>
+      <div class="details">
+        <h2 id="profileName" data-i18n="yourProfile">Your profile</h2>
+        <div class="small muted" id="profileBio"></div>
+        <!-- Identity info (username, verification badge) will be inserted by JS -->
+      </div>
+    </div>
+    
+    <!-- Profile action buttons (visible for owner) -->
+    <div id="profileOwnActions" class="profile-own-actions" style="display:none;padding:12px 0;">
+      <!-- Will be populated by JS -->
+    </div>
+    
+    <!-- Three-dot profile menu button (already in toolbar above) -->
+    
+    <div class="tabs" style="width:100%;justify-content:flex-start;padding:0 12px 12px;">
+      <button class="active" data-vy-tab="posts" style="flex:0 0 auto;padding:12px 20px;border-radius:12px 12px 0 0;color:var(--accent);border-bottom:3px solid var(--accent)">Posts</button>
+      <button data-vy-tab="about" style="flex:0 0 auto;padding:12px 20px;border-radius:12px 12px 0 0;color:var(--muted);border:none">About</button>
+      <button data-vy-tab="friends" style="flex:0 0 auto;padding:12px 20px;border-radius:12px 12px 0 0;color:var(--muted);border:none">Friends</button>
+      <!-- Other tabs preserved -->
+    </div>
+    
+    <div id="myPosts" class="tab-panel hidden"></div>
+  <div id="vyAboutPanel" class="tab-panel hidden"></div>
+  <div id="vyFriendsPanel" class="tab-panel hidden"></div>
+  </div>
+  
+  // Remove any numerical counters from profile tabs
+  const tabPanels = document.querySelectorAll('.tab-panel');
+  tabPanels.forEach(panel => {
+    const counter = panel.querySelector('.vy-social-stat');
+    if (counter) counter.remove();
+  });
   <section id="settingsPage" class="page"><div class="page-head"><h2 data-i18n="settings">Settings</h2></div><div class="card right-card"><h3 class="section-title" data-i18n="appearance">Appearance</h3><div class="settings-grid"><div class="field"><label data-i18n="themeMode">Theme mode</label><select id="themeMode"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div><div class="field"><label data-i18n="language">Language</label><select id="settingsLanguage"></select></div></div><div class="field"><label data-i18n="accentColor">Accent color</label><div class="swatches" id="swatches"></div><div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="color" id="customColor" class="color-input" value="#7257e8"><span class="small muted" data-i18n="customColor">Custom color</span></div></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3 class="section-title" data-i18n="account">Account</h3><button class="btn secondary" id="logoutBtn" data-i18n="logout">Log out</button></div></section>
   <section id="archivePage" class="page"><div class="page-head"><h2 data-i18n="archive">Archive</h2><button class="btn secondary" id="refreshArchive" data-i18n="refresh">Refresh</button></div><div id="archiveList" class="card right-card empty" data-i18n="noArchived">Archived items appear here.</div></section>
   <section id="searchPage" class="page"><div class="page-head"><h2 data-i18n="searchResults">Search results</h2></div><div id="searchResults" class="card right-card empty" data-i18n="searchEmptyHint">Search for people or posts.</div></section>
@@ -832,14 +924,14 @@ button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}a{color
 <script src="./vybora-verified-badge.js?v=71"></script>
 <script src="./vybora-live-reactions.js?v=71"></script>
 <script src="./vybora-stage-live.js?v=71"></script>
-<script src="./vybora-stage.js?v=72"></script>
+<script src="./vybora-stage.js?v=75"></script>
 <script src="./vybora-stage-social.js?v=72"></script>
 <script src="./vybora-stage-ai.js?v=71"></script>
 <script src="./vybora-stage-messaging-v56.js?v=71"></script>
 <script src="./vybora-platform-core.js?v=71"></script>
 <script src="./vybora-royal-ui.js?v=71"></script>
 <script src="./vybora-post-composer.js?v=71"></script>
-<script src="./vybora-v55-ux.js?v=71"></script>
+<script src="./vybora-v55-ux.js?v=75"></script>
 <script src="./vybora-publish.js?v=71"></script>
 <script src="./vybora-smart-suggest.js?v=71"></script>
 <script src="./vybora-comments-v2.js?v=71"></script>
@@ -873,6 +965,168 @@ const LANG_SCREEN_TEXT={
  ja:{title:'言語を選択',sub:'VYBORA を続けるにはお好みの言語を選択してください',btn:'続ける'},
  ko:{title:'언어를 선택하세요',sub:'VYBORA를 계속하려면 원하는 언어를 선택하세요',btn:'계속'}
 };
+const dict={
+// Global profile rendering patch function
+window.vyRenderOwnProfilePatch = function() {
+  const p = BR?.state?.profile || {};
+  const me = BR?.state?.user?.id || '';
+  const isOwn = String(p.id) === String(me);
+  
+  // Update cover image
+  const coverImg = $('profileCoverImage');
+  if (p.cover_url && coverImg) {
+    coverImg.src = p.cover_url;
+    coverImg.style.display = 'block';
+  } else if (coverImg) {
+    coverImg.style.display = 'none';
+  }
+  
+  // Update avatar image
+  const avImg = $('profileAvatarImage');
+  if (p.avatar_url && avImg) {
+    avImg.src = p.avatar_url;
+    avImg.onerror = () => { avImg.remove(); };
+  }
+  
+  // Update name with verification badge
+  const profileName = $('profileName');
+  if (profileName) {
+    profileName.textContent = p.full_name || tExtra('vyboraMember');
+    // Remove existing badge
+    const existing = profileName.querySelector('.badge');
+    if (existing) existing.remove();
+    // Add verification badge if verified
+    if (p.is_verified) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'Verified';
+      profileName.appendChild(badge);
+    }
+  }
+  
+  // Update bio
+  const profileBio = $('profileBio');
+  if (profileBio) {
+    profileBio.textContent = p.bio || '';
+  }
+  
+  // Update username
+  const profileUsername = document.querySelector('.profile-username');
+  if (profileUsername) {
+    profileUsername.textContent = p.username || '';
+  }
+  
+  // Show/hide owner actions
+  const ownActions = $('profileOwnActions');
+  if (ownActions) {
+    ownActions.style.display = isOwn ? 'block' : 'none';
+  }
+  
+  // Update toolbar pencil visibility
+  const editBtn = $('editProfileBtn');
+  if (editBtn) {
+    editBtn.style.display = isOwn ? '' : 'none';
+  }
+  
+  // Update About section with organized profile information
+  updateAboutSection(p, isOwn);
+};
+window.vyRenderOwnProfilePatch = window.vyRenderOwnProfilePatch || function() {};
+
+// Update About section with organized profile information
+function updateAboutSection(profile, isOwner) {
+  const aboutSection = document.querySelector('.about-section');
+  if (!aboutSection) return;
+  
+  const sections = {};
+  
+  // Biography
+  if (profile.bio && profile.bio.trim()) {
+    sections.bio = `<div class="about-card"><h4>${typeof L === 'function' ? L('biography') : 'Biography'}</h4><p>${profile.bio}</p></div>`;
+  }
+  
+  // Work
+  if (profile.work && profile.work.trim()) {
+    sections.work = `<div class="about-card"><h4>${typeof L === 'function' ? L('work') : 'Work'}</h4><p>${profile.work}</p></div>`;
+  }
+  
+  // Education
+  if (profile.education && profile.education.trim()) {
+    sections.education = `<div class="about-card"><h4>${typeof L === 'function' ? L('education') : 'Education'}</h4><p>${profile.education}</p></div>`;
+  }
+  
+  // Current residence
+  if (profile.location && profile.location.trim()) {
+    sections.residence = `<div class="about-card"><h4>${typeof L === 'function' ? L('current_residence') : 'Current Residence'}</h4><p>${profile.location}</p></div>`;
+  }
+  
+  // Hometown
+  if (profile.hometown && profile.hometown.trim()) {
+    sections.hometown = `<div class="about-card"><h4>${typeof L === 'function' ? L('hometown') : 'Hometown'}</h4><p>${profile.hometown}</p></div>`;
+  }
+  
+  // Relationship status
+  if (profile.relationship_status && profile.relationship_status.trim()) {
+    sections.relationship = `<div class="about-card"><h4>${typeof L === 'function' ? L('relationship_status') : 'Relationship Status'}</h4><p>${profile.relationship_status}</p></div>`;
+  }
+  
+  // Build about section HTML
+  const aboutCards = Object.values(sections);
+  if (aboutCards.length > 0) {
+    aboutSection.innerHTML = aboutCards.join('');
+  } else {
+    aboutSection.innerHTML = '<div class="empty">' + (typeof S === 'function' ? S('noPosts') : 'No information available') + '</div>';
+  }
+}
+(() => {
+  const tabContainer = $('profilePage')?.querySelector('.profile-tabs');
+  if (!tabContainer) return;
+  
+  const tabButtons = tabContainer.querySelectorAll('button');
+  if (tabButtons.length === 0) return;
+  
+  // Map tab IDs to content elements
+  const tabContents = {
+    posts: $('myPosts'),
+    about: $('vyAboutPanel'),
+    friends: $('vyFriendsPanel')
+  };
+  
+  // Set initial active tab
+  tabButtons.forEach(btn => btn.classList.remove('active'));
+  tabButtons[0]?.classList.add('active');
+  
+  // Hide all tab panels initially
+  const panels = tabContainer.parentElement?.querySelectorAll('.tab-panel');
+  if (panels) {
+    panels.forEach(p => p.classList.add('hidden'));
+  }
+  
+  // Show first tab panel
+  if (panels && panels[0]) {
+    panels[0].classList.remove('hidden');
+  }
+  
+  // Add click handlers to tabs
+  tabButtons.forEach((btn, index) => {
+    btn.onclick = () => {
+      // Update active state
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      
+      // Hide all panels
+      if (panels) {
+        panels.forEach(p => p.classList.add('hidden'));
+      }
+      
+      // Show the corresponding panel
+      if (panels && panels[index]) {
+        panels[index].classList.remove('hidden');
+      }
+    };
+  });
+})();
+
 const dict={
  en:{language:'Language',welcome:'Welcome to VYBORA',authIntro:'Connect, share and discover.',login:'Log in',signup:'Create account',email:'Email',password:'Password',forgot:'Forgot password?',firstName:'First name',lastName:'Last name',birthDate:'Birth date',gender:'Gender',male:'Male',female:'Female',other:'Prefer not to say',confirmPassword:'Confirm password',createAccount:'Create account',verifyInfo:'Enter the 8-digit code sent to your email.',verificationCode:'Verification code',verify:'Verify account',authNote:'By continuing, you agree to use VYBORA responsibly.',yourProfile:'Your profile',community:'Community',privacy:'Privacy',search:'Search VYBORA…',addStory:'Add story',whatsOnMind:"What's on your mind?",smartSuggestion:'Smart suggestion',publish:'Publish',friends:'Friends',refresh:'Refresh',people:'People on VYBORA',reelsTitle:'Short videos',reelsInfo:'Share a video link or use video upload when storage is configured.',openVideo:'Open video',music:'Music & audio',musicInfo:'Paste a direct audio URL that you own or are licensed to use.',play:'Play',messenger:'Messenger',writeMessage:'Write a message…',send:'Send',askAI:'Ask VYBORA AI…',aiNote:'AI replies require a secure server-side AI provider integration; never put a secret API key in this file.',notifications:'Notifications',editProfile:'Edit profile',posts:'Posts',about:'About',settings:'Settings',appearance:'Appearance',themeMode:'Theme mode',accentColor:'Accent color',customColor:'Custom color',account:'Account',logout:'Log out',searchResults:'Search results',suggestions:'Suggestions',tagline:'Connect. Create. Discover.',customize:'Customize appearance',themeLight:'Light',themeDark:'Dark',themeSystem:'System',checkingNet:'Checking connection…',netOnline:'Internet connection available',netOffline:'No internet connection',loading:'Loading…',loadingPosts:'Loading posts…',noPosts:'No posts yet. Be the first to publish.',noComments:'No comments yet.',noChats:'No conversations yet.',noNotifs:'No notifications yet.',noPeople:'No other profiles yet.',follow:'Follow',following:'Following',welcomeBack:'Welcome back',loggedOut:'Logged out',passMismatch:'Passwords do not match',checkEmailCode:'Check your email for the verification code',enterEmailFirst:'Enter your email first',resetEmailSent:'Password reset email sent',copied:'Copied',copyUnavailable:'Copy not available',linkCopied:'Post link copied',profileLinkCopied:'Profile link copied',profileUpdated:'Profile updated',storyPublished:'Story published',reportSubmitted:'Report submitted',searching:'Searching…',searchEmptyHint:'Search for people, posts, photos, or keywords.',searchAll:'All',searchUsers:'Users',searchPosts:'Posts',searchPhotos:'Photos',searchKeywords:'Keywords',noUsersFound:'No users found.',noPostsFound:'No posts found.',noPhotosFound:'No photos found.',noKeywordsFound:'No keywords found.',view:'View',aiError:'Unable to get AI reply',voiceUnsupported:'Voice recording is not supported in this browser',micDenied:'Microphone permission denied or unavailable',audioPlayErr:'Could not play this audio URL'},
  fr:{language:'Langue',welcome:'Bienvenue sur VYBORA',authIntro:'Connectez-vous, partagez et découvrez.',login:'Connexion',signup:'Créer un compte',email:'E-mail',password:'Mot de passe',forgot:'Mot de passe oublié ?',firstName:'Prénom',lastName:'Nom',birthDate:'Date de naissance',gender:'Genre',male:'Homme',female:'Femme',other:'Préfère ne pas préciser',confirmPassword:'Confirmer le mot de passe',createAccount:'Créer un compte',verifyInfo:'Saisissez le code à 8 chiffres envoyé par e-mail.',verificationCode:'Code de vérification',verify:'Vérifier le compte',authNote:'En continuant, vous acceptez d’utiliser VYBORA de manière responsable.',yourProfile:'Votre profil',community:'Communauté',privacy:'Confidentialité',search:'Rechercher sur VYBORA…',addStory:'Ajouter une story',whatsOnMind:'Que voulez-vous partager ?',smartSuggestion:'Suggestion intelligente',publish:'Publier',friends:'Amis',refresh:'Actualiser',people:'Membres de VYBORA',reelsTitle:'Vidéos courtes',reelsInfo:'Partagez un lien vidéo.',openVideo:'Ouvrir la vidéo',music:'Musique et audio',musicInfo:'Collez une URL audio directe que vous possédez ou êtes autorisé à utiliser.',play:'Lire',messenger:'Messagerie',writeMessage:'Écrire un message…',send:'Envoyer',askAI:'Demander à VYBORA AI…',aiNote:'Les réponses IA nécessitent une intégration sécurisée côté serveur.',notifications:'Notifications',editProfile:'Modifier le profil',posts:'Publications',about:'À propos',settings:'Paramètres',appearance:'Apparence',themeMode:'Mode',accentColor:'Couleur principale',customColor:'Couleur personnalisée',account:'Compte',logout:'Déconnexion',searchResults:'Résultats de recherche',suggestions:'Suggestions',tagline:'Connectez. Créez. Découvrez.',customize:'Personnaliser',themeLight:'Clair',themeDark:'Sombre',themeSystem:'Système',checkingNet:'Vérification de la connexion…',netOnline:'Connexion Internet disponible',netOffline:'Aucune connexion Internet',loading:'Chargement…',loadingPosts:'Chargement des publications…',noPosts:'Aucune publication pour le moment.',noComments:'Aucun commentaire pour le moment.',noChats:'Aucune conversation pour le moment.',noNotifs:'Aucune notification pour le moment.',noPeople:'Aucun autre profil pour le moment.',follow:'Suivre',following:'Abonné',welcomeBack:'Bon retour',loggedOut:'Déconnecté',passMismatch:'Les mots de passe ne correspondent pas',checkEmailCode:'Vérifiez votre e-mail pour le code de vérification',enterEmailFirst:'Saisissez d’abord votre e-mail',resetEmailSent:'E-mail de réinitialisation envoyé',copied:'Copié',copyUnavailable:'Copie indisponible',linkCopied:'Lien de la publication copié',profileLinkCopied:'Lien du profil copié',profileUpdated:'Profil mis à jour',storyPublished:'Story publiée',reportSubmitted:'Signalement envoyé',searching:'Recherche…',searchEmptyHint:'Recherchez des utilisateurs, publications, photos ou mots-clés.',searchAll:'Tout',searchUsers:'Utilisateurs',searchPosts:'Publications',searchPhotos:'Photos',searchKeywords:'Mots-clés',noUsersFound:'Aucun utilisateur trouvé.',noPostsFound:'Aucune publication trouvée.',noPhotosFound:'Aucune photo trouvée.',noKeywordsFound:'Aucun mot-clé trouvé.',view:'Voir',aiError:'Impossible d’obtenir une réponse IA',voiceUnsupported:'L’enregistrement vocal n’est pas pris en charge',micDenied:'Accès au microphone refusé ou indisponible',audioPlayErr:'Impossible de lire cette URL audio'},

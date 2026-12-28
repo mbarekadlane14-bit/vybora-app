@@ -838,10 +838,10 @@
     const content = String(c.content || '');
     const audio = c.audio_url ? `<audio controls preload="none" src="${esc(c.audio_url)}"></audio>` : '';
     const ico = window.VYBORA_REACTIONS ? window.VYBORA_REACTIONS.renderIcon('like', 'sm') : '👍';
-    // Facebook-style like action: the visible label is always "لايك" and no
+    // Facebook-style like action: the visible label is always "Like" and no
     // emoji is displayed next to it. The reaction color changes to the VYBORA
     // theme when the current user has reacted.
-    const reactLabel = 'لايك';
+    const reactLabel = 'Like';
     const timeHtml = c.created_at
       ? `<div class="vy-cm-time" data-vy-time="${esc(c.created_at)}" datetime="${esc(c.created_at)}">${esc(window.VYBORA_TIME ? window.VYBORA_TIME.format(c.created_at) : new Date(c.created_at).toLocaleString())}</div>`
       : '';
@@ -857,8 +857,8 @@
           ${content ? `<div class="vy-cm-body">${esc(content)}</div>` : ''}
           ${audio}
           ${timeHtml}
-          <div class="vy-reply-actions">
-            <button type="button" class="vy-creact vy-cm-react-trigger" data-react-trigger="1" data-vy-like-action="1" data-cid="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(reactLabel)}">
+          <div class="vy-reactions-row">
+            <button type="button" class="vy-like-btn vy-creact vy-cm-react-trigger" data-react-trigger="1" data-vy-like-action="1" data-cid="${esc(c.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(reactLabel)}">
               <span class="vy-creact-label">${esc(reactLabel)}</span>
             </button>
             <span class="vy-creact-wrap">
@@ -867,9 +867,9 @@
                 <span class="vy-creact-n">0</span>
               </button>
             </span>
-            ${!isChild ? `<button type="button" class="vy-reply-btn">${esc(BR?.vyS ? BR.vyS('reply') : T('رد', 'Reply'))}</button>` : ''}
-            ${!isChild ? `<span class="vy-show-replies-slot"></span>` : ''}
           </div>
+          ${!isChild ? `<button type="button" class="vy-reply-btn">${esc(BR?.vyS ? BR.vyS('reply') : T('رد', 'Reply'))}</button>` : ''}
+          ${!isChild ? `<span class="vy-show-replies-slot"></span>` : ''}
         </div>
       </div>`;
   }
@@ -901,32 +901,50 @@
     openCommentActionSheet(row, card, postId, isMine, isPostOwner);
   }
 
+  // Persistent long-press timer state - lives for the lifetime of the session
+  let globalLpState = {
+    timer: null,
+    firedUntil: 0,
+    activeRow: null,
+    startX: 0,
+    startY: 0
+  };
+
   function installDelegatedCommentHandlers() {
     if (window.__VY_CM_V2_DELEGATED__) return;
     window.__VY_CM_V2_DELEGATED__ = true;
 
-    let lpTimer = null;
-    let lpFiredUntil = 0;
-    let startX = 0;
-    let startY = 0;
-    let activeRow = null;
+    // Re-use the persistent global state so long-press works regardless of
+    // page navigation, comment refresh, or new comment insertion.
+    if (globalLpState.timer === null) {
+      globalLpState.timer = null;
+      globalLpState.firedUntil = 0;
+      globalLpState.activeRow = null;
+      globalLpState.startX = 0;
+      globalLpState.startY = 0;
+    }
+
+    let lp = globalLpState;
 
     const cancelPress = () => {
-      clearTimeout(lpTimer);
-      lpTimer = null;
-      activeRow = null;
+      if (lp.timer) {
+        clearTimeout(lp.timer);
+        lp.timer = null;
+      }
+      lp.firedUntil = 0;
+      lp.activeRow = null;
     };
 
     const startPress = (row, x, y) => {
       cancelPress();
-      activeRow = row;
-      startX = x || 0;
-      startY = y || 0;
-      lpTimer = setTimeout(() => {
-        const targetRow = activeRow;
+      lp.activeRow = row;
+      lp.startX = x || 0;
+      lp.startY = y || 0;
+      lp.timer = setTimeout(() => {
+        const targetRow = lp.activeRow;
         cancelPress();
         if (targetRow && targetRow.isConnected) {
-          lpFiredUntil = Date.now() + 750;
+          lp.firedUntil = Date.now() + 750;
           openMenuForRow(targetRow);
         }
       }, 400);
@@ -940,9 +958,9 @@
     }, { passive: true });
 
     document.addEventListener('pointermove', e => {
-      if (!lpTimer) return;
-      const dx = Math.abs((e.clientX || 0) - startX);
-      const dy = Math.abs((e.clientY || 0) - startY);
+      if (!lp.timer) return;
+      const dx = Math.abs((e.clientX || 0) - lp.startX);
+      const dy = Math.abs((e.clientY || 0) - lp.startY);
       // Allow slight finger jitter (<= 10px) while immediately cancelling on scroll
       if (dx > 10 || dy > 10) cancelPress();
     }, { passive: true });
@@ -957,14 +975,14 @@
       e.preventDefault();
       e.stopPropagation();
       cancelPress();
-      lpFiredUntil = Date.now() + 750;
+      lp.firedUntil = Date.now() + 750;
       openMenuForRow(row);
     });
 
     document.addEventListener('click', e => {
       const row = resolveCommentRowFromTarget(e.target);
       if (!row) return;
-      if (Date.now() < lpFiredUntil) {
+      if (Date.now() < lp.firedUntil) {
         e.preventDefault();
         e.stopPropagation();
         return;
