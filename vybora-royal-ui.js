@@ -80,7 +80,7 @@
 
   function ensureTopSearchIcon() {
     const actions = document.querySelector('.topbar .top-actions');
-    if (!actions || $('vyTopSearchIconBtn')) return;
+    if (!actions || actions.querySelector('#vyTopSearchIconBtn')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'vyTopSearchIconBtn';

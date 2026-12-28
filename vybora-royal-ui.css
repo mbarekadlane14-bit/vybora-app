@@ -257,6 +257,10 @@ body.vy-royal-ui article.card.post .post-content[style*="background"] {
   bottom: 0;
   left: 0;
   right: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
   z-index: var(--vy-z-bottom-nav, 60) !important;
   height: calc(64px + env(safe-area-inset-bottom));
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
@@ -266,7 +270,7 @@ body.vy-royal-ui article.card.post .post-content[style*="background"] {
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: space-around !important;
   gap: 8px;
 }
 @media (min-width: 900px) {
@@ -274,6 +278,7 @@ body.vy-royal-ui article.card.post .post-content[style*="background"] {
     display: flex !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    justify-content: center !important;
   }
   #mobileNav.vy-royal-bottom-nav button {
     max-width: 150px;
@@ -284,14 +289,16 @@ body.vy-royal-ui article.card.post .post-content[style*="background"] {
 }
 #mobileNav.vy-royal-bottom-nav button {
   position: relative;
-  flex: 1 1 0;
-  min-width: 44px !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
   min-height: 46px !important;
   height: 50px;
   border-radius: 14px;
   background: transparent;
   color: #b9add9;
   display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
@@ -300,6 +307,8 @@ body.vy-royal-ui article.card.post .post-content[style*="background"] {
   transition: transform 0.14s ease, color 0.16s ease, background 0.16s ease;
 }
 #mobileNav.vy-royal-bottom-nav button svg {
+  display: block !important;
+  flex: 0 0 auto !important;
   width: 22px !important;
   height: 22px !important;
   stroke: currentColor;

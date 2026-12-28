@@ -707,23 +707,43 @@
   /* BR.navigate wrapper (never intercepts 'stageView')                 */
   /* ------------------------------------------------------------------ */
   let prevNav = null;
+  let _navInstalled = false;
   function ourNavigate() {
     const page = arguments[0];
-    if (page !== 'notifications') return prevNav ? prevNav.apply(this, arguments) : undefined;
-    exitStageModeClean();
-    try { prevNav && prevNav.apply(this, arguments); } catch (e) {}
-    rebuildNotificationsPage();
-    openCenter(null, $('b1NotifCenter'));
-    return undefined;
+    if (page !== 'notifications') {
+      return prevNav ? prevNav.apply(this, arguments) : undefined;
+    }
+    if (window.__VY_NAV_ACTIVE__) {
+      return typeof window.__VY_BASE_NAVIGATE__ === 'function'
+        ? window.__VY_BASE_NAVIGATE__.apply(this, arguments)
+        : undefined;
+    }
+    window.__VY_NAV_ACTIVE__ = true;
+    try {
+      exitStageModeClean();
+      try {
+        const base = prevNav || window.__VY_BASE_NAVIGATE__;
+        if (typeof base === 'function') base.apply(this, arguments);
+      } catch (e) {}
+      rebuildNotificationsPage();
+      openCenter(null, $('b1NotifCenter'));
+      return undefined;
+    } finally {
+      window.__VY_NAV_ACTIVE__ = false;
+    }
   }
+  ourNavigate._b1NotifWrapped = true;
 
   function installBridge() {
     const b = BR();
     if (!b || typeof b.navigate !== 'function') return;
-    if (b.navigate !== ourNavigate) {
-      prevNav = b.navigate;
-      try { b.navigate = ourNavigate; } catch (e) {}
+    if (_navInstalled || b.navigate._b1NotifWrapped) return;
+    if (typeof window.__VY_BASE_NAVIGATE__ !== 'function') {
+      window.__VY_BASE_NAVIGATE__ = b.navigate;
     }
+    prevNav = b.navigate;
+    _navInstalled = true;
+    try { b.navigate = ourNavigate; } catch (e) {}
   }
 
   function boot() {
